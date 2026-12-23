@@ -17,13 +17,13 @@ def handle(mat,pts,r,seg=6,n=6,flat=1.): return tube(mat,spline(pts,n),r,seg,cap
 
 # ------------------------------------------------------------------ crockery
 @prop('mug',col='cyl',mass=.35,sound='ceramic',brk='ceramic_white')
-def mug(): return pot('clay_pot',[(0,.002),(.030,.0),(.037,.006),(.041,.030),(.039,.062),(.041,.090),(.040,.093)],.005,12,wob=.012)+lathe('ceramic_white',[(.0405,.058),(.0412,.072),(.0422,.090),(.0405,.0945),(.036,.093),(.0345,.080)],12)+handle('clay_pot',[(.038,.078,0),(.066,.080,0),(.074,.052,0),(.060,.026,0),(.039,.022,0)],[.0055,.007,.0065,.006,.006,.0065])
+def mug(): return pot('clay_pot',[(0,.002),(.030,.0),(.037,.006),(.041,.030),(.039,.062),(.041,.090),(.040,.093)],.005,16,wob=.012)+lathe('ceramic_white',[(.0402,.050),(.0412,.060),(.0415,.075),(.0422,.090),(.0405,.0945),(.036,.093),(.0345,.080)],16).map(lambda v:v+np.stack([v[:,0]*0,(v[:,1]<.056)*.006*np.sin(np.arctan2(v[:,0],v[:,2])*3+1)+(v[:,1]<.056)*.003*np.sin(np.arctan2(v[:,0],v[:,2])*7),v[:,0]*0],1))+disc('soil_black',.0352,.070,16)+handle('clay_pot',[(.038,.078,0),(.066,.080,0),(.074,.052,0),(.060,.026,0),(.039,.022,0)],[.0055,.0068,.007,.0065,.006,.006,.006,.0065],7,8)
 @prop('teacup',col='cyl',mass=.15,sound='ceramic',brk='ceramic_white')
-def teacup(): return pot('ceramic_white',[(0,.004),(.019,.004),(.021,0),(.022,.006),(.036,.022),(.043,.042),(.047,.058)],.0028,14)+lathe('ceramic_blue',[(.0425,.040),(.0465,.0545)],14)+handle('ceramic_white',[(.043,.048,0),(.064,.056,0),(.068,.038,0),(.052,.024,0),(.039,.026,0)],.0032,5)+disc('fruit_black',.0385,.040,12)
+def teacup(): return pot('ceramic_white',[(0,.004),(.019,.004),(.021,0),(.022,.006),(.036,.022),(.043,.042),(.047,.058)],.0028,18)+lathe('ceramic_blue',[(.0436,.042),(.0470,.0545)],18)+handle('ceramic_white',[(.043,.048,0),(.064,.056,0),(.068,.038,0),(.052,.024,0),(.039,.026,0)],.0032,6,8)+disc('fruit_black',.0400,.042,18)
 @prop('saucer',col='cyl',mass=.15,sound='ceramic',brk='ceramic_white')
-def saucer(): return lathe('ceramic_white',[(0,.003),(.030,.003),(.031,0),(.036,.002),(.062,.013),(.073,.017),(.072,.0195),(.060,.016),(.026,.007),(0,.007)],16)+lathe('ceramic_blue',[(.0728,.0186),(.0715,.0200),(.0665,.0190)],16)
+def saucer(): return lathe('ceramic_white',[(0,.003),(.030,.003),(.031,0),(.036,.002),(.062,.013),(.073,.017),(.072,.0195),(.060,.016),(.026,.007),(0,.007)],20)+lathe('ceramic_blue',[(.0728,.0186),(.0715,.0200),(.0665,.0190)],20)
 @prop('plate',col='cyl',mass=.4,sound='ceramic',brk='ceramic_white')
-def plate(): return lathe('ceramic_white',[(0,.004),(.062,.004),(.064,0),(.070,.002),(.092,.013),(.123,.020),(.124,.023),(.092,.0185),(.078,.0105),(0,.0095)],18)+lathe('ceramic_blue',[(.1242,.0222),(.1225,.0246),(.1060,.0222)],18)
+def plate(): return lathe('ceramic_white',[(0,.004),(.062,.004),(.064,0),(.070,.002),(.092,.013),(.123,.020),(.124,.023),(.092,.0185),(.078,.0105),(0,.0095)],22)+lathe('ceramic_blue',[(.1242,.0222),(.1225,.0246),(.1060,.0222)],22)
 def _smear(seed=0):
     r=R(seed); m=lump('jerky',.040,.004,.030,8,4,seed,.35).move(.015,.009,-.01)
     for i in range(5): a,d=r.uniform(0,6.28),r.uniform(.03,.075); m+=lump('bread',.006*r.uniform(.5,1.4),.003,.005,4,3,i,.4).move(d*math.cos(a),.0098,d*math.sin(a))
@@ -33,12 +33,12 @@ def plate_dirty():
     c=sweep('bread',spline([(-.045,.018,.045),(-.01,.020,.060),(.035,.017,.050)],5),rrect(.024,.016,.005),[.7,1,1.05,1,.5],(0,1,0)); b=tube('bone',spline([(-.055,.0135,-.030),(-.01,.0145,-.045),(.04,.0135,-.040)],5),[.004,.0022,.002,.0022,.0045],5)
     return plate()+_smear(3)+c+b
 @prop('bowl',col='cyl',mass=.4,sound='ceramic',brk='ceramic_blue')
-def bowl(): return pot('ceramic_blue',[(0,.005),(.032,.005),(.034,0),(.038,.004),(.060,.022),(.075,.048),(.081,.070)],.0045,14,'ceramic_white')
+def bowl(): return pot('ceramic_blue',[(0,.005),(.032,.005),(.034,0),(.038,.004),(.060,.022),(.075,.048),(.081,.070)],.0045,18,'ceramic_white')
 @prop('bowl_wood',col='cyl',mass=.3,sound='wood')
-def bowl_wood(): return grain(pot('wood_dark',[(0,.004),(.040,0),(.052,.006),(.078,.030),(.090,.056),(.089,.063)],.008,14,wob=.02,seed=2))
+def bowl_wood(): return grain(pot('wood_dark',[(0,.004),(.040,0),(.052,.006),(.078,.030),(.090,.056),(.089,.063)],.008,18,wob=.02,seed=2))
 @prop('spoon',col='box',mass=.05,sound='metal')
 def spoon():
-    P=np.array([(0,.010,.085),(0,.007,.05),(0,.005,.0),(0,.009,-.035),(0,.004,-.050),(0,.002,-.066),(0,.005,-.084),(0,.010,-.092)]); return sweep('tin',P,rrect(.010,.0025,.0008),[(1.1,1),(.8,1),(.5,1.3),(.55,1.3),(1.6,.9),(2.7,.7),(2.0,.7),(.4,.6)],(0,1,0))
+    P=np.array([(0,.010,.085),(0,.007,.05),(0,.005,.0),(0,.009,-.035),(0,.005,-.045),(0,.0025,-.056),(0,.0018,-.068),(0,.0032,-.080),(0,.0065,-.089),(0,.0085,-.0925)]); return sweep('tin',P,rrect(.010,.0025,.0005),[(1.1,1),(.8,1),(.5,1.3),(.55,1.3),(1.2,1),(2.2,.8),(2.65,.7),(2.35,.7),(1.5,.7),(.5,.6)],(0,1,0))
 @prop('fork',col='box',mass=.05,sound='metal')
 def fork():
     m=sweep('tin',np.array([(0,.009,.09),(0,.006,.05),(0,.005,0),(0,.010,-.03),(0,.008,-.045)]),rrect(.010,.0025,.0008),[(1.1,1),(.8,1),(.5,1.3),(.6,1.2),(2.2,.8)],(0,1,0))
@@ -86,9 +86,9 @@ def kettle():
 def butter_dish():
     m=sweep('ceramic_white',[(0,0,0),(0,.006,0),(0,.016,0),(0,.0165,0),(0,.010,0)],rrect(.20,.13,.03),[.72,.80,1.0,.97,.86],(0,0,1)); b=box('cheese',.095,.042,.058,.004).map(lambda v:v+np.stack([v[:,1]*.10,-.012*np.clip(v[:,0]/.05,0,1)**2*(v[:,1]>.02),v[:,0]*0],1)); return m+b.move(-.012,.012,0)+box('cheese',.010,.034,.050,.003).rot(0,14,62).move(.066,.013,.004)
 @prop('egg_cup',col='cyl',mass=.15,sound='ceramic',brk='eggshell')
-def egg_cup(): return pot('ceramic_blue',[(0,.002),(.020,0),(.022,.004),(.010,.014),(.009,.022),(.020,.034),(.025,.050)],.003,12)+lathe('eggshell',[(.0,.022),(.014,.026),(.0205,.040),(.021,.050),(.0175,.066),(.010,.078),(0,.082)],10)
+def egg_cup(): return pot('ceramic_blue',[(0,.002),(.020,0),(.022,.004),(.010,.014),(.009,.022),(.020,.034),(.025,.050)],.003,14)+lathe('eggshell',[(.0,.022),(.014,.026),(.0205,.040),(.021,.050),(.0190,.062),(.0130,.074),(.006,.080),(0,.0815)],14)
 @prop('salt_cellar',col='cyl',mass=.3,sound='wood')
-def salt_cellar(): return grain(pot('wood_fancy',[(0,.0),(.028,0),(.031,.006),(.022,.016),(.023,.022),(.034,.036),(.036,.052)],.005,12))+lump('sand_white',.029,.008,.028,8,4,2,.12).move(0,.036,0)+tube('bone',[(.0,.048,0),(.022,.064,.004),(.044,.080,.008)],[.005,.0022,.0026],5)
+def salt_cellar(): return grain(pot('wood_dark',[(0,.0),(.028,0),(.031,.006),(.022,.016),(.023,.022),(.034,.036),(.036,.052)],.005,12))+lump('sand_white',.029,.008,.028,8,4,2,.12).move(0,.036,0)+tube('bone',[(.0,.048,0),(.022,.064,.004),(.044,.080,.008)],[.005,.0022,.0026],5)
 
 # ------------------------------------------------------------------ food
 @prop('crumpet',col='cyl',mass=.08,sound='cloth')
@@ -102,18 +102,18 @@ def bread_loaf(): return _loaf(.27,.095,.125,1)
 def bread_mushroom():
     m=lathe('bread',[(0,0),(.068,0),(.088,.012),(.093,.030),(.080,.054),(.050,.072),(.020,.079),(0,.080)],14).jitter(.008,16,4); r=R(5)
     for i in range(9):   # sliced mushrooms baked into the crust
-        a=i*2.4; d=.018+.055*math.sqrt(i/9); y=.079-.5*(d/.09)**2.2*.075; s=mushroom_slice(.024*r.uniform(.8,1.2)); m+=s.rot(0,r.uniform(0,360),0).rot(math.degrees(d*7)*math.cos(a)*.9 if 0 else 0,0,0).map(lambda v,d=d,a=a,y=y:v@rotmat(0,0,-d*520).T@rotmat(0,-math.degrees(a),0).T+[d*math.cos(a),y+.001,d*math.sin(a)])
+        a=i*2.4; d=.018+.055*math.sqrt(i/9); y=.079-.5*(d/.09)**2.2*.075; s=mushroom_slice(.024*r.uniform(.8,1.2)); nn=np.array([math.cos(a)*d*13,1,math.sin(a)*d*13]); m+=s.rot(0,r.uniform(0,360),0).map(lambda v,A=_align(nn/np.linalg.norm(nn)),d=d,a=a,y=y:v@A.T+[d*math.cos(a),y-.0005,d*math.sin(a)])
     lo,_=m.bounds(); return m.move(0,-lo[1],0)
 def mushroom_slice(s):
     p=[(-.16,-.55),(.16,-.55),(.14,-.05),(.50,-.10),(.46,.22),(.22,.42),(-.22,.42),(-.46,.22),(-.50,-.10),(-.14,-.05)]; return prism('mushroom_stem',[(x*s,-y*s) for x,y in p],.0035)+tube('mushroom_cap',[(x*s,.0025,-y*s) for x,y in p[3:9]],.0022,4,cap=False)
-def mushroom(s=.05,seed=0,cap='mushroom_cap'):
-    r=R(seed); k=r.uniform(.8,1.2); t=r.uniform(-.2,.2)*s; m=lathe('mushroom_stem',[(.12*s*1.6,0),(.15*s,.15*s),(.11*s,.40*s),(.12*s,.62*s)],7)+lathe(cap,[(.10*s,.58*s),(.40*s*k,.50*s),(.52*s*k,.56*s),(.48*s*k,.76*s),(.26*s*k,.95*s),(0,1.0*s)],9); return m.map(lambda v:v+np.stack([t*(v[:,1]/s)**2,v[:,0]*0,v[:,0]*0],1))
+def mushroom(s=.05,seed=0,cap='mushroom_cap',seg=9):
+    r=R(seed); k=r.uniform(.8,1.2); t=r.uniform(-.2,.2)*s; m=lathe('mushroom_stem',[(.12*s*1.6,0),(.15*s,.15*s),(.11*s,.40*s),(.12*s,.62*s)],max(5,seg-2))+lathe(cap,[(.10*s,.58*s),(.40*s*k,.50*s),(.52*s*k,.56*s),(.48*s*k,.76*s),(.26*s*k,.95*s),(0,1.0*s)],seg); return m.map(lambda v:v+np.stack([t*(v[:,1]/s)**2,v[:,0]*0,v[:,0]*0],1))
 def minifish(l=.09,seed=0,mat='skin_fish'):
     """little preserved fish, nose +x, lying in xy plane"""
     q=np.linspace(0,1,8); P=np.stack([l*(.5-q),.012*l*8*np.sin(q*3+seed)*.3,q*0],1); m=sweep(mat,P,ngon(1,7,.5),l*np.array([.03,.10,.145,.15,.12,.075,.04,.03]),(0,0,1)); e=P[-1]; t=l*.17; m+=prism(mat,[(0,0),(-t,-t*.75),(-t*.7,0),(-t,t*.75)],l*.012).rot(90,0,0).move(e[0]+l*.02,e[1],0); m+=join([sphere('obsidian',l*.018,5,4).move(l*.40,l*.012,s*l*.045) for s in(-1,1)]); return m
 
 # ------------------------------------------------------------------ jars
-def jar(contents=None,r=.05,h=.15,lid='cork',liquid=None,label=True,seg=12,seed=0,glass='glass_clear'):
+def jar(contents=None,r=.05,h=.15,lid='cork',liquid=None,label=True,seg=16,seed=0,glass='glass_clear'):
     """glass jar with real wall thickness look: clear outer skin + rim, contents standing inside, stopper. liquid= tinted glass mat for the filled part"""
     f=h*.80; p=[(0,.002),(r*.86,0),(r*.97,.004),(r,.012)]
     if liquid: m=lathe(liquid,[*p,(r,f*.88)],seg)+lathe(liquid,[(r*.94,f*.88),(0,f*.885)],seg)+lathe(glass,[(r,f*.88),(r,f*.95),(r*.90,f*1.05),(r*.72,f*1.12),(r*.72,h*.96)],seg)
@@ -129,7 +129,7 @@ def jar(contents=None,r=.05,h=.15,lid='cork',liquid=None,label=True,seg=12,seed=
         m.add('cloth_polka',V,F,U); m+=ring('rope',r*.87,.0028,12,4,axis='y').move(0,h*.945,0)
     elif lid=='wax': m+=lathe('wax_red',[(r*.86,h*.90),(r*.84,h*.97),(r*.80,h*1.02),(r*.55,h*1.05),(0,h*1.055)],10).jitter(.004,40,seed)
     elif lid=='tin': m+=lathe('tin',[(r*.84,h*.94),(r*.86,h*.945),(r*.86,h*1.02),(r*.80,h*1.045),(0,h*1.05)],14)
-    if label: a=70+seed%5*9; m+=lathe('paper_old',[(r+.0012,f*.28),(r+.0014,f*.66)],5,arc=a).rot(0,-a/2,R(seed).uniform(-3,3))
+    if label: m+=_label(r,f*.28,f*.64,seg,4)
     if contents is not None: m+=contents
     return m
 def _fill(mat,r,h,seed=0,dome=.010,seg=10): 
@@ -147,7 +147,7 @@ def jar_fish():
 @prop('jar_mushroom',**J)
 def jar_mushroom():
     r=R(3); m=Mesh()
-    for i in range(11): a=i*2.4; d=.026*math.sqrt((i%5)/4); m+=mushroom(.036*r.uniform(.8,1.2),i).move(0,-.018,0).rot(r.uniform(-90,90),r.uniform(0,360),r.uniform(-60,60)).move(d*math.cos(a),.024+.0105*i,d*math.sin(a))
+    for i in range(11): a=i*2.4; d=.026*math.sqrt((i%5)/4); m+=mushroom(.036*r.uniform(.8,1.2),i,seg=6).move(0,-.018,0).rot(r.uniform(-90,90),r.uniform(0,360),r.uniform(-60,60)).move(d*math.cos(a),.024+.0105*i,d*math.sin(a))
     return jar(_in(m,.055,.15),.055,.18,'cloth',seed=2)
 @prop('jar_flour',**J)
 def jar_flour(): return jar(_fill('sand_white',.06,.105,1,.016),.06,.19,'tin',seed=3)
@@ -157,7 +157,7 @@ def jar_raisins():
 @prop('jar_sweets',**J)
 def jar_sweets():
     r=R(8); C=['wax_red','cheese','ceramic_blue','wax_white','enamel_red']; m=Mesh(); 
-    for i in range(30): a=i*2.399; lay=i//6; d=.034 if i%6 else .004; m+=lump(C[i%5],.0125,.011,.0125,6,4,i,.03).move(d*math.cos(a*1.0+lay),.006+.0185*lay+r.uniform(0,.004),d*math.sin(a+lay))
+    for i in range(30): a=i*2.399; lay=i//6; d=.034 if i%6 else .004; m+=lump(C[i%5],.0125,.011,.0125,6,3,i,.03).move(d*math.cos(a*1.0+lay),.006+.0185*lay+r.uniform(0,.004),d*math.sin(a+lay))
     return jar(_in(m,.052,.13),.052,.15,'cloth',seed=5)
 @prop('jar_herbs',**J)
 def jar_herbs():
@@ -167,8 +167,8 @@ def jar_herbs():
 @prop('jar_teeth',**J)
 def jar_teeth():
     r=R(10); m=Mesh()
-    for i in range(20):
-        s=r.uniform(.8,1.5); t=lathe('bone' if i%3 else 'bone_old',[(.0042*s,.0),(.0050*s,.004*s),(.0042*s,.008*s),(0,.0085*s)],5)+join([tube('bone_old',[(q*.0022*s,.001,0),(q*.0032*s,-.007*s,0),(q*.0026*s,-.013*s,0)],[.0022*s,.0017*s,.0005],4,cap=False) for q in(-1,1)]); a=i*2.4; d=.030*math.sqrt(r.uniform(0,1)); m+=t.rot(r.uniform(0,360),r.uniform(0,360),r.uniform(0,360)).move(d*math.cos(a),.012+.0022*i,d*math.sin(a))
+    for i in range(16):
+        s=r.uniform(.8,1.5); t=lathe('bone' if i%3 else 'bone_old',[(.0042*s,.0),(.0050*s,.004*s),(.0042*s,.008*s),(0,.0085*s)],5)+join([tube('bone_old',[(q*.0022*s,.001,0),(q*.0032*s,-.007*s,0),(q*.0026*s,-.013*s,0)],[.0022*s,.0017*s,.0005],3,cap=False) for q in(-1,1)]); a=i*2.4; d=.030*math.sqrt(r.uniform(0,1)); m+=t.rot(r.uniform(0,360),r.uniform(0,360),r.uniform(0,360)).move(d*math.cos(a),.012+.0022*i,d*math.sin(a))
     return jar(_in(m,.040,.08),.040,.115,'cork',seed=7)
 def beetle(s=.03,seed=0):
     m=lump('obsidian' if seed%2 else 'leaf_black',.30*s,.16*s,.42*s,7,4,seed,.05).move(0,.05*s,.10*s)+lump('obsidian',.22*s,.12*s,.14*s,6,4,seed,.05).move(0,.06*s,-.36*s)
@@ -179,7 +179,7 @@ def beetle(s=.03,seed=0):
 @prop('jar_insects',**J)
 def jar_insects():
     r=R(12); m=Mesh()
-    for i in range(8): a=i*2.4; d=.024*math.sqrt(i/8); m+=beetle(.034*r.uniform(.7,1.15),i).rot(r.uniform(-50,200) if i%3==0 else r.uniform(-30,30),r.uniform(0,360),r.uniform(-30,30)).move(d*math.cos(a),.012+.0085*i,d*math.sin(a))
+    for i in range(6): a=i*2.4; d=.024*math.sqrt(i/6); m+=beetle(.038*r.uniform(.7,1.15),i).rot(r.uniform(-50,200) if i%3==0 else r.uniform(-30,30),r.uniform(0,360),r.uniform(-30,30)).move(d*math.cos(a),.012+.0105*i,d*math.sin(a))
     return jar(_in(m,.048,.11),.048,.14,'tin',seed=8)
 @prop('jar_hair',**J)
 def jar_hair():
@@ -200,16 +200,16 @@ def jar_tinyperson():
         m+=tube(C,np.array([(x*.13,.50,-.03),(x*.20,.32,.10),(x*.10,.20,.29)])*s,np.array([.052,.045,.036])*s,5)+tube(K,np.array([(x*.10,.20,.29),(x*.02,.18,.335)])*s,np.array([.030,.024])*s,4)
     return jar(m.rot(-8,24,5).move(.002,.054,.002),.036,.125,'wax','glass_clear',label=False,seed=10)
 # ------------------------------------------------------------------ bottles
-def bottle(glass,prof,content=None,level=.6,cork=True,label=True,seg=12,seed=0):
+def bottle(glass,prof,content=None,level=.6,cork=True,label=True,seg=16,seed=0):
     m=lathe(glass,prof,seg); H=prof[-1][1]; rr=prof[-1][0]
     if content:
         inn=[(0,.010)]; ys=[p for p in prof if p[1]<H*level]; inn+=[(p[0]*.88,max(p[1],.010)) for p in ys[1:]]; rl=np.interp(H*level,[p[1] for p in prof],[p[0] for p in prof])*.88; m+=lathe(content,[*inn,(rl,H*level),(0,H*level)],seg-2)
     if cork: m+=lathe('wood_rough',[(rr*.80,H-.012),(rr*.86,H),(rr*.92,H+.012),(rr*.7,H+.015),(0,H+.0145)],8)
-    if label: R0=max(p[0] for p in prof); y=[p[1] for p in prof if p[0]>=R0*.98]; y0,y1=min(y),max(y); a=130; m+=lathe('paper_old',[(R0+.001,y0+(y1-y0)*.25),(R0+.0012,y0+(y1-y0)*.80)],6,arc=a).rot(0,-a/2,1.5)
+    if label: R0=max(p[0] for p in prof); y=[p[1] for p in prof if p[0]>=R0*.98]; y0,y1=min(y),max(y); m+=_label(R0,y0+(y1-y0)*.25,y0+(y1-y0)*.80,seg,6)
     return m
 B=dict(col='cyl',mass=.8,sound='glass',brk='glass_green')
 @prop('bottle_green',**B)
-def bottle_green(): return bottle('glass_green',[(0,.010),(.030,.002),(.040,0),(.0445,.006),(.046,.05),(.045,.115),(.036,.140),(.019,.165),(.0145,.190),(.0142,.222),(.0175,.224),(.0175,.234),(.0140,.236)],'fruit_black',.52,seed=1)+lathe('wax_red',[(.0185,.219),(.0195,.232),(.0165,.247),(.008,.2525),(0,.2525)],9).jitter(.0025,70,2)+tube('wax_red',[(.0185,.224,.0),(.0165,.205,.002),(.0165,.190,.003)],[.005,.0035,.003],5)
+def bottle_green(): return bottle('glass_green',[(0,.010),(.030,.002),(.040,0),(.0445,.006),(.046,.05),(.045,.115),(.036,.140),(.019,.165),(.0145,.190),(.0142,.222),(.0175,.224),(.0175,.234),(.0140,.236)],'fruit_black',.52,seed=1,cork=False)+lathe('wax_red',[(.0185,.219),(.0195,.232),(.0165,.247),(.008,.2525),(0,.2525)],9).jitter(.0025,70,2)+tube('wax_red',[(.0185,.224,.0),(.0165,.205,.002),(.0165,.190,.003)],[.005,.0035,.003],5)
 @prop('bottle_wine',**B)
 def bottle_wine(): return bottle('glass_green',[(0,.016),(.028,.003),(.034,0),(.0375,.006),(.038,.15),(.036,.178),(.022,.208),(.0145,.232),(.0140,.288),(.0165,.290),(.0165,.299),(.0135,.300)],'fruit_black',.62)
 @prop('bottle_flask',col='cyl',mass=.5,sound='glass',brk='glass_purple')
@@ -221,8 +221,8 @@ def spray_bottle_iron():
 # ------------------------------------------------------------------ sacks, baskets, pails, small stools
 @prop('sack_flour',col='cyl',mass=5.0,sound='cloth')
 def sack_flour():
-    n=15; a=np.linspace(0,2*math.pi,n+1); r=R(3); rows=[(.05,0,0),(.120,.004,.3),(.148,.040,.5),(.158,.12,.5),(.150,.21,.6),(.118,.275,.8),(.062,.315,1.),(.040,.332,1.1),(.052,.356,1.5),(.075,.385,2.2),(.066,.388,2.2),(.030,.350,1)]; V=[];U=[];t=tile('cloth_sack')
-    for j,(q,y,k) in enumerate(rows): w=1+k*(.045*np.sin(a*3+1)+.05*np.sin(a*7+j*.2)+.03*np.sin(a*11+2)); sag=.018*np.sin(a+1)*(y>.05)*(y<.30); V+=[(q*w_*math.sin(b)*1.06+(.03*y),y+s_,q*w_*math.cos(b)*.88) for b,w_,s_ in zip(a,w,sag)]; U+=[(b/6.283*round(.95/t),y/t if j<10 else .7/t) for b in a]
+    n=22; a=np.linspace(0,2*math.pi,n+1); r=R(3); rows=[(.05,0,0),(.125,.004,.4),(.150,.035,.6),(.160,.11,.6),(.154,.19,.7),(.130,.255,1.1),(.085,.300,1.7),(.045,.328,1.9),(.040,.336,1.6),(.056,.358,2.4),(.080,.388,3.0),(.070,.391,3.0),(.026,.352,1)]; V=[];U=[];t=tile('cloth_sack')
+    for j,(q,y,k) in enumerate(rows): w=1+k*(.040*np.sin(a*3+1)+.035*np.sin(a*5+j*.25)+.045*np.sin(a*9+2)); sag=.018*np.sin(a+1)*(y>.05)*(y<.30); V+=[(q*w_*math.sin(b)*1.06+(.03*y),y+s_,q*w_*math.cos(b)*.88) for b,w_,s_ in zip(a,w,sag)]; U+=[(b/6.283*round(.95/t),y/t if j<10 else .7/t) for b in a]
     F=[]
     for j in range(len(rows)-1):
         for i in range(n): k=j*(n+1)+i; F+=[[k,k+1,k+n+2],[k,k+n+2,k+n+1]]
@@ -266,28 +266,34 @@ def shelf_china(w,seed=0,h=.2):
     """a shelf-width of standing plates, stacks, cups and jars; light (used inside cupboards). base y=0, d ~ .22"""
     r=R(seed); m=Mesh(); x=-w/2
     while x<w/2-.07:
-        k=r.integers(5)
+        k=r.integers(5); room=w/2-x
+        if k in(0,1) and room<.17: k=2
+        if k==0 and room<.20: k=1
+        if room<.095: break
         if k==0 and h>.16: 
             for i in range(3): m+=_plate_lo(.095).rot(76+i*3,0,0).move(x+.10,.092,-.06+.022*i)
             x+=.21
         elif k==1: n=int(r.integers(2,5)); m+=join([_plate_lo(.075,'ceramic_blue' if (i+seed)%3==0 else 'ceramic_white').move(x+.08+r.normal(0,.003),.011*i,r.normal(0,.003)) for i in range(n)])+(_cup_lo(seed+k).move(x+.08,.011*n+.006,0) if h>.13 else Mesh()); x+=.165
-        elif k==2: m+=_cup_lo(seed+int(x*99)).rot(0,r.uniform(0,360),0).move(x+.05,0,r.uniform(-.03,.05)); x+=.105
+        elif k in(0,2): m+=_cup_lo(seed+int(x*99)).rot(0,r.uniform(0,360),0).move(x+.05,0,r.uniform(-.03,.05)); x+=.105
         elif k==3: q=r.uniform(.8,1.1)*min(1,h/.17); m+=_jar_lo(r,.042*q,.14*q).move(x+.05,0,r.uniform(-.04,.03)); x+=.10
-        else: m+=lathe('clay_pot',[(0,0),(.030,0),(.044,.03),(.046,.06),(.030,.085),(.034,.100),(.026,.100),(.024,.07),(0,.03)],10).scale(1,min(1,h/.11),1).move(x+.055,0,r.uniform(-.03,.03)); x+=.115
+        else: m+=lathe('clay_pot',[(0,0),(.030,0),(.044,.03),(.046,.06),(.030,.085),(.034,.100),(.026,.100),(0,.06)],10).scale(1,min(1,h/.11),1).move(x+.055,0,r.uniform(-.03,.03)); x+=.115
         x+=r.uniform(0,.02)
     return m
-def _plate_lo(r=.095,mat='ceramic_white'): return lathe(mat,[(0,.0),(r*.55,.0),(r*.98,.012),(r,.0145),(r*.70,.009),(r*.55,.0055),(0,.005)],12)+lathe('ceramic_blue' if mat!='ceramic_blue' else 'ceramic_white',[(r,.0148),(r*.86,.0130)],12)
-def _cup_lo(seed=0): M=['ceramic_white','ceramic_blue','clay_pot','enamel_red'][seed%4]; return pot(M,[(0,0),(.024,0),(.034,.020),(.037,.060)],.004,9)+tube(M,spline([(.034,.048,0),(.058,.046,0),(.050,.018,0),(.032,.016,0)],5),.004,4,cap=False)
+def _plate_lo(r=.095,mat='ceramic_white',seg=12): return lathe(mat,[(r*.55,.0),(r*.98,.012),(r,.0145),(r*.62,.007),(0,.005)],seg)+lathe('ceramic_blue' if mat!='ceramic_blue' else 'ceramic_white',[(r*.995,.0152),(r*.86,.0131)],seg)
+def _cup_lo(seed=0): M=['ceramic_white','ceramic_blue','clay_pot','enamel_red'][seed%4]; return lathe(M,[(.023,0),(.034,.020),(.037,.060),(.033,.059),(.028,.012),(0,.010)],10)+tube(M,spline([(.034,.048,0),(.058,.046,0),(.050,.018,0),(.032,.016,0)],5),.004,4,cap=False)
 JF=['sand_white','fruit_black','moss','straw','bone','cheese','jerky','mushroom_cap','soil_black','wax_red','apple','coal']
-def _jar_lo(r,q=.045,h=.14):
-    """cheap static jar ~120 tris"""
-    f=JF[r.integers(len(JF))]; l=r.uniform(.35,.70)*h; g=r.choice(['glass_clear','glass_clear','glass_clear','glass_green','glass_amber']); m=lathe(g,[(q*.9,0),(q,.008),(q,h*.72),(q*.74,h*.88),(q*.78,h*.93),(q*.74,h*.96)],10)+lathe(f,[(0,.004),(q*.9,.006),(q*.92,l),(q*.5,l+.006),(0,l+.008)],8).jitter(.003,50,int(r.integers(99)))
+def _jar_lo(r,q=.045,h=.14,seg=10):
+    """cheap static jar ~90-120 tris"""
+    f=JF[r.integers(len(JF))]; l=r.uniform(.35,.70)*h; g=['glass_clear','glass_clear','glass_clear','glass_green','glass_amber'][r.integers(5)]; m=lathe(g,[(q*.9,0),(q,.008),(q,h*.72),(q*.74,h*.88),(q*.77,h*.95)],seg)+lathe(f,[(q*.92,.006),(q*.92,l),(q*.5,l+.006),(0,l+.008)],seg).jitter(.0025,50,int(r.integers(99))).map(lambda v:v*np.stack([np.minimum(1,q*.95/(np.hypot(v[:,0],v[:,2])+1e-9)),1+0*v[:,0],np.minimum(1,q*.95/(np.hypot(v[:,0],v[:,2])+1e-9))],1))
     k=r.integers(4)
-    if k==0: m+=lathe('wood_rough',[(q*.66,h*.90),(q*.70,h*1.03),(0,h*1.04)],8)
-    elif k==1: m+=lathe('tin',[(q*.84,h*.88),(q*.86,h*.99),(q*.6,h*1.02),(0,h*1.02)],10)
-    else: c=r.choice(['cloth_red_felt','cloth_polka','cloth_mustard','cloth_green']); m+=lathe(c,[(q*1.08,h*.80),(q*.84,h*.90),(q*.84,h*.96),(q*.5,h*1.0),(0,h*1.0)],10).map(lambda v:v*(1+.06*np.sin(np.arctan2(v[:,0],v[:,2])*5)[:,None]*(v[:,1:2]<h*.85)*[1,0,1]))
-    if r.random()<.6: a=80; m+=lathe('paper_old',[(q+.001,h*.22),(q+.001,h*.52)],4,arc=a).rot(0,-a/2+r.uniform(-15,15),0)
+    if k==0: m+=lathe('wood_rough',[(q*.74,h*.92),(q*.72,h*1.04),(0,h*1.05)],seg)
+    elif k==1: m+=lathe('tin',[(q*.84,h*.88),(q*.86,h*.99),(q*.6,h*1.02),(0,h*1.02)],seg)
+    else: c=['cloth_red_felt','cloth_polka','cloth_mustard','cloth_green'][r.integers(4)]; m+=lathe(c,[(q*1.08,h*.80),(q*.84,h*.90),(q*.84,h*.97),(0,h*1.0)],seg).map(lambda v:v*(1+.06*np.sin(np.arctan2(v[:,0],v[:,2])*5)[:,None]*(v[:,1:2]<h*.85)*[1,0,1]))
+    if r.random()<.6: m+=_label(q,h*.22,h*.52,seg,2)
     return m
+def _label(r,y0,y1,seg,n,mat='paper_old',turn=0):
+    """paper label whose facets match the glass lathe of `seg` sides, so it never sinks into it"""
+    a=360/seg; return lathe(mat,[(r+.0010,y0),(r+.0010,y1)],n,arc=n*a).rot(0,-(n//2)*a+a*turn,0)
 def jar_shelf_fill(w=1.0,seed=0,h=.26,d=.16):
     """row(s) of assorted jars and bottles from -w/2..w/2 to stand on a shelf"""
     r=R(seed); m=Mesh(); x=-w/2
@@ -317,14 +323,16 @@ def pot_rack(w=1.2,seed=0,drop=.5,fill=True):
     for x in np.linspace(-w*.32,w*.32,4): m+=limb(I,[(x,y,-d/2*.99),(x,y,d/2*.99)],.005,5)
     for x in(-w*.40,w*.40):
         for z in(-1,1):
-            p0=np.array([x,y+.004,z*d*.44]);p1=np.array([x*.72,-.02,0]); k=max(5,int(np.linalg.norm(p1-p0)/.045)); 
-            for i in range(k): q=p0+(p1-p0)*(i+.5)/k; dr=(p1-p0)/np.linalg.norm(p1-p0); m+=ring('iron_chain',.013,.0035,6,3,axis='x' if i%2 else 'z').scale(1,1.75,1).map(lambda v:v@_align(dr).T).move(*q)
+            p0=np.array([x,y+.004,z*d*.44]);p1=np.array([x*.72,-.02,0]); m+=chain(p0,p1,.030)
         m+=lathe(I,[(.030,-.004),(.026,-.012),(.010,-.018),(.008,-.03),(0,-.03)],8).flip().move(x*.72,0,0) if False else lathe(I,[(0,-.030),(.008,-.030),(.010,-.018),(.030,-.008),(.032,0)],8).move(x*.72,0,0)
     if fill:
         xs=np.linspace(-w*.42,w*.42,max(4,int(w/.17))); G=[lambda:frying_pan().rot(0,0,90),lambda:pot_small().rot(0,0,90),lambda:ladle().rot(-90,0,0),lambda:pot('copper',[(0,0),(.05,0),(.055,.006),(.057,.060),(.060,.064)],.003,14,'tin').move(0,0,0).__add__(sweep(I,spline([(.054,.05,0),(.1,.058,0),(.19,.066,0)],5),rrect(.016,.006,.0015),1,(0,1,0))).rot(0,0,90),lambda:colander().rot(0,0,80)]
         for i,x in enumerate(xs):
             z=(d/2-.0)*(1 if i%2 else -1); g=G[int(r.integers(len(G))) if i>2 else i%3](); lo,hi=g.bounds(); c=g.move(-(lo[0]+hi[0])/2,-hi[1],-(lo[2]+hi[2])/2); hk=limb(I,spline([(0,-.105,0),(.012,-.090,0),(0,-.075,0),(0,-.03,0),(0,.010,0),(-.014,.016,0),(-.018,0,0)],8),.0035,4,cap=False); m+=(c.move(0,-.088,0)+hk).rot(r.normal(0,3),r.uniform(-30,30)+(0 if i%2 else 180),r.normal(0,3)).move(x,y,z)
     return m
+def chain(p0,p1,w=.03):
+    """two crossed chain cards from p0 to p1 (chain_strip tiles along v, 1:8)"""
+    p0,p1=np.asarray(p0,float),np.asarray(p1,float); L=np.linalg.norm(p1-p0); q=quad('chain_strip',(-w/2,0,0),(w/2,0,0),(w/2,L,0),(-w/2,L,0),uv='fit').uvscale(1,L/(w*8)); m=q+shift(q,0,.5/8).rot(0,90,0); A=_align((p1-p0)/L); return m.map(lambda v:v@A.T+p0)
 def _align(d):
     """rotation taking +y to d"""
     d=np.asarray(d,float); y=np.array([0,1.,0]); v=np.cross(y,d); c=y@d
@@ -333,8 +341,8 @@ def _align(d):
 def _iron_door(w,h,r,rad=.0,vent=False):
     """cast oven door: raised panel, border, strap hinges, latch. centre-bottom origin, front +z"""
     I='iron_cast'; m=box(I,w,h,.026,.006)+moulding(I,w-.075,h-.075,[(-.004,.013),(.003,.021),(.012,.022),(.018,.013)]).move(0,h/2,0)+box(I,w-.13,h-.13,.016,.007).move(0,.065,.012)
-    c=lathe(I,[(min(w,h)*.19,0),(min(w,h)*.19,.004),(min(w,h)*.16,.007),(min(w,h)*.13,.003),(min(w,h)*.05,.004),(min(w,h)*.035,.010),(0,.011)],14).rot(90,0,0).move(0,h/2,.020); m+=c
-    for i in range(8): a=i*math.pi/4; q=min(w,h)*.095; m+=lump(I,.010*w/.4,.004,.022*h/.4,5,3,0,0).rot(90,0,0).rot(0,0,math.degrees(a)-90).move(q*math.cos(a),h/2+q*math.sin(a),.022)
+    c=lathe(I,[(min(w,h)*.19,0),(min(w,h)*.19,.004),(min(w,h)*.16,.007),(min(w,h)*.13,.003),(min(w,h)*.04,.010),(0,.011)],14).rot(90,0,0).move(0,h/2,.020); m+=c
+    for i in range(8): a=i*math.pi/4; q=min(w,h)*.095; m+=lump(I,.010*w/.4,.004,.022*h/.4,4,2,0,0).rot(90,0,0).rot(0,0,math.degrees(a)-90).move(q*math.cos(a),h/2+q*math.sin(a),.022)
     for y in(h*.2,h*.8): m+=limb('steel',[(-w/2-.006,y-.026,.006),(-w/2-.006,y+.026,.006)],.0085,7)+box(I,.075,.020,.007,.002).move(-w/2+.036,y-.010,.0155)
     m+=lathe('brass',[(.007,0),(.006,.018),(.013,.026),(.014,.034),(0,.040)],8).rot(90,0,0).move(w/2-.032,h*.62,.012)+box('steel',.070,.014,.007,.002).move(w/2-.010,h*.62-.007,.022); return m
 def range_iron(w=1.55,d=.72,h=.86,flue=2.6,seed=0,lit=True):
@@ -346,7 +354,7 @@ def range_iron(w=1.55,d=.72,h=.86,flue=2.6,seed=0,lit=True):
     # top plate with rolled edge
     m+=box(I,w-.04,.030,d-.04,.0).move(0,top-.034,0)+moulding(I,w-.05,d-.05,[(0,.0),(.012,.002),(.022,-.004),(.026,-.016),(.022,-.028),(.008,-.034),(-.004,-.034)]).rot(-90,0,0).move(0,top,0)
     for (x,z,q) in((-.47,.12,.135),(-.12,.14,.150),(.25,.12,.135),(.56,.13,.115)):
-        x=x*w/1.55; z=z*d/.72-.02; prof=[(q,0),(q,.007),(q*.965,.010),(q*.93,.004),(q*.90,.009),(q*.66,.010),(q*.63,.004),(q*.60,.010),(q*.34,.011),(q*.30,.004),(q*.27,.011),(0,.012)]; m+=lathe(I,prof,18).move(x,top,z)+lathe('coal',[(q*.09,.0),(0,.001)],6).scale(1.6,1,.7).move(x+q*.13,top+.0118,z)
+        x=x*w/1.55; z=z*d/.72-.02; prof=[(q,0),(q*.985,.010),(q*.94,.004),(q*.90,.010),(q*.64,.010),(q*.61,.004),(q*.58,.010),(q*.30,.011),(q*.27,.004),(q*.24,.011),(0,.012)]; m+=lathe(I,prof,16).move(x,top,z)+lathe('coal',[(q*.09,.0),(0,.001)],6).scale(1.6,1,.7).move(x+q*.13,top+.0118,z)
     m+=lathe('steel',[(.140,0),(.140,.0008)],16).move(-.12*w/1.55,top+.0095,.12*d/.72) if False else Mesh()
     # front: firebox (left) with glowing grate, oven doors, ash drawer
     zf=bd/2; fw=bw*.24; ow=bw*.345; y0=by+.05; H=h-by-.05-.075-.02
@@ -369,10 +377,10 @@ def range_iron(w=1.55,d=.72,h=.86,flue=2.6,seed=0,lit=True):
     # flue
     fx=w*.30; fz=-d/2+.135; q=.078; y=top+.32; m+=box(I,.24,.05,.22,.012).move(fx,y-.004,fz)
     if flue>y+.3: 
-        ys=np.arange(y+.04,flue,.62); pr=[]
+        ys=np.arange(y+.04,flue-.03,.62); pr=[]
         pr=[(q*1.25,y+.044),(q*1.28,y+.060),(q*1.02,y+.085)]
         for a in ys[1:]: pr+=[(q,a-.012),(q*1.13,a-.008),(q*1.13,a+.016),(q*1.0,a+.020)]
-        pr+=[(q,flue)]; m+=lathe(I,pr,12).move(fx,0,fz)+lathe('iron_rust',[(q*1.005,y+.5),(q*1.005,y+.56)],12,arc=150).move(fx,0,fz)+tube('brass',[(fx,y+.26,fz+q*.9),(fx,y+.26,fz+q*1.5)],.005,5)+ring('brass',.020,.004,8,4,axis='z').move(fx,y+.26,fz+q*1.55)
+        pr+=[(q,flue)]; m+=lathe(I,pr,12).move(fx,0,fz)+(lathe('iron_rust',[(q*1.005,y+.5),(q*1.005,y+.56)],5,arc=150).move(fx,0,fz) if flue>y+.6 else Mesh())+tube('brass',[(fx,y+.26,fz+q*.9),(fx,y+.26,fz+q*1.5)],.005,5)+ring('brass',.020,.004,8,4,axis='z').move(fx,y+.26,fz+q*1.55)
     return m
 def _ringpull(mat='brass',r=.020): return lathe(mat,[(.012,0),(.009,.004),(0,.005)],7).rot(90,0,0).move(0,.004,0)+ring(mat,r,.0032,10,4).rot(-14,0,0).move(0,-r+.004,.007)
 def stove_glow(h=.72,flue=1.9,seed=0):
@@ -399,7 +407,7 @@ def sink_stone(w=.95,d=.52,h=.82,seed=0,pump=True):
         p=o(s,y); pv+=0 if lp is None else math.dist(p[0],lp); lp=p[0]; V+=[*p,p[0]]; U+=[(a,pv/3) for a in per]
     for j in range(len(rings)-1):
         for i in range(n): k=j*(n+1)+i; F+=[[k,k+n+1,k+n+2],[k,k+n+2,k+1]]
-    m=orient(Mesh().add(S_,V,F,U)); k=(len(rings)-1)*9; P=np.array(V[k:k+8]); m.add(S_,np.vstack([P.mean(0),P]),[[0,1+(i+1)%8,1+i] for i in range(8)],np.vstack([[0,0],P[:,[0,2]]/3])); P=np.array(V[:8]); m.add(S_,np.vstack([P.mean(0),P]),[[0,1+i,1+(i+1)%8] for i in range(8)],np.vstack([[0,0],P[:,[0,2]]/3])); m=m.jitter(.012,7,seed+1)
+    m=orient(Mesh().add(S_,V,F,U)); k=(len(rings)-1)*9; P=np.array(V[k:k+8]); m.add(S_,np.vstack([P.mean(0),P]),[[0,1+(i+1)%8,1+i] for i in range(8)],np.vstack([[0,0],P[:,[0,2]]/3])); P=np.array(V[:8]); m.add(S_,np.vstack([P.mean(0),P]),[[0,1+i,1+(i+1)%8] for i in range(8)],np.vstack([[0,0],P[:,[0,2]]/3])); m=m.boxuv().jitter(.012,7,seed+1)
     q=np.array(o(.815,h-.075)); m.add('water_still',np.vstack([q.mean(0),q]),[[0,1+(i+1)%8,1+i] for i in range(8)],np.vstack([[0,0],q[:,[0,2]]/2.5]))
     for x in(-1,1):
         y=0
@@ -411,10 +419,10 @@ def sink_stone(w=.95,d=.52,h=.82,seed=0,pump=True):
 def washing_line(w=2.2,seed=0,mats=('cloth_red_felt','cloth_polka','cloth_linen','cloth_green','cloth_mustard'),sag=.12):
     """sagging rope along x with little gnome washing and pegs. y=0 is the rope's END height; everything hangs below"""
     r=R(seed); ry=lambda x:-sag*(1-(2*x/w)**2); xs=np.linspace(-w/2,w/2,13); m=tube('rope',np.stack([xs,ry(xs),xs*0],1),.006,5,uv_rep=1); x=-w/2+.16; i=int(r.integers(9))
-    peg=lambda x,z=0:box('wood_plank',.012,.050,.016,.003).rot(0,0,r.normal(0,6)).move(x,ry(x)-.022,z)
+    peg=lambda x,z=0:box('wood_plank',.012,.050,.016,0).rot(0,0,r.normal(0,6)).move(x,ry(x)-.022,z)
     def cloth(outline,W,H,mat,x):
         """outline(v)->half width factor; two-sided with soft folds"""
-        nx,ny=8,6; v=np.linspace(0,1,ny+1); u=np.linspace(-1,1,nx+1); U,Vv=np.meshgrid(u,v); ph=r.uniform(0,6.28); hw=np.array([outline(1-q) for q in v])[:,None]*W/2; X=U*hw+x; Y=(Vv-1)*H+ry(X)*1.0-.0; Z=(.020*np.sin(U*6+ph)+.012*np.sin(U*11+ph*2))*(1.2-Vv)+.012*np.sin(ph+Vv*4); Y=Y-.018*np.cos(U*math.pi)*Vv*.6-.0; return sheet(mat,np.stack([X,Y,Z],-1),.007)
+        nx,ny=8,4; v=np.linspace(0,1,ny+1); u=np.linspace(-1,1,nx+1); U,Vv=np.meshgrid(u,v); ph=r.uniform(0,6.28); hw=np.array([outline(1-q) for q in v])[:,None]*W/2; X=U*hw+x; Y=(Vv-1)*H+ry(X)*1.0-.0; Z=(.020*np.sin(U*6+ph)+.012*np.sin(U*11+ph*2))*(1.2-Vv)+.012*np.sin(ph+Vv*4); Y=Y-.018*np.cos(U*math.pi)*Vv*.6-.0; return sheet(mat,np.stack([X,Y,Z],-1),.007)
     while x<w/2-.2:
         k=i%5; mat=mats[int(r.integers(len(mats)))]; i+=1
         if k==0: W=.20; c=x+W/2; m+=cloth(lambda q:1.0,W,.30*r.uniform(.9,1.2),mat,c)+peg(c-W*.42)+peg(c+W*.42)      # towel
@@ -442,5 +450,5 @@ def spice_rack(w=.5,seed=0,rows=2):
         m+=limb('brass',[(-w/2+.01,y+.045,dd-.004),(w/2-.01,y+.045,dd-.004)],.003,4,cap=False); n=int((w-.04)/.058)
         for i in range(n):
             if r.random()<.1: continue
-            m+=_jar_lo(r,.022,.085*r.uniform(.9,1.1)).rot(0,r.uniform(-20,20),0).move((i-(n-1)/2)*.058+r.normal(0,.002),y,dd*.5-.002)
+            m+=_jar_lo(r,.022,.085*r.uniform(.9,1.1),7).rot(0,r.uniform(-20,20),0).move((i-(n-1)/2)*.058+r.normal(0,.002),y,dd*.5-.002)
     return m

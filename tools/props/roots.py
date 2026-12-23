@@ -39,7 +39,7 @@ def limb(mat,path,r,seg=7,seed=0,lobe=.16,knot=.28,twist=1.6,flat=1.0,point=Fals
         p3=np.stack([np.broadcast_to(C[None],A.shape)*.9+seed*3.17,np.broadcast_to(S[None],A.shape)*.9+seed*1.3,np.broadcast_to(L[:,None]/(rm*3.2),A.shape)],-1).reshape(-1,3); d=d+knot*noise3(p3).reshape(A.shape)
     R=r[:,None]*d
     V=(P[:,None]+R[...,None]*(N[:,None]*C[None,:,None]+B[:,None]*S[None,:,None]*flat)).reshape(-1,3)
-    U=np.abs(((th/math.pi+1)%2)-1); U=(1-U)*max(math.pi*rm/t,.12); UV=np.stack([np.repeat(U[None],n,0),np.repeat(L[:,None]/t*vscale,seg+1,1)],-1).reshape(-1,2)
+    up=(seg+1)//2; J=np.arange(seg+1); U=np.where(J<=up,J/up,1-(J-up)/max(seg-up,1))*max(math.pi*rm/t,.12); UV=np.stack([np.repeat(U[None],n,0),np.repeat(L[:,None]/t*vscale,seg+1,1)],-1).reshape(-1,2)
     w=seg+1; i,j=np.meshgrid(np.arange(n-1),np.arange(seg),indexing='ij'); a=(i*w+j).ravel(); b=a+1; c=a+w+1; e=a+w
     F=np.concatenate([np.stack([a,b,c],1),np.stack([a,c,e],1)]);
     if r[-1]<1e-6: F=F[~((F[:,1]>=(n-1)*w)&(F[:,2]>=(n-1)*w))]

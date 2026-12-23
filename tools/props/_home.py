@@ -6,7 +6,28 @@ def R(seed): return np.random.default_rng(abs(int(seed)*7919+17))
 def shift(m,du=0.,dv=0.): o=m.copy(); o.parts={k:(v,f,u+np.array([du,dv])) for k,(v,f,u) in o.parts.items()}; return o
 def rs(m,r): return shift(m,r.uniform(0,1),r.uniform(0,1))
 def grain(m): o=m.copy(); o.parts={k:(v,f,(u[:,::-1].copy() if k in GRAIN else u)) for k,(v,f,u) in o.parts.items()}; return o
-def turned(mat,prof,seg=10,**k): return grain(lathe(mat,prof,seg,**k))
+_lathe,_tube=lathe,tube
+def _trueu(m,mat,C,arc=360):
+    """small round things: the kit wraps a whole tile round them, which squashes the texture. Use true scale, mirrored at the back so there is no seam"""
+    t=tile(mat)
+    if arc<360: k=C*arc/360/t; f=lambda u:u*k
+    elif C/t<.8: f=lambda u:(1-np.abs(2*u-1))*C/2/t
+    else: return m
+    v,F,u=m.parts[mat]; u=u.copy(); u[:,0]=f(u[:,0]); m.parts[mat]=(v,F,u); return m
+def lathe(mat,profile,seg=12,cap=True,arc=360,uv_rep=None):
+    m=_lathe(mat,profile,seg,cap,arc,1 if uv_rep is None and (arc<360 or 2*math.pi*max(p[0] for p in profile)/tile(mat)<.8) else uv_rep); return m if uv_rep is not None or mat not in m.parts else _trueu(m,mat,2*math.pi*max(p[0] for p in profile),arc)
+def tube(mat,path,r,seg=8,cap=True,uv_rep=None,flat=1.0):
+    if uv_rep is not None or isfit(mat): return _tube(mat,path,r,seg,cap,uv_rep,flat)
+    C=2*math.pi*float(np.max(r)); m=_tube(mat,path,r,seg,False,1 if C/tile(mat)<.8 else None,flat); m=_trueu(m,mat,C)
+    if cap:
+        c=_tube(mat,path,r,seg,True,1,flat); n=len(path)*(seg+1); v,F,u=c.parts[mat]; k=(F>=n).all(1); q=F[k]-n
+        if len(q): m.add(mat,v[n:],q,u[n:])
+    return m
+def turned(mat,prof,seg=10,**k):
+    """lathe in wood: grain runs along the axis, flat discs (seats, table tops, end faces) get straight planar grain"""
+    m=grain(lathe(mat,prof,seg,**k)); t=tile(mat); v,F,u=m.parts[mat]; T=v[F]; n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); fl=np.abs(n[:,1])>.93*np.linalg.norm(n,axis=1)
+    if not fl.any(): return m
+    o=Mesh(); o.add(mat,v,F[~fl],u); P=T[fl].reshape(-1,3); return o.add(mat,P,np.arange(len(P)).reshape(-1,3),P[:,[0,2]]/t+.31)
 def limb(mat,path,r,seg=8,**k): return grain(tube(mat,path,r,seg,**k))
 def cell(m,c,n=4,rows=None,pad=.0):
     """squeeze 0..1 uvs into atlas cell c (0 = top-left) of an n x rows sheet"""
@@ -18,7 +39,10 @@ def orient(m):
     v=0
     for V,F,_ in m.parts.values(): a=V[F]; v+=np.einsum('ij,ij->i',a[:,0],np.cross(a[:,1],a[:,2])).sum()
     return m.flip() if v<0 else m
-def rrect(w,d,b): x,z=w/2,d/2; b=min(b,x*.98,z*.98); return [(-x+b,-z),(x-b,-z),(x,-z+b),(x,z-b),(x-b,z),(-x+b,z),(-x,z-b),(-x,-z+b)]
+def rrect(w,d,b):
+    x,z=w/2,d/2; b=min(b,x*.98,z*.98)
+    if b<=.0013: return [(-x,-z),(x,-z),(x,z),(-x,z)]
+    return [(-x+b,-z),(x-b,-z),(x,-z+b),(x,z-b),(x-b,z),(-x+b,z),(-x,z-b),(-x,-z+b)]
 def ngon(r,n,sy=1.,ph=0): return [(r*math.cos(2*math.pi*i/n+ph),r*sy*math.sin(2*math.pi*i/n+ph)) for i in range(n)]
 def sweep(mat,path,sec,scale=1.,up=(0,0,1),cap=True,twist=None):
     """sweep a closed 2D section along a path. sec (a,b): b follows `up`, a is sideways. scale: number | per point | per point (sa,sb)"""
@@ -47,7 +71,7 @@ def beam(mat,a,b,w,d,bev=.006,up=(0,0,1),taper=1.,bow=0.,n=2,seed=None):
     m=sweep(mat,P,rrect(w,d,bev),1+(taper-1)*q[:,0],up); return rs(m,R(seed)) if seed is not None else m
 def plank(mat,w,h,d,r,bev=.006,rough=.004):
     """hand-cut board: box with bevel, small out-of-square, own piece of the texture"""
-    m=box(mat,w,h,d,bev); a=r.normal(0,rough,(3,3))
+    m=box(mat,w,h,d,bev if bev>.0021 else 0); a=r.normal(0,rough,(3,3))
     def f(v): q=v/np.array([max(w,.1)/2,max(h,.1),max(d,.1)/2]); return v+np.stack([q[:,1]*a[0,0]+q[:,2]*a[0,1],q[:,0]*a[1,0]*.6+q[:,2]*a[1,1]*.6,q[:,0]*a[2,0]+q[:,1]*a[2,1]],1)
     return rs(m.map(f),r)
 def board(mat,w,d,h,r,wob=.006,seg=5,bev=.006,sag=0.):
@@ -70,19 +94,22 @@ def sheet(mat,P,thick=.01,uv=None,rim=True,back=True,backmat=None):
     if back:
         gu=np.gradient(P,axis=1); gv=np.gradient(P,axis=0); N=np.cross(gu,gv); N/=np.linalg.norm(N,axis=2)[...,None]+1e-9
         B=(P-N*thick).reshape(-1,3); bm=backmat or mat; m.add(bm,B,F[:,::-1],UV*t/tile(bm))
+    elif rim=='hem':
+        gu=np.gradient(P,axis=1); gv=np.gradient(P,axis=0); N=np.cross(gu,gv); N/=np.linalg.norm(N,axis=2)[...,None]+1e-9; B=(P-N*thick).reshape(-1,3)
+    if back or rim=='hem':
         if rim:
             loop=[*range(ni),*[j*ni+ni-1 for j in range(1,nj)],*[(nj-1)*ni+i for i in range(ni-2,-1,-1)],*[j*ni for j in range(nj-2,-1,-1)]]
             L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(V[loop],axis=0),axis=1))])/t; n=len(loop); VV=np.vstack([V[loop],B[loop]]); FF=[]
             for i in range(n-1): FF+=[[i,i+n,i+1],[i+1,i+n,i+n+1]]
             m.add(mat,VV,FF,np.vstack([np.stack([L,L*0],1),np.stack([L,L*0+thick/t],1)]))
     return m
-def pad(mat,W,H,T,bulge=.03,nu=6,nv=6,edge=.10,shape=None,buttons=None,backflat=False):
+def pad(mat,W,H,T,bulge=.03,nu=6,nv=6,edge=.10,shape=None,buttons=None,backflat=False,pw=5):
     """upholstered/inflated closed panel in the xy plane, thickness along z. base at y=0. shape(u,v,x,y,z)->xyz warps it"""
     def samp(n):
         q=np.linspace(-1,1,n-1) if n>3 else np.linspace(-1,1,n+1)
         if n>3: q=np.concatenate([[-1],q[:1]+edge,q[1:-1],q[-1:]-edge,[1]])
         return q
-    u=samp(nu);v=samp(nv);U,Vv=np.meshgrid(u,v); rd=lambda q:np.sqrt(np.clip(1-np.abs(q)**5,0,1)); z=T/2*rd(U)*rd(Vv); bz=bulge*(1-U**2)*(1-Vv**2)
+    u=samp(nu);v=samp(nv);U,Vv=np.meshgrid(u,v); rd=lambda q:np.sqrt(np.clip(1-np.abs(q)**pw,0,1)); z=T/2*rd(U)*rd(Vv); bz=bulge*(1-U**2)*(1-Vv**2)
     m=Mesh(); t=tile(mat); x=U*W/2; y=(Vv+1)*H/2
     for s in (1,-1):
         zz=s*(z+(0 if (s<0 and backflat) else bz))
@@ -124,7 +151,7 @@ def moulding(mat,w,h,prof,seg=1):
 def star_folds(th,n,ph,sharp=.6):
     """fold wave -1..1 with soft crests and tight valleys"""
     s=np.sin(n*th+ph); return np.sign(s)*np.abs(s)**(1-.35*sharp)*(1-.25*sharp)+.25*sharp*np.sin(2*n*th+ph*1.7)
-def drape(mat,w,d,h,over=.3,seed=0,nx=9,nz=9,r=.05,amp=.03,top=None,overz=None,thick=.012,rumple=.012,sides=(1,1,1,1)):
+def drape(mat,w,d,h,over=.3,seed=0,nx=9,nz=9,r=.05,amp=.03,top=None,overz=None,thick=.012,rumple=.012,sides=(1,1,1,1),back=False,rows=None,lift=0.):
     """blanket laid over a box w x d whose top is at y=h, hanging `over` down the sides (+x,-x,+z,-z flags), closed two-sided mesh"""
     q=R(seed); oz=over if overz is None else overz; ph=q.uniform(0,6.28,6)
     def axis(n,half,o,lo,hi):
@@ -134,13 +161,15 @@ def drape(mat,w,d,h,over=.3,seed=0,nx=9,nz=9,r=.05,amp=.03,top=None,overz=None,t
         if hi: a+=list(np.linspace(half+r*.6,half+o,3)[1:])
         return np.array(a)
     sx=axis(nx,w/2,over,sides[1],sides[0]); sz=axis(nz,d/2,oz,sides[3],sides[2])[::-1]
+    if rows: sz=sz[rows[0]:rows[1]]
+    h+=lift; w0=w; d0=d
     X,Z=np.meshgrid(sx,sz); cx=np.clip(X,-w/2,w/2); cz=np.clip(Z,-d/2,d/2); ex,ez=X-cx,Z-cz; D0=np.hypot(ex,ez); nxv,nzv=ex/(D0+1e-9),ez/(D0+1e-9); D=np.minimum(D0,np.maximum(np.abs(ex),np.abs(ez))*1.06)
-    s=np.where(np.abs(ex)>np.abs(ez),Z,X); lim=r*math.pi/2; ang=np.minimum(D/r,math.pi/2); out=r*np.sin(ang); dn=r*(1-np.cos(ang))+np.maximum(D-lim,0)
+    s=np.where(np.abs(ex)>np.abs(ez),Z,X); lim=r*math.pi/2; ang=np.minimum(D/r,math.pi/2); out=(r+lift)*np.sin(ang); dn=r*(1-np.cos(ang))+np.maximum(D-lim,0)
     fold=amp*(np.sin(s*17+ph[0])+.6*np.sin(s*29+ph[1]))*np.clip(D/max(over,.01),0,1)**.8+.012*(D>0); hem=.02*np.sin(s*6+ph[2])*(D>lim)
     y=h-dn+hem; pt=np.stack([X.ravel()*5,Z.ravel()*5,X.ravel()*0+seed],1)
     y=y+(rumple*fbm(pt,3)*2.2+rumple*.8*ridge(pt*[.8,2.2,1]+9,2)).reshape(X.shape)*(D<=lim)
     if top is not None: y=y+top(cx,cz)*np.clip(1-D/.12,0,1)
-    return sheet(mat,np.stack([cx+nxv*(out+fold),np.maximum(y,.01),cz+nzv*(out+fold)],-1),thick)
+    return sheet(mat,np.stack([cx+nxv*(out+fold),np.maximum(y,.01),cz+nzv*(out+fold)],-1),thick,back=back,rim='hem')
 def garment(mat,prof,seed=0,folds=8,seg=30,flat=.5,depth=.35,lining=None,slit=True,close=True):
     """hanging cloak body: prof=[(y,rx,foldamount)] top->bottom. Real pleats, open front slit, dark inside, wall side flattened (back at z=0)"""
     q=R(seed); th=np.linspace(-math.pi,math.pi,seg+1); ph=q.uniform(0,6.28); jit=q.normal(0,.06,(seg+1)); jit[-1]=jit[0]; Y=[];rows=[]

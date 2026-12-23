@@ -256,7 +256,7 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 1.0
+  "aspect": 1.1429
  },
  "jigsaw": {
   "tex": "jigsaw.webp",
@@ -489,7 +489,7 @@
    0
   ],
   "surface": "glass",
-  "aspect": 0.6667
+  "aspect": 0.6275
  },
  "sign_nolly": {
   "tex": "sign_nolly.webp",

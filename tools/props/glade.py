@@ -34,30 +34,31 @@ def mesh_sdf(sdf,lo,hi,res,tris):
     V=V.astype(float); a=V[F]; return V,(F[:,::-1] if np.einsum('ij,ij->i',a[:,0],np.cross(a[:,1],a[:,2])).sum()<0 else F)
 
 # ------------------------------------------------------------------ THE oak
-TC=np.array([-.25,0,-3.55])          # trunk centre; the hole is at the origin
+TC=np.array([-.25,0,-3.15])          # trunk centre; the hole is at the origin
 def _bones(seed):
     g=_rs(seed); sk=Bones(); cx,_,cz=TC
-    y=np.array([-.7,0,.6,1.4,2.4,3.5,4.6,5.6,6.5]); tx=cx+np.array([0,0,.03,.10,.06,-.10,-.20,-.10,.05]); tz=cz+np.array([0,0,0,-.06,-.16,-.22,-.10,.02,.05]); R=np.array([2.55,2.35,2.08,1.86,1.68,1.60,1.70,1.72,1.05]); sk.add(spline(np.stack([tx,y,tz],1),17),np.interp(np.linspace(0,8,17),np.arange(9),R))
-    guard=[]         # the two huge roots that reach out on both sides of the hole like forearms
-    for sx in(-1,1):
-        q=np.array([[sx*.62,4.55,-2.25],[sx*1.05,3.55,-1.62],[sx*1.42,2.45,-.95],[sx*1.60,1.52,-.12],[sx*1.70,.92,.85],[sx*(1.98),.56,1.95],[sx*2.75,.36,2.95],[sx*3.75,.26,3.45+.5*(sx>0)],[sx*4.7,.02,3.6+.9*(sx>0)],[sx*5.4,-.35,3.6+1.2*(sx>0)]])+[-.05,0,0]
-        guard.append((spline(q,25),np.interp(np.linspace(0,9,25),range(10),[.42,.60,.62,.60,.56,.47,.38,.29,.20,.08])))
+    y=np.array([-.7,0,.6,1.4,2.4,3.5,4.6,5.6,6.5]); tx=cx+np.array([0,0,.05,.12,.02,-.16,-.22,-.05,.10]); tz=cz+np.array([0,0,0,-.04,-.12,-.18,-.10,.02,.05]); R=np.array([2.75,2.6,2.42,2.24,2.06,1.94,1.98,1.98,1.2]); sk.add(spline(np.stack([tx,y,tz],1),17),np.interp(np.linspace(0,8,17),np.arange(9),R))
+    # the two huge roots that reach out on both sides of the hole like forearms: left long and curling, right short and forked
+    gl=[[-1.35,3.7,-1.75],[-1.75,2.65,-1.10],[-1.86,1.72,-.30],[-1.84,1.05,.62],[-1.95,.62,1.70],[-2.45,.42,2.75],[-3.35,.34,3.35],[-4.35,.24,3.20],[-5.2,.02,2.55],[-5.7,-.4,2.0]]; gr=[[1.10,3.1,-1.70],[1.62,2.15,-1.15],[1.82,1.36,-.35],[1.92,.86,.62],[2.30,.60,1.55],[3.05,.42,2.25],[3.95,.25,2.6],[4.7,.05,3.2],[5.2,-.35,3.8]]; f2=[[1.95,.84,.7],[1.98,.58,1.7],[2.02,.36,2.7],[2.35,.14,3.6],[2.9,-.3,4.3]]
+    guard=[(spline(gl,25),np.interp(np.linspace(0,9,25),range(10),[.40,.52,.56,.52,.46,.40,.34,.27,.19,.08])),(spline(gr,23),np.interp(np.linspace(0,8,23),range(9),[.40,.54,.54,.50,.42,.34,.27,.18,.08])),(spline(f2,13),np.linspace(.36,.09,13))]
+    for k,(q0,d0) in enumerate((((-2.0,2.5,-1.7),(-1,-.95,.42)),((1.95,2.2,-1.9),(1,-.9,.25)),((-1.15,3.1,-1.35),(-.25,-1,.55)),((1.0,3.4,-1.35),(.22,-1,.42)))):   # smaller buttresses that fill the flanks
+        q0=np.array(q0); d0=np.array(d0); Lk=(3.6,3.4,2.2,1.9)[k]; Pk=spline([q0-d0*.2,q0+d0*Lk*.35,q0+d0*Lk*.6+[0,.25,0],np.array([q0[0]+d0[0]*Lk*1.05,.22,q0[2]+d0[2]*Lk*1.1]),np.array([q0[0]+d0[0]*Lk*1.5,-.35,q0[2]+d0[2]*Lk*1.6])] if k<2 else [q0,q0+d0*Lk*.4,q0+d0*Lk*.75,q0+d0*Lk+[(-.18,.18)[k-2],0,-.1]],13); guard.append((Pk,np.interp(np.linspace(0,1,13),[0,.3,.7,1],[.30,.38,.30,.08] if k<2 else [.10,.21,.20,.10])))
     roots_=list(guard)
     for i,a in enumerate([-24,-62,-98,-135,-172,-205]):       # degrees, 0=+x, negative goes round the back
         a=math.radians(a+g.uniform(-7,7)); L=g.uniform(5.2,7.2); h0=g.uniform(1.9,3.1); w=g.uniform(-.5,.5,3); f=lambda r,yy,t:[cx+math.cos(a+t)*r,yy,cz+math.sin(a+t)*r]
-        P=spline([f(1.05,h0,0),f(1.95,h0*.55,.03),f(2.75,.62,w[0]*.25),f(3.9,.32+.12*g.random(),w[0]*.45),f(L*.80,.14+.14*g.random(),w[1]*.5),f(L,-.35,w[2]*.55)],17); r0=g.uniform(.52,.72); RR=np.interp(np.linspace(0,1,17),[0,.2,.4,.6,.8,1],[r0*.8,r0,r0*.82,r0*.56,r0*.36,.10]); roots_.append((P,RR))
+        P=spline([f(1.35,h0,0),f(2.35,h0*.55,.03),f(3.1,.62,w[0]*.25),f(4.2,.32+.12*g.random(),w[0]*.45),f(L*.80,.14+.14*g.random(),w[1]*.5),f(L,-.35,w[2]*.55)],17); r0=g.uniform(.52,.72); RR=np.interp(np.linspace(0,1,17),[0,.2,.4,.6,.8,1],[r0*.8,r0,r0*.82,r0*.56,r0*.36,.10]); roots_.append((P,RR))
         j=8; d=_unit(P[j+1]-P[j-1]); q=np.cross([0,1,0],d)*g.choice([-1,1]); roots_.append((spline([P[j],P[j]+d*.9+q*.6-[0,.05,0],P[j]+d*1.8+q*1.5-[0,P[j][1]*.85,0],P[j]+d*2.2+q*2.4-[0,P[j][1]+.3,0]],10),np.linspace(RR[j]*.72,.08,10)))
     for P,r in roots_: sk.add(P,r)
     limbs=[]         # (azimuth deg from +x towards +z, start height, reach, rise, radius, droop)
-    for i,(a,h,L,up,r0,dr) in enumerate([(158,4.9,8.6,.9,.66,-.7),(22,5.3,7.6,1.6,.60,-.2),(100,5.9,6.2,2.6,.50,.2),(205,5.7,8.0,2.4,.58,0),(-28,5.0,8.6,1.9,.62,-.3),(250,5.5,7.4,2.8,.55,.2),(300,5.9,7.2,3.3,.52,.3),(62,6.2,5.6,3.6,.46,.4)]):
+    for i,(a,h,L,up,r0,dr) in enumerate([(158,4.35,9.0,.75,.66,-.6),(22,5.3,7.6,1.6,.60,-.2),(100,5.9,6.2,2.6,.50,.2),(205,5.7,8.0,2.4,.58,0),(-28,5.0,8.6,1.9,.62,-.3),(250,5.5,7.4,2.8,.55,.2),(300,5.9,7.2,3.3,.52,.3),(62,6.2,5.6,3.6,.46,.4)]):
         a=math.radians(a); c,s=math.cos(a),math.sin(a); k=g.uniform(-1,1,(4,2)); o=np.array([cx+c*.55,h,cz+s*.55]); p=lambda t,y,q:o+[c*L*t-s*q,y,s*L*t+c*q]
         P=spline([o,p(.16,.25,.0),p(.34,up*.38+k[0,1]*.18,k[0,0]*.55),p(.55,up*.55+k[1,1]*.35,k[1,0]*.9),p(.78,up*.85+k[2,1]*.3+dr*.4,k[2,0]*1.0),p(1.,up+dr,k[3,0]*1.2)],19); limbs.append((P,np.interp(np.linspace(0,1,19),[0,.16,.42,.72,1],[r0*1.2,r0*.92,r0*.64,r0*.38,.07]),a))
     limbs.append((spline([[cx,6.2,cz],[cx+.35,7.7,cz+.2],[cx-.45,9.2,cz+.1],[cx+.25,10.8,cz-.3],[cx,12.6,cz]],15),np.linspace(.85,.09,15),0.))
     return sk,roots_,limbs
 @lru_cache(2)
-def _oak(seed=0,tris=15000):
+def _oak(seed=0,tris=13500):
     """slow sculpt, kept in build/ until its code changes"""
-    import pickle,hashlib,inspect; key=hashlib.md5((inspect.getsource(_sculpt_oak)+inspect.getsource(_bones)+inspect.getsource(mesh_sdf)+str((seed,tris))).encode()).hexdigest()[:10]; p=os.path.join(ROOT,'build',f'oak_{key}.pkl')
+    import pickle,hashlib,inspect; key=hashlib.md5((inspect.getsource(_sculpt_oak)+inspect.getsource(_bones)+inspect.getsource(mesh_sdf)+str(TC)+str((seed,tris))).encode()).hexdigest()[:10]; p=os.path.join(ROOT,'build',f'oak_{key}.pkl')
     if os.path.exists(p): return pickle.load(open(p,'rb'))
     r=_sculpt_oak(seed,tris); os.makedirs(os.path.dirname(p),exist_ok=True); pickle.dump(r,open(p,'wb')); return r
 def _sculpt_oak(seed,tris):
@@ -65,24 +66,24 @@ def _sculpt_oak(seed,tris):
     al=Bones(); al.L=list(sk.L)
     for P,R,a in limbs: al.add(P[:cut+1],R[:cut+1])
     n=len(sk.L)
-    burl=[((-1.65,2.6,-2.75),.42),((1.35,3.7,-2.85),.52),((.25,5.0,-1.95),.36),((-1.1,4.7,-2.4),.42),((1.6,1.6,-3.6),.5),((-1.9,1.3,-4.0),.5)]; eyes=[((-.72,4.75,-2.02),.30,.24),((.62,5.05,-2.0),.25,.22)]
+    burl=[((-2.0,3.6,-2.6),.5),((1.65,4.3,-2.4),.55),((.15,5.1,-1.35),.42),((-1.5,5.1,-1.9),.42),((2.1,2.0,-3.3),.55),((-2.35,1.5,-3.8),.55)]; eyes=[((-.95,4.35,-1.36),.33,.26),((.72,4.62,-1.34),.27,.24)]
     def f(p):
         x,y,z=p.T; X,Z=x-cx,z-cz; th=np.arctan2(Z,X); d=Bones.one(al.L[0],p,2.); w=np.clip(1-y/8.5,.35,1)*np.clip((6.6-y)/1.4,0,1)*np.clip(np.hypot(X,Z)/1.2,0,1); tw=y*.42
-        d=d-w*(.17*np.cos(5*th+tw+seed)+.10*np.cos(9*th-tw*1.3+1.3)+.055*np.cos(16*th+tw*1.6)+.03*np.cos(27*th-tw))
+        d=d-w*(.19*np.cos(5*th+tw+seed)+.13*np.cos(9*th-tw*1.3+1.3)+.075*np.cos(16*th+tw*1.6)+.04*np.cos(27*th-tw))
         for i,l in enumerate(al.L[1:]): d=smin(d,Bones.one(l,p),.42 if i<n-1 else .36)
         for c,r in burl: d=smin(d,sd_sphere(p,c,r)+.05*np.cos(13*np.linalg.norm(p-np.array(c),axis=1)/r),.28)
         for c,r,h in eyes: c=np.array(c); o=_unit(np.array([(c[0]-cx)*.5,.08,1.])); q=p-c; u=q@o; rr=np.linalg.norm(q-u[:,None]*o,axis=1); d=smin(d,np.hypot(rr-r*1.12,u*.7)-.11,.13); d=smax(d,-(sd_capsule(p,c-o*h*3,c+o*.8,r*.70,r*.92)),.07)
         # the hollow: a gothic mouth over the hole that runs back into the trunk
-        lim=1.02-.10*np.clip(-z-.5,0,3)+.10*np.clip(z,0,3); top=2.95-.62*np.clip(-z-.8,0,3)+.10*np.clip(z,0,5); yy=np.clip(y/top,0,2); half=lim*np.sqrt(np.clip(1-yy**2.3,0,1)); hol=np.maximum(np.maximum(np.abs(x+.02*np.sin(y*3))-half,y-top),(-2.45)-z+.45*np.maximum(y-.8,0)); hol=np.maximum(hol,z-6)+.07*noise3(p*1.9+3)+.03*noise3(p*5)
+        lim=1.06-.13*np.clip(-z-.7,0,3)+.10*np.clip(z,0,3); top=2.75+.12*np.sin(x*5)-.55*np.clip(-z-1.0,0,3)+.45*np.clip(z+.9,0,5); yy=np.clip(y/top,0,2); half=lim*np.sqrt(np.clip(1-yy**2.3,0,1)); hol=np.maximum(np.maximum(np.abs(x+.02*np.sin(y*3))-half,y-top),(-2.45)-z+.45*np.maximum(y-.8,0)); hol=np.maximum(hol,z-6)+.07*noise3(p*1.9+3)+.03*noise3(p*5)
         d=smax(d,-hol*.85,.15); return (d-.055*ridge(p*np.array([1.1,.34,1.1])+seed,3)-.06*fbm(p*.95+7,3))*.78
-    V,F=mesh_sdf(f,[-6.6,-.55,-9.6],[6.4,7.6,5.4],.085,tris); c=V[F].mean(1); F=F[c[:,1]>-.42]; T=V[F]; c=T.mean(1); nn=_unit(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])); UV=al.uv(V,F,tile('bark_oak'))
-    ins=(np.abs(c[:,0])<1.0)&(c[:,1]<2.75)&(c[:,2]<-.75)&(c[:,2]>-3.2)&((nn@np.array([0,0,1.])>.1)|(nn[:,1]<-.2)|(nn[:,0]*c[:,0]<-.1))&(np.abs(c[:,0])<np.where(c[:,2]>-1.5,.0,1.))
+    V,F=mesh_sdf(f,[-7.,-.55,-10.2],[6.9,7.6,5.2],.088,tris); c=V[F].mean(1); F=F[c[:,1]>-.42]; T=V[F]; c=T.mean(1); nn=_unit(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])); UV=al.uv(V,F,tile('bark_oak'))
+    ins=(np.abs(c[:,0])<1.05)&(c[:,1]<2.7)&(c[:,2]<-1.35)&(c[:,2]>-3.0)
     m=Mesh(); ix=lambda q:np.arange(q.sum()*3).reshape(-1,3); m.add('bark_oak',T[~ins].reshape(-1,3),ix(~ins),UV[~ins].reshape(-1,2)); inner=Mesh().add('root_wall',T[ins].reshape(-1,3),ix(ins),np.zeros((ins.sum()*3,2))).boxuv() if ins.any() else Mesh(); return m,inner,roots_,limbs,(V,F)
-def leaf_sprays(b,g,tips,mats,n,size,droop=(25,75),up=.5):
+def leaf_sprays(b,g,tips,mats,n,size,droop=(10,55),up=.68):
     """n bent leafy sprays on the twigs. Each is 4 triangles; stems start INSIDE the previous spray so the crown reads as masses, not as single cards"""
     for i in range(n):
-        q,s=tips[i%len(tips)]; k=max(0,len(q)-1-int(g.integers(0,max(1,len(q)//2+1)))); p=q[k]+(q[max(0,k-1)]-q[k])*g.random()+g.normal(0,.12,3); L=g.uniform(*size)*s; yaw=g.uniform(0,360); hi=g.random()<up; e=g.uniform(30,95) if hi else g.uniform(-40,30); b.add(picture_leaf(mats[int(g.integers(len(mats)))],p-np.array([0,L*.16*hi,0]),yaw,L,e+10,e-g.uniform(*droop),i,3,0,L*g.uniform(.95,1.2),g.uniform(-25,25)))
-def oak_giant(seed=0,tris=15000,leaves=1100,autumn=.22):
+        q,s=tips[i%len(tips)]; k=max(0,len(q)-1-int(g.integers(0,max(1,len(q)//2+1)))); p=q[k]+(q[max(0,k-1)]-q[k])*g.random()+g.normal(0,.12,3); L=g.uniform(*size)*s; yaw=g.uniform(0,360); hi=g.random()<up; e=g.uniform(48,112) if hi else g.uniform(-100,-25); b.add(picture_leaf(mats[int(g.integers(len(mats)))],p-np.array([0,L*.16*hi,0]),yaw,L,e+10,e-g.uniform(*droop),i,3,0,L*g.uniform(.95,1.2),g.uniform(-25,25)))
+def oak_giant(seed=0,tris=13500,leaves=1500,autumn=.22):
     """-> (wood, inner, leaves, dressing, limbs). wood+inner collide"""
     g=_rs(seed+300); core,inner,roots_,limbs,(V,F)=_oak(seed,tris); wood=Bag().add(core); b=Bag(); lv=Bag(); tips=[]; cut=6
     for i,(P,R,a) in enumerate(limbs):
@@ -91,8 +92,8 @@ def oak_giant(seed=0,tris=15000,leaves=1100,autumn=.22):
             d=_unit(P[min(j+1,len(P)-1)]-P[j-1]); sd=np.cross(d,[0,1,0])*(1 if (j//2)%2 else -1); L=g.uniform(1.8,3.3); q=wander(P[j],d*.6+sd*g.uniform(.6,1.1)+[0,g.uniform(-.05,.65),0],L,7,.36,seed*77+i*20+j,up=.2); r=max(.04,R[j]*.52); wood.add(limb('bark_oak',q,taper(r,.012,7),5,j+i,cap=False)); tips.append((q,1.))
             for e in(3,5): q2=wander(q[e],_unit(q[e]-q[e-1])*.7+g.normal(0,.6,3)+[0,.12,0],L*.55,5,.35,seed*5+i*31+j*3+e); wood.add(limb('bark_oak',q2,taper(r*.42,.008,5),3,cap=False)); tips.append((q2,.85))
         tips.append((P[-6:],1.1))
-    na=int(leaves*autumn); leaf_sprays(lv,g,tips,['leaf_branch_oak'],leaves-na,(1.25,2.1)); leaf_sprays(lv,g,tips[::-1],['leaf_branch_autumn'],na,(1.0,1.7))
-    b.add(moss_layer(core,amount=.40,thick=.07,seed=seed+3,up=.46,freq=.8,subdiv=False))
+    na=int(leaves*autumn); leaf_sprays(lv,g,tips,['leaf_branch_oak'],leaves-na,(1.15,1.95)); leaf_sprays(lv,g,tips[::-1],['leaf_branch_autumn'],na,(1.0,1.7))
+    b.add(moss_layer(core,amount=.36,thick=.07,seed=seed+3,up=.48,freq=.8,subdiv=False))
     for i,(P,R,a) in enumerate(limbs[:8]):        # beards of moss, ivy ropes
         for j in range(3,15):
             for _ in range(2):
@@ -116,17 +117,25 @@ def oak_giant(seed=0,tris=15000,leaves=1100,autumn=.22):
     return wood.mesh(),inner,lv.mesh(),b.mesh(),limbs
 
 # ------------------------------------------------------------------ the wood around
-def tall_tree(seed=0,h=16.,r=.34,mat='bark_oak',leafmats=('leaf_branch_oak',),cards=46,size=(2.2,3.6),crown=.48,nl=6,seg=9,lean=.05,roots=5,ivy=6,dead=False,moss=True):
+def simp(m,ratio):
+    """thin out dense lumpy parts: ratio={material: keep}. UVs are re-projected, so only for rock, moss and the like"""
+    import fast_simplification as fs; o=Mesh()
+    for k,(v,f,u) in m.parts.items():
+        if k not in ratio: o.add(k,v,f,u); continue
+        key=np.round(v*3000).astype(np.int64); _,fi,iv=np.unique(key,axis=0,return_index=True,return_inverse=True); V=v[fi]; F=iv.ravel()[f]; F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]
+        V,F=fs.simplify(V.astype(np.float32),F.astype(np.int32),target_reduction=1-ratio[k],agg=4); q=Mesh().add(k,V.astype(float),F,np.zeros((len(V),2))).boxuv(); o.add(k,*q.parts[k])
+    return o
+def tall_tree(seed=0,h=16.,r=.34,mat='bark_oak',leafmats=('leaf_branch_oak',),cards=46,size=(2.2,3.6),crown=.48,nl=6,seg=9,lean=.05,roots=5,ivy=6,dead=False,moss=True,n=9,bn=5):
     """forest tree with a high crown: light can come in under the leaves. ~700 tris"""
-    g=_rs(seed); b=Bag(); n=11; s=np.linspace(0,1,n)**1.15; a=g.uniform(0,6.28); P=np.stack([h*lean*(np.sin(s*3.4+a)-math.sin(a))*s**.6,s*h*.86-.25,h*lean*(np.cos(s*2.7+a)-math.cos(a))*s**.6],1); R=r*(1-.74*s)*(1+.85*np.exp(-s*20)); b.add(limb(mat,P,R,seg,seed,lobe=.14,knot=.22,twist=1.2,cap=False))
+    g=_rs(seed); b=Bag(); s=np.linspace(0,1,n)**1.15; a=g.uniform(0,6.28); P=np.stack([h*lean*(np.sin(s*3.4+a)-math.sin(a))*s**.6,s*h*.86-.25,h*lean*(np.cos(s*2.7+a)-math.cos(a))*s**.6],1); R=r*(1-.74*s)*(1+.85*np.exp(-s*20)); b.add(limb(mat,P,R,seg,seed,lobe=.14,knot=.22,twist=1.2,cap=False))
     for i in range(roots): t=i*6.28/roots+g.uniform(-.35,.35); c,q=math.cos(t),math.sin(t); L=r*g.uniform(3.2,5.5); b.add(limb(mat,spline([[c*r*.55,r*2.3,q*r*.55],[c*r*1.4,r*.65,q*r*1.4],[c*L*.6,.06,q*L*.6],[c*L,-.12,q*L]],6),[r*.34,r*.44,r*.38,r*.28,r*.17,.02],5,seed+i,cap=False))
     tips=[(P[-3:],1.)]
     for i in range(nl):
-        k=crown+(1-crown)*(i+g.uniform(0,.6))/nl; j=min(n-2,int(np.searchsorted(s,k))); t=i*2.4+a; L=h*g.uniform(.20,.30)*(1.15-.5*k); Q=wander(P[j],[math.cos(t),g.uniform(.2,.9),math.sin(t)],L,6,.3,seed*9+i,up=.3); q=R[j]*g.uniform(.45,.62); b.add(limb(mat,Q,taper(q,q*.12,6),5,seed+i,cap=False)); tips.append((Q[2:],1.))
+        k=crown+(1-crown)*(i+g.uniform(0,.6))/nl; j=min(n-2,int(np.searchsorted(s,k))); t=i*2.4+a; L=h*g.uniform(.20,.30)*(1.15-.5*k); Q=wander(P[j],[math.cos(t),g.uniform(.2,.9),math.sin(t)],L,bn,.3,seed*9+i,up=.3); q=R[j]*g.uniform(.45,.62); b.add(limb(mat,Q,taper(q,q*.12,bn),5 if seg>6 else 4,seed+i,cap=False)); tips.append((Q[2:],1.))
         if dead: 
-            for e in(2,4): b.add(limb(mat,wander(Q[e],[math.cos(t+1-e*.5),.5,math.sin(t+1-e*.5)],L*.5,5,.4,seed*3+i+e),taper(q*.4,.008,5),4,cap=False))
-    for i in range(2 if not dead else 5): t=g.uniform(0,6.28); y=g.uniform(.18,.42)*h; j=int(np.argmin(abs(P[:,1]-y))); b.add(limb(mat,wander(P[j],[math.cos(t),g.uniform(-.1,.5),math.sin(t)],g.uniform(.5,1.6),5,.35,seed*13+i),taper(R[j]*.25,.01,5),4,cap=False))   # dead stubs
-    if cards: leaf_sprays(b,g,tips,list(leafmats),cards,size,up=.55)
+            for e in(2,3): b.add(limb(mat,wander(Q[e],[math.cos(t+1-e*.5),.5,math.sin(t+1-e*.5)],L*.5,5,.4,seed*3+i+e),taper(q*.4,.008,5),4,cap=False))
+    for i in range((2 if seg>6 else 0) if not dead else 5): t=g.uniform(0,6.28); y=g.uniform(.18,.42)*h; j=int(np.argmin(abs(P[:,1]-y))); b.add(limb(mat,wander(P[j],[math.cos(t),g.uniform(-.1,.5),math.sin(t)],g.uniform(.5,1.6),5,.35,seed*13+i),taper(R[j]*.25,.01,5),4,cap=False))   # dead stubs
+    if cards: leaf_sprays(b,g,tips,list(leafmats),cards,size,up=.72)
     for i in range(ivy): t=g.uniform(0,6.28); y=g.uniform(.5,3.6); j=int(np.argmin(abs(P[:,1]-y))); d=np.array([math.cos(t),0,math.sin(t)]); w=max(.7,r*2.4); b.add(hang_card('ivy_green',P[j]+d*R[j]*1.04+[0,y-P[j][1],0],w,w*1.15,math.degrees(math.atan2(d[0],d[2])),.05,seed+i,3,-.35))
     return b.mesh(),P,R
 

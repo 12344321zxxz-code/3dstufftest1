@@ -34,7 +34,7 @@ HATS=['bu_hat_red_a','bu_hat_purple_a','bu_hat_red_b','bu_hat_purple_b','bu_hat_
 # ------------------------------------------------------------------ boots, umbrella
 def welly(mat='leather_old',trim='cloth_mustard',s=1.,seed=0,flop=.0):
     """rubber boot, toe to +z"""
-    g=R(seed); P=spline([(0,.034,.090),(0,.040,.045),(0,.050,-.005),(0,.085,-.045),(0,.15,-.052),(flop*.02,.23,-.050),(flop*.05,.31,-.046-flop*.03)],15); r=np.interp(np.linspace(0,1,15),[0,.05,.14,.30,.42,.55,.78,1],[.012,.032,.042,.043,.043,.043,.050,.055]); m=tube(mat,P,r,11,cap=False,uv_rep=1); m=m.map(lambda v:np.stack([v[:,0]*(1-.10*(v[:,1]<.07)),np.maximum(v[:,1],.014)+.0025*np.sin(v[:,1]*95)*(v[:,1]>.10)*(v[:,1]<.2),v[:,2]],1))
+    g=R(seed); P=spline([(0,.034,.090),(0,.040,.045),(0,.050,-.005),(0,.085,-.045),(0,.15,-.052),(flop*.02,.23,-.050),(flop*.05,.31,-.046-flop*.03)],15); r=np.interp(np.linspace(0,1,15),[0,.05,.14,.30,.42,.55,.78,1],[.026,.036,.043,.043,.043,.043,.050,.055]); m=tube(mat,P,r,10,uv_rep=1); m=m.map(lambda v:np.stack([v[:,0]*(1-.10*(v[:,1]<.07)),np.maximum(v[:,1],.014)+.0025*np.sin(v[:,1]*95)*(v[:,1]>.10)*(v[:,1]<.2),v[:,2]],1))
     e=P[-1]; m+=ring(trim,.055,.0055,14,5,axis='y').move(*e)+disc('coal',.052,e[1]-.045,10).move(e[0],0,e[2]); n=14; so=[(.038*math.sin(a)*(1.10 if math.cos(a)>0 else .92),.036+.098*math.cos(a)) for a in np.linspace(0,2*math.pi,n,endpoint=False)]; m+=prism('coal',[(x,z) for x,z in so],.016)+prism('coal',[(.033*math.sin(a),-.045+.036*math.cos(a)) for a in np.linspace(0,2*math.pi,10,endpoint=False)],.022); return m.scale(s)
 BT=dict(col='box',mass=.6,sound='cloth')
 @prop('bu_welly',**BT)
@@ -92,14 +92,14 @@ def _march(sdf,o,d,n=40):
     for _ in range(n): o=o+d*np.clip(sdf(o),-.02,.02)[:,None]
     return o
 @lru_cache(None)
-def ram_skull(seed=0,runes=True,tris=950,barbs=True):
+def ram_skull(seed=0,runes=True,tris=820,barbs=True):
     """rune-carved sheep skull, wicked spiral horns with barbs. ORIGIN at the middle of the skull, muzzle to +z (about .22 long, .42 wide)"""
     g=R(seed); m=sculpt('bone_old',_ram,(-.075,-.075,-.12),(.075,.1,.19),.0042,tris); ts=g.uniform(.92,1.08)
     for s in(-1,1):
-        n=26; t=np.linspace(0,1,n); th=math.radians(78)+t*math.radians(415)*ts; Rr=.088*(1-.55*t)+.012; P=np.stack([s*(.040+.150*t**1.15),.012+Rr*np.sin(th)-.02*t,-.052+Rr*np.cos(th)*1.0],1); P[0]=[s*.030,.052,-.040]; P[1]=[s*.040,.078,-.044]; P=spline(P,40); u=np.linspace(0,1,40); rr=(.0265*(1-u)**.75+.002)*(1+.10*np.sin(u*110)); m+=tube('horn',P,rr,9,uv_rep=1)
+        n=26; t=np.linspace(0,1,n); th=math.radians(78)+t*math.radians(415)*ts; Rr=.088*(1-.55*t)+.012; P=np.stack([s*(.040+.150*t**1.15),.012+Rr*np.sin(th)-.02*t,-.052+Rr*np.cos(th)*1.0],1); P[0]=[s*.030,.052,-.040]; P[1]=[s*.040,.078,-.044]; P=spline(P,30); u=np.linspace(0,1,30); rr=(.0265*(1-u)**.75+.002)*(1+.10*np.sin(u*110)); m+=tube('horn',P,rr,7,uv_rep=1)
         if barbs:
             C=np.array([0,.012,-.052])
-            for k in range(5,30,4): o=P[k]-np.array([P[k][0],C[1],C[2]]); o/=np.linalg.norm(o)+1e-9; m+=tube('horn',[P[k]+o*rr[k]*.6,P[k]+o*(rr[k]+.009),P[k]+o*(rr[k]+.024)+np.array([0,.004,-.006])],[rr[k]*.34,rr[k]*.22,.0006],5,cap=False)
+            for k in range(4,23,4): o=P[k]-np.array([P[k][0],C[1],C[2]]); o/=np.linalg.norm(o)+1e-9; m+=tube('horn',[P[k]+o*rr[k]*.6,P[k]+o*(rr[k]+.009),P[k]+o*(rr[k]+.024)+np.array([0,.004,-.006])],[rr[k]*.34,rr[k]*.22,.0006],4,cap=False)
     if runes:
         def lay(mat,c,w,h,dr,up,nx=5,ny=5,uv=(0,0,1,1),off=.0014):
             dr=np.asarray(dr,float);dr/=np.linalg.norm(dr); up=np.asarray(up,float); up=up-dr*(up@dr); up/=np.linalg.norm(up); r=np.cross(up,-dr); q=quad(mat,(-.5,-.5,0),(.5,-.5,0),(.5,.5,0),(-.5,.5,0),nx,ny,uv='fit'); v,f,u_=q.parts[mat]; o=np.asarray(c,float)-dr*.10+np.outer(v[:,0]*w,r)+np.outer(v[:,1]*h,up); V=_march(_ram,o,dr)-dr*off; return Mesh().add(mat,V,f,np.stack([uv[0]+u_[:,0]*(uv[2]-uv[0]),uv[1]+u_[:,1]*(uv[3]-uv[1])],1))
@@ -112,7 +112,7 @@ def wreath_bones(r=.26,seed=0):
     """door-wreath of small bones, ribs and dried flowers; flat back z=0, centre at origin"""
     g=R(seed); m=Mesh(); b=RT.Bag()
     for i in range(3): a=np.linspace(0,2*math.pi,17); b.add(RT.limb('root_bark',np.stack([np.cos(a)*(r+.012*np.sin(a*5+i*2)),np.sin(a)*(r+.012*np.cos(a*4+i*2)),.02+.012*np.sin(a*6+i*2.1)],1),.012,5,i,cap=False))
-    for i in range(18): a=i*2*math.pi/18+g.uniform(-.1,.1); L=g.uniform(.10,.17); b.add(KT.bone_long(L,L*.05+.002,i,'bone' if i%3 else 'bone_old').rot(0,0,math.degrees(a)+90+g.uniform(-35,35)).move(r*math.cos(a),r*math.sin(a),.040))
+    for i in range(13): a=i*2*math.pi/13+g.uniform(-.1,.1); L=g.uniform(.11,.18); b.add(KT.bone_long(L,L*.05+.002,i,'bone' if i%3 else 'bone_old').rot(0,0,math.degrees(a)+90+g.uniform(-35,35)).move(r*math.cos(a),r*math.sin(a),.040))
     for i in range(5): a=i*1.256+.6; b.add(lump(['cloth_red_felt','cloth_mustard'][i%2],.024,.018,.024,7,4,i,.35,9).rot(90,0,0).move(r*math.cos(a),r*math.sin(a),.052))
     return b.mesh()
 def ossuary_strip(L=2.,seed=0,skulls=True):
@@ -193,8 +193,8 @@ def bu_yarn_red(): return yarn('cloth_red_felt',.045)
 @prop('bu_yarn_wool',col='ball',mass=.15,sound='cloth')
 def bu_yarn_wool(): return yarn('fur_wool',.05)
 def yarn(mat,r,seed=0):
-    m=sphere(mat,r*.94,10,7); g=R(seed+3)
-    for i in range(7): m+=KT.torus(mat,r*.96,r*.075,14,4,'y').rot(g.uniform(0,180),g.uniform(0,180),0).move(0,r*.94,0)
+    m=sphere(mat,r*.94,9,6); g=R(seed+3)
+    for i in range(5): m+=KT.torus(mat,r*.96,r*.085,11,3,'y').rot(g.uniform(0,180),g.uniform(0,180),0).move(0,r*.94,0)
     return m
 def knitting_basket(seed=0):
     """wicker basket with a half-finished scarf knitted out of ginger HAIR"""
@@ -223,3 +223,25 @@ def footstool(cloth='cloth_red_velvet',seed=0):
     for i in range(4): a=math.radians(45+90*i); c,s=math.cos(a),math.sin(a); m+=limb('wood_fancy',spline([(c*.13,.18,s*.13),(c*.155,.11,s*.155),(c*.140,.05,s*.140),(c*.165,.012,s*.165),(c*.185,.010,s*.185)],6),[.026,.022,.016,.015,.018,.010],7)
     return m+join([nail('brass',.006,.004).rot(90,0,0).move(0,0,.182).rot(0,q,0).move(0,.208,0) for q in range(0,360,20)])
 def tray(w=.42,d=.28): return box('wood_fancy',w,.010,d,.003)+join([box('wood_fancy',w,.026,.010,.003).move(0,0,s*(d/2-.005))+box('wood_fancy',.010,.034,d,.003).move(s*(w/2-.005),0,0) for s in(-1,1)])
+@prop('bu_stool',col='cyl',mass=3.0,sound='wood')
+def bu_stool(): from props import furniture as F; return F.stool('3-leg',7,.46)
+@prop('bu_chair',col='box',mass=5.0,sound='wood')
+def bu_chair(): from props import furniture as F; return F.chair_plain(5,1.0)
+@prop('bu_cushion',col='box',mass=.4,sound='cloth')
+def bu_cushion(): m=cushion('cloth_patch',.40,.13,.38,3); lo,_=m.bounds(); return m.move(0,-lo[1],0)
+def table_runner(L=1.35,w=.42,over=.22,mat='cloth_linen',seed=0,trim='cloth_red_felt'):
+    """cloth strip along x lying on a table top (y=0), ends hang over the edges"""
+    g=R(seed); h=L/2+.008; s=np.array([-h-.001,-h-.001,-h-.001,-h,-h+.02,-h*.5,0,h*.5,h-.02,h,h+.001,h+.001,h+.001]); y=np.array([-over,-over*.6,-over*.25,-.012,.004,.005,.005,.005,.004,-.012,-over*.25,-over*.6,-over]); q=np.linspace(-1,1,7); V=[]
+    for i,(a,b) in enumerate(zip(s,y)): hang=max(0,-b/over); V.append(np.stack([a+np.sign(a)*(hang>0)*(.006+.014*np.sin(q*5+a*3)*hang),b+.0015*np.sin(q*9+i)*(b>0)-.012*np.cos(q*3)*hang,q*w/2*(1-.05*hang)],1))
+    V=np.stack(V); m=sheet(mat,V.transpose(1,0,2)[::-1],.004,back=True); return m
+def picture_group(): pass
+def horn_basket(seed=0):
+    g=R(seed); m=K._weave(.16,.13,.14); a=np.linspace(0,2*math.pi,19); m+=tube('wicker',np.stack([.18*np.cos(a),.142+.004*np.sin(a*9),.146*np.sin(a)],1),.009,5,cap=False)
+    for i in range(7): b=g.uniform(0,6.28); c,s=math.cos(b),math.sin(b); L=g.uniform(.8,1.25); m+=tube('horn',spline([(-c*.05,.04,-s*.05),(c*.05,.16*L,s*.05),(c*.13,.25*L,s*.13),(c*.15*L,.33*L,s*.10)],8),[.026,.026,.024,.021,.017,.012,.007,.002],8)
+    return m
+def meat_hook(L=.35,seed=0): return KT.chain('iron_chain',[(0,.02,0),(0,-L,0)],.07,.045,.006,seed)+tube('steel',spline([(0,-L+.01,0),(0,-L-.07,.004),(.0,-L-.16,.02),(0,-L-.20,.055),(0,-L-.17,.09),(0,-L-.13,.095)],10),[.006,.007,.007,.007,.0065,.006,.0055,.005,.003,.0006],6)
+def cloth_over(w=.36,h=.42,mat='cloth_polka',seed=0,d=.05):
+    """tea towel hung over a rail: rail at the origin along x"""
+    g=R(seed); q=np.linspace(0,1,7); P=[]
+    for y,zz in ((-h*.55,-.016),(-h*.2,-.016),(0,-.014),(.013,0),(0,.014),(-h*.3,.018),(-h*.65,.022),(-h,.026)): P.append(np.stack([(q-.5)*w*(1+.06*(y<-.1)),y+.008*np.sin(q*7+seed),zz+.012*np.sin(q*8+seed)*min(1,-y*4 if y<0 else 0)*(1 if zz>0 else -.4)],1))
+    return sheet(mat,np.stack(P),.004)

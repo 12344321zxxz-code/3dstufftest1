@@ -217,3 +217,46 @@ def chip(d,p,c,r,seed=0,k=.008):
     """break a lump off"""
     return smax(d,-(np.linalg.norm(p-A(c,float),axis=1)-r*(1+.55*fbm(p*(1.6/r)+seed*5.1,3))),k)
 
+# ------------------------------------------------------------------ disk cache: a sculpt is carved once, later builds load it in milliseconds
+def _source(fn,seen):
+    """source text of fn and of everything from tools/props that it uses"""
+    import inspect,types
+    fn=inspect.unwrap(fn)
+    if id(fn) in seen: return ''
+    seen.add(id(fn)); out=[inspect.getsource(fn)]
+    def names(c):
+        r=set(c.co_names)
+        for k in c.co_consts:
+            if isinstance(k,types.CodeType): r|=names(k)
+        return r
+    g=fn.__globals__
+    for n in sorted(names(fn.__code__)):
+        o=g.get(n)
+        if o is None: continue
+        if callable(o) and str(getattr(inspect.unwrap(o),'__module__','')).startswith(('props','holelib.mesh')):
+            try: out.append(_source(o,seen))
+            except (TypeError,AttributeError,OSError): pass
+        elif isinstance(o,(dict,list,tuple,str,int,float)): out.append(repr(o))
+    return ''.join(out)
+def kept(fn):
+    """like lru_cache, plus a copy in build/sculpt/ that is valid as long as the code behind it does not change. Returns a fresh Mesh each time"""
+    import functools,hashlib,os,inspect
+    from holelib.mesh import ROOT
+    mem={}; h=[]; sig=inspect.signature(fn)
+    @functools.wraps(fn)
+    def f(*a,**k):
+        b=sig.bind(*a,**k); b.apply_defaults(); key=repr(sorted(b.arguments.items()))
+        if key not in mem:
+            if not h: h.append(_source(fn,set()))
+            d=os.path.join(ROOT,'build','sculpt'); p=os.path.join(d,fn.__name__+'_'+hashlib.md5((h[0]+key).encode()).hexdigest()[:16]+'.npz'); m=None
+            if os.path.exists(p):
+                try:
+                    z=np.load(p); m=Mesh(); [m.add(n,z['v'+str(i)],z['f'+str(i)],np.zeros((len(z['v'+str(i)]),2))) for i,n in enumerate(z['names'])]; m=m.boxuv()
+                except Exception: m=None
+            if m is None:
+                m=fn(*a,**k); os.makedirs(d,exist_ok=True); z={'names':np.array(list(m.parts))}
+                for i,(v,f_,u) in enumerate(m.parts.values()): z['v'+str(i)]=np.asarray(v,np.float32); z['f'+str(i)]=np.asarray(f_,np.int32)
+                t=p+'.%d.npz'%os.getpid(); np.savez(t,**z); os.replace(t,p)
+            mem[key]=m
+        return mem[key].copy()
+    return f

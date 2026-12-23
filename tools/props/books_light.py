@@ -8,15 +8,15 @@ def flame(x,y,z,h=.05): return join([card('flame_%d'%(i+1),h*.5,h).rot(0,90*i+20
 
 # ------------------------------------------------------------------ books
 def _crop(m,a=.12,b=.88): o=m.copy(); o.parts={k:(v,f,a+(b-a)*np.clip(u,0,1)) for k,(v,f,u) in o.parts.items()}; return o
-def book(t=.05,h=.24,d=.17,cover=0,spine=0,edge='leather',clasp=False,seed=0,ribbon=None):
+def book(t=.05,h=.24,d=.17,cover=0,spine=0,edge='leather',clasp=False,seed=0,ribbon=None,lite=False):
     """book lying flat: spine at -x, thickness t up, height h along z (top edge at -z). cover = cell of book_covers, spine = slice of book_spines"""
     r=R(seed); m=Mesh(); c=.0038; o=.004; X0,X1=-d/2,d/2; Z=h/2; bow=r.uniform(-.0015,.0015); u0,u1=SPINES[spine%len(SPINES)]
     pages=box('book_edges',d-.012,t-2*c,h-2*o-.002,0).move(.002,c,0); m+=shift(pages,r.uniform(),r.uniform())
     for top in(1,0):
-        y=t-c if top else 0; b=box(edge,d-.008,c,h,.0012); warp=lambda v:v+np.stack([v[:,0]*0,(bow+.003*(v[:,0]/d+.5)**3*(1 if top else 0))*np.ones(len(v)),v[:,0]*0],1); b=b.move(.004,y,0); m+=b.map(warp) if top else b
+        y=t-c if top else 0; b=box(edge,d-.008,c,h,0 if lite else .0012); warp=lambda v:v+np.stack([v[:,0]*0,(bow+.003*(v[:,0]/d+.5)**3*(1 if top else 0))*np.ones(len(v)),v[:,0]*0],1); b=b.move(.004,y,0); m+=b.map(warp) if top else b
         q=cell(quad('book_covers',(X0+.009,0,Z-.001),(X1-.0012,0,Z-.001),(X1-.0012,0,-Z+.001),(X0+.009,0,-Z+.001),uv='fit') if top else quad('book_covers',(X1-.0012,0,Z-.001),(X0+.009,0,Z-.001),(X0+.009,0,-Z+.001),(X1-.0012,0,-Z+.001),uv='fit'),cover%16,pad=.02).move(0,t+.0003 if top else -.0002,0); m+=q.map(warp) if top else q
-    a=np.linspace(0,math.pi,6); px=X0+.0085-np.sin(a)*min(.013,t*.30); py=t/2-np.cos(a)*t/2; V=[(x,y,z) for z in(Z,-Z) for x,y in zip(px,py)]; us=np.linspace(u1,u0,6); m.add('book_spines',V,[f for i in range(5) for f in([i,i+7,i+1],[i,i+6,i+7])],[(u,v) for v in(.01,.99) for u in us])
-    for y0 in(.18,.40,.62,.84):   # raised bands
+    a=np.linspace(0,math.pi,6); px=X0+.0085-np.sin(a)*min(.013,t*.30); py=t/2-np.cos(a)*t/2; V=[(x,y,z) for z in(Z,-Z) for x,y in zip(px,py)]; us=np.linspace(u0,u1,6); m.add('book_spines',V,[f for i in range(5) for f in([i,i+1,i+7],[i,i+7,i+6])],[(u,v) for v in(.01,.99) for u in us])
+    for y0 in(() if lite else (.18,.40,.62,.84)):   # raised bands
         z=Z-h*y0; m+=sweep(edge,np.stack([px-.0006,py,py*0+z],1)[::1],rrect(.007,.0026,.0008),1,(0,0,1) if 0 else (1,.01,0),cap=False)
     if clasp:
         for z in(-h*.27,h*.27): m+=sweep('brass',[(X1-.028,t+.0012,z),(X1+.001,t+.0015,z),(X1+.0032,t*.6,z),(X1+.0030,t*.25,z)],rrect(.014,.002,.0005),1,(0,0,1) if 0 else (.01,1,0))+nail('brass',.004,.002).move(X1-.022,t+.002,z)
@@ -53,7 +53,7 @@ def book_pile(n=6,seed=0,twist=14):
     """tottering stack, largest near the bottom (static, or merge into furniture)"""
     r=R(seed); m=Mesh(); y=0; s=1.0; x=z=0
     for i in range(n):
-        t=r.uniform(.022,.066); h=r.uniform(.19,.27)*s; d=h*r.uniform(.68,.78); x+=r.normal(0,.010);z+=r.normal(0,.010); b=book(t,h,d,int(r.integers(16)),int(r.integers(24)),['leather','leather_old','cloth_green','cloth_red_felt','cloth_blue'][int(r.integers(5))],r.random()<.2,int(r.integers(999))); m+=b.rot(r.normal(0,.6),r.normal(0,twist)+(180 if r.random()<.35 else 0)+(90 if r.random()<.15 else 0),r.normal(0,.6)).move(x,y,z); y+=t+.0012; s*=.975
+        t=r.uniform(.022,.066); h=r.uniform(.19,.27)*s; d=h*r.uniform(.68,.78); x+=r.normal(0,.010);z+=r.normal(0,.010); b=book(t,h,d,int(r.integers(16)),int(r.integers(24)),['leather','leather_old'][int(r.integers(2))],False,int(r.integers(999)),lite=True); m+=b.rot(r.normal(0,.6),r.normal(0,twist)+(180 if r.random()<.35 else 0)+(90 if r.random()<.15 else 0),r.normal(0,.6)).move(x,y,z); y+=t+.0012; s*=.975
     return m
 @prop('scroll',col='box',mass=.15,sound='cloth')
 def scroll():
@@ -61,11 +61,11 @@ def scroll():
     for z in(-1,1): m+=turned('wood_dark',[(.005,0),(.0055,.010),(.011,.014),(.011,.020),(.005,.026),(0,.030)],7).rot(z*90,0,0).move(0,.0235,z*.112)
     return m
 # ------------------------------------------------------------------ candles
-def _candle(mat,r,h,seed=0,pool=1.6,drips=5,seg=12):
+def _candle(mat,r,h,seed=0,pool=1.6,drips=5,seg=14):
     """melted candle: lip, crater, runs down the side, pool at the foot"""
     q=R(seed); m=lathe(mat,[(0,0),(r*.97,0),(r*1.0,h*.3),(r*.98,h*.86),(r*1.06,h*.955),(r*.98,h),(r*.78,h*.992),(r*.45,h-r*.45),(0,h-r*.50)],seg); t=q.uniform(0,6.28); m=m.map(lambda v:v+np.stack([v[:,0]*0,(v[:,1]>h*.8)*r*.30*np.sin(np.arctan2(v[:,0],v[:,2])*2+t)*np.clip(np.hypot(v[:,0],v[:,2])/r-.6,0,1)*2,v[:,0]*0],1))
-    for i in range(drips): a=2*math.pi*(i+q.uniform(-.3,.3))/drips; l=h*q.uniform(.25,.95); R0=r*1.0; P=[(math.sin(a)*R0*.93,h*.985,math.cos(a)*R0*.93),(math.sin(a)*R0*1.06,h*.90,math.cos(a)*R0*1.06),(math.sin(a+.05)*R0*1.02,h-l*.6,math.cos(a+.05)*R0*1.02),(math.sin(a+.08)*R0*1.03,max(h-l,.004),math.cos(a+.08)*R0*1.03)]; m+=tube(mat,P,np.array([.12,.20,.15,.26])*r*q.uniform(.9,1.4),5)
-    if pool: n=11; o=1+q.normal(0,.12,n+1); o[-1]=o[0]; p=lathe(mat,[(r*pool,0),(r*pool*.93,r*.12),(r*1.02,r*.30)],n); p=p.map(lambda v:v*np.stack([1+.14*np.sin(np.arctan2(v[:,0],v[:,2])*3+t),1+0*v[:,0],1+.14*np.sin(np.arctan2(v[:,0],v[:,2])*3+t)],1)); m+=p
+    for i in range(drips): a=2*math.pi*(i+q.uniform(-.3,.3))/drips; l=max(h*q.uniform(.25,.95),r*1.1); R0=r*1.0; W=lambda b,k,y:(math.sin(b)*R0*k,y,math.cos(b)*R0*k); e=q.uniform(-.1,.1); g=r*q.uniform(.9,1.35); P=[W(a,.90,h*.99),W(a,1.0,h-.30*r),W(a+e,.98,h-l*.5),W(a+e*1.5,.985,max(h-l+.35*r,.40*r)),W(a+e*1.6,1.0,max(h-l,.10*r))]; m+=tube(mat,P,np.array([.14,.19,.13,.21,.05])*g,6,cap=False)
+    if pool: p=lathe(mat,[(r*pool,0),(r*pool*.97,r*.10),(r*(pool*.5+.55),r*.20),(r*.98,r*.42)],16); w=lambda v:(1+(.11*np.sin(np.arctan2(v[:,0],v[:,2])*3+t)+.07*np.sin(np.arctan2(v[:,0],v[:,2])*5+t*2))*np.clip((np.hypot(v[:,0],v[:,2])/r-1)*2,0,1)); p=p.map(lambda v:v*np.stack([w(v),1+0*v[:,0],w(v)],1)); m+=p
     return m+tube('coal',[(0,h-r*.55,0),(.0008,h+.002,0),(.003,h+.010,.001)],[.0016,.0016,.0010],4)
 CD=dict(col='cyl',mass=.2,sound='cloth')
 @prop('candle_stub',**CD)
@@ -99,7 +99,7 @@ def _lantern(M,G,n=6,r=.075,h=.17,lit=True,seed=0):
     m+=_candle('wax_white',.018,.075,seed+4,1.8,4,10).move(0,y0,0); m+=flame(0,y0+.088,0,.062) if lit else Mesh()
     yt=y1+.094; m+=ring(M,.030,.0042,12,5).move(0,yt+.022,0)+lathe(M,[(.008,yt-.004),(.010,yt+.002),(.004,yt+.008)],6); return m
 @prop('lantern_iron',col='cyl',mass=1.6,sound='metal')
-def lantern_iron(): return _lantern('iron_rust','glass_amber',6,.075,.170,True)
+def lantern_iron(): m=_lantern('iron_rust','glass_amber',6,.075,.170,True); v,f,u=m.parts['iron_rust']; m.parts['iron_rust']=(v,f,u*.45); return m
 @prop('lantern_brass',col='cyl',mass=1.3,sound='metal')
 def lantern_brass():
     B='brass'; m=lathe(B,[(0,.004),(.048,.003),(.056,0),(.060,.004),(.060,.022),(.052,.030),(.040,.036),(.040,.044),(.044,.050)],14)+lathe('glass_amber',[(.042,.048),(.060,.085),(.063,.120),(.052,.165),(.038,.190)],14)+lathe(B,[(.036,.186),(.046,.188),(.060,.194),(.058,.200),(.034,.218),(.022,.222),(.022,.232),(.028,.236),(.012,.250),(0,.252)],12); m+=lathe(B,[(.012,.048),(.012,.060),(.006,.064),(0,.064)],8)+flame(0,.082,0,.070)
@@ -134,8 +134,8 @@ def playing_card_b(): return _pcard(7)
 @prop('playing_card_c',col='box',mass=.005,sound='cloth')
 def playing_card_c(): return _pcard(13)
 def _die(s=.018,mat='bone',pip='coal'):
-    m=box(mat,s,s,s,s*.14); q=s*.27; F={1:[(0,0)],2:[(-1,-1),(1,1)],3:[(-1,-1),(0,0),(1,1)],4:[(-1,-1),(1,1),(-1,1),(1,-1)],5:[(-1,-1),(1,1),(-1,1),(1,-1),(0,0)],6:[(-1,-1),(1,1),(-1,1),(1,-1),(-1,0),(1,0)]}
-    for n,(rx,rz) in {1:(0,0),6:(180,0),2:(90,0),5:(-90,0),3:(0,90),4:(0,-90)}.items(): m+=join([lathe(pip,[(s*.085,0),(0,s*.006)],5).move(a*q,s/2+.0001,b*q) for a,b in F[n]]).rot(rx,0,rz).move(0,s/2,0)
+    m=box(mat,s,s,s,s*.10); q=s*.27; F={1:[(0,0)],2:[(-1,-1),(1,1)],3:[(-1,-1),(0,0),(1,1)],4:[(-1,-1),(1,1),(-1,1),(1,-1)],5:[(-1,-1),(1,1),(-1,1),(1,-1),(0,0)],6:[(-1,-1),(1,1),(-1,1),(1,-1),(-1,0),(1,0)]}
+    for n,(rx,rz) in {1:(0,0),6:(180,0),2:(90,0),5:(-90,0),3:(0,90),4:(0,-90)}.items(): m+=join([lathe(pip,[(s*.085,0),(0,s*.006)],8).move(a*q,s/2+.0001,b*q) for a,b in F[n]]).rot(rx,0,rz).move(0,s/2,0)
     return m
 @prop('dice',col='box',mass=.02,sound='wood')
 def dice(): return _die()
@@ -143,7 +143,7 @@ def dice(): return _die()
 def dice_big(): return _die(.075,'bone_old','obsidian')
 # ------------------------------------------------------------------ foot-high chessmen
 EB='bark_black'; IV='bone'
-def _turn(mat,p,seg=16): return lathe(mat,p,seg,uv_rep=1).uvscale(.5,.35)
+def _turn(mat,p,seg=18): return lathe(mat,p,seg,uv_rep=1).uvscale(.22,.16)
 def _chessfoot(mat,h): return _turn(mat,[(0,0),(.058,0),(.064,.006),(.064,.018),(.058,.024),(.061,.030),(.058,.038),(.044,.050),(.040,.056),(.030,.080)]+h)
 @prop('chess_king_black',col='cyl',mass=1.4,sound='wood')
 def chess_king_black():
@@ -168,13 +168,13 @@ def chess_knight_white():
 @prop('hourglass',col='cyl',mass=.5,sound='glass',brk='glass_clear')
 def hourglass():
     g=[(.004,.100),(.012,.108),(.030,.128),(.034,.150),(.030,.170),(.018,.180)]; m=lathe('glass_clear',[(r,.2-y) for r,y in reversed(g)]+g[1:],14); m+=lathe('sand_floor',[(0,.022),(.024,.022),(.029,.032),(.0295,.040),(.016,.052),(0,.061)],12)+lathe('sand_floor',[(.0025,.103),(.012,.112),(.024,.124),(.012,.121),(0,.118)],10)+tube('sand_floor',[(0,.105,0),(0,.06,0)],.0009,3,cap=False)
-    for y in(0,.180): m+=turned('wood_fancy',[(0,y),(.040,y),(.044,y+.004),(.044,y+.012),(.041,y+.014),(.041,y+.016),(.036,y+.020),(0,y+.020)] ,16)
-    return m+join([turned('wood_fancy',[(.0035,.018),(.006,.030),(.0035,.045),(.0055,.10),(.0035,.155),(.006,.170),(.0035,.182)],6).move(.036*math.cos(a),0,.036*math.sin(a)) for a in(.5,2.6,4.7)])
+    for y in(0,.180): m+=turned('wood_dark',[(0,y),(.040,y),(.044,y+.004),(.044,y+.012),(.041,y+.014),(.041,y+.016),(.036,y+.020),(0,y+.020)] ,16)
+    return m+join([turned('wood_dark',[(.0035,.018),(.006,.030),(.0035,.045),(.0055,.10),(.0035,.155),(.006,.170),(.0035,.182)],6).move(.036*math.cos(a),0,.036*math.sin(a)) for a in(.5,2.6,4.7)])
 @prop('globe_small',col='cyl',mass=1.0,sound='wood')
 def globe_small():
     a=np.linspace(-math.pi/2,math.pi/2,10); s=lathe('map_forest',[(max(0,.072*math.cos(q)),.072*math.sin(q)) for q in a],18,uv_rep=1); v,f,u=s.parts['map_forest']; u=u.copy(); u[:,0]=.12+.76*np.abs((u[:,0]*2)%2.0001-1) ; u[:,1]=.14+.72*(np.arcsin(np.clip(v[:,1]/.072,-1,1))/math.pi+.5); s.parts['map_forest']=(v,f,u)
     g=s+lathe('brass',[(.006,.070),(.007,.078),(0,.082)],7)+lathe('brass',[(0,-.082),(.007,-.078),(.006,-.070)],7)+ring('brass',.0725,.0011,18,3,axis='y'); g+=sweep('brass',[(.082*math.sin(q),.082*math.cos(q),0) for q in np.linspace(0,math.pi,14)],rrect(.008,.0035,.001),1,(0,0,1) if 0 else (1,0,.01)); g=g.rot(0,0,-23)
-    return g.move(0,.165,0)+turned('wood_fancy',[(0,0),(.058,0),(.064,.006),(.062,.014),(.040,.022),(.016,.030),(.011,.044),(.018,.056),(.012,.066),(.008,.082),(0,.084)],14)
+    return g.move(0,.165,0)+turned('wood_dark',[(0,0),(.058,0),(.064,.006),(.062,.014),(.040,.022),(.016,.030),(.011,.044),(.018,.056),(.012,.066),(.008,.082),(0,.084)],14)
 @prop('music_box',col='box',mass=.7,sound='wood')
 def music_box():
     W='wood_fancy'; w,h,d=.16,.062,.11; m=box(W,w+.012,.008,d+.012,.003); t=.007
@@ -189,7 +189,7 @@ def toy_blocks():
     G={'star':[(math.sin(i*math.pi/5)*(.36 if i%2==0 else .15)*s,math.cos(i*math.pi/5)*(.36 if i%2==0 else .15)*s) for i in range(10)],'moon':[(.30*s*math.cos(a),.30*s*math.sin(a)) for a in np.linspace(.9,5.4,9)]+[(.12*s+.22*s*math.cos(a),.22*s*math.sin(a)) for a in np.linspace(4.9,1.4,6)],'tree':[(-.05*s,-.32*s),(.05*s,-.32*s),(.05*s,-.16*s),(.28*s,-.16*s),(.0,.36*s),(-.28*s,-.16*s),(-.05*s,-.16*s)]}; K=list(G)
     for i,(x,y,z,a) in enumerate(((-.030,0,.010,8),(.022,0,-.006,-17),(.005,0,.055,38),(-.006,s,.004,-9),(.068,0,.036,63))):
         c=C[i]; b=box('wood_plank',s,s,s,.003); 
-        for q,(rx,ry) in enumerate(((0,0),(0,90),(0,180),(0,-90),(-90,0))): b+=(moulding(c,s*.70,s*.70,[(-.0002,.0003),(.0002,.0012),(.0022,.0012),(.0026,.0)])+cut(c,G[K[(q+i)%3]],.0012,0).move(0,0,.0004)).move(0,0,s/2).rot(rx,ry,0).move(0,s/2,0)
+        for q,(rx,ry) in enumerate(((0,0),(0,90),(0,180),(0,-90),(-90,0))): b+=(moulding(c,s*.70,s*.70,[(-.0002,.0003),(.0004,.0014),(.0026,.0)])+cut(c,G[K[(q+i)%3]],.0012,0).move(0,0,.0004)).move(0,0,s/2).rot(rx,ry,0).move(0,s/2,0)
         m+=b.rot(0,a,0).move(x,y,z)
     return m
 @prop('jigsaw_box',col='box',mass=.4,sound='cloth')
@@ -224,9 +224,8 @@ def monkey_brass():
         t=np.linspace(0,1,9)
         for a,b in zip(t,t[1:]): 
             g=lambda s:(.040*math.sin(s*4.2)*(.4+.6*s)+.002,.016+.022*s*s+.018*max(0,s-.6),-.020-.018*math.cos(s*3.2)*(1-.3*s)); d=smin(d,sd_capsule(p,g(a),g(b),.0045,.0042),.003)
-        d=d+.0007*np.sin(p[:,1]*600+np.sin(p[:,0]*300))*(p[:,2]<.012)
         return smin(d,np.maximum(sd_ellipsoid(p,(0,.012,0),(.046,.006,.044)),-(p[:,1]-.004)),.003)
-    return sculpt('brass',f,(-.052,.004,-.052),(.052,.126,.050),.0028,1100)+lathe('wood_dark',[(0,0),(.052,0),(.054,.003),(.050,.008),(.046,.0095),(0,.0095)],16)
+    return sculpt('brass',f,(-.052,.004,-.052),(.052,.126,.050),.0022,1900)+lathe('wood_dark',[(0,0),(.052,0),(.054,.003),(.050,.008),(.046,.0095),(0,.0095)],16)
 @prop('violin_small',col='box',mass=.4,sound='wood')
 def violin_small():
     """child-sized fiddle lying on its back, scroll towards -z"""

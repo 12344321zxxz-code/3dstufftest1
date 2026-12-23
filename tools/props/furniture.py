@@ -5,9 +5,9 @@ from props._home import *
 
 # ------------------------------------------------------------------ joinery parts
 def _leg_prof(h,r,style=0):
-    if style==0: p=[(0,0),(.62,0),(.82,.025),(.82,.05),(.55,.075),(.5,.09),(.74,.11),(.74,.125),(.5,.15),(.6,.24),(.92,.46),(1,.56),(.86,.68),(.58,.76),(.55,.78),(.9,.80),(.9,.83),(.55,.85),(.7,1),(0,1)]
-    elif style==1: p=[(0,0),(.55,0),(.6,.04),(.66,.30),(.82,.44),(.98,.48),(.98,.52),(.82,.56),(.9,.78),(.78,1),(0,1)]
-    else: p=[(0,0),(.45,0),(.72,.03),(.72,.07),(.42,.10),(.48,.14),(.95,.30),(.95,.36),(.5,.44),(.42,.47),(.66,.49),(.42,.51),(.5,.55),(.95,.66),(.95,.72),(.5,.84),(.66,.86),(.66,.89),(.5,.92),(.5,1),(0,1)]
+    if style==0: p=[(0,0),(.62,0),(.84,.035),(.55,.075),(.74,.115),(.52,.15),(.66,.27),(1,.55),(.58,.76),(.90,.80),(.90,.83),(.55,.86),(.7,1)]
+    elif style==1: p=[(0,0),(.55,0),(.66,.30),(.98,.48),(.98,.52),(.80,.57),(.78,1)]
+    else: p=[(0,0),(.45,0),(.72,.05),(.42,.10),(.95,.31),(.95,.36),(.45,.46),(.66,.49),(.45,.52),(.95,.67),(.95,.72),(.5,.86),(.66,.89),(.5,1)]
     return [(a*r,b*h) for a,b in p]
 def _splay_leg(mat,x,z,h,r,sx,sz,style=1,seg=8,seed=0):
     """turned leg whose top is at (x,h,z) and whose foot is pushed out by (sx,sz)"""
@@ -50,9 +50,7 @@ def table(w=1.4,d=.8,h=.75,style='rough',seed=0,mat=None):
             for z in (-1,1): m+=(rs(turned(W,_leg_prof(h-t-ah,.036,0),10),r)+box(W,.062,ah+.004,.062,.006).move(0,h-t-ah-.004,0)+lathe('brass',[(.018,0),(.014,.006),(0,.009)],6).rot(90,0,0).move(0,h-t-ah/2,.031*1)).move(x*aw/2,0,z*ad/2)
     elif style=='round':
         W=mat or 'wood_dark'; a=w/2; t=.036; top=turned(W,[(0,h-t),(a*.86,h-t),(a*.97,h-t+.008),(a,h-t*.55),(a,h-t*.35),(a*.985,h-.003),(a*.97,h),(0,h)],24)
-        disc=lathe(W,[(a*.97,h),(0,h)],24); V,F,U=disc.parts[W]; top.parts[W]=(top.parts[W][0],top.parts[W][1],top.parts[W][2])
-        # planar grain on the flat top
-        v,f,u=top.parts[W]; fl=np.abs(v[:,1]-h)<1e-6; u=u.copy(); u[fl]=np.stack([v[fl,0],v[fl,2]],1)/tile(W); seam=~fl; top.parts[W]=(v,f,u); m+=top.map(lambda q:q*[1.0,1,.985])
+        m+=top.map(lambda q:q*[1.0,1,.985])
         m+=turned(W,[(0,.16),(.05,.16),(.075,.19),(.085,.24),(.060,.29),(.045,.31),(.065,.335),(.065,.35),(.045,.37),(.05,.42),(.062,.52),(.05,.60),(.045,h-t-.07),(.085,h-t-.045),(.12,h-t-.02),(.12,h-t),(0,h-t)],12)+turned(W,[(0,.10),(.02,.115),(.04,.145),(.05,.16)],10)
         n=3 if w<.95 else 4
         for i in range(n):
@@ -89,29 +87,29 @@ def trestle_table(w=2.4,d=.8,h=.76,seed=0,mat='wood_plank',base='wood_dark'):
 def _beast(kind):
     if kind=='tortoise':
         def f(p):
-            sh=sd_ellipsoid(p,(0,.20,0),(.19,.11,.165)); y=p[:,1]; rib=.006*np.maximum(np.abs(np.sin(p[:,0]*26))**8,np.abs(np.sin(p[:,2]*26+.6))**8); sh=np.maximum(sh+rib,y-.285); rim=np.maximum(sd_ellipsoid(p,(0,.165,0),(.215,.045,.19)),-(y-.13))
+            sh=sd_ellipsoid(p,(0,.20,0),(.19,.11,.165)); y=p[:,1]; rib=.012*np.maximum(np.abs(np.cos(p[:,0]*25))**10,np.abs(np.cos(p[:,2]*22+.0+(np.abs(p[:,0])<.063)*0))**10)*np.clip((p[:,1]-.17)*25,0,1); sh=np.maximum(sh+rib,y-.285); rim=np.maximum(sd_ellipsoid(p,(0,.165,0),(.215,.045,.19)),-(y-.13))
             d=smin(sh,rim,.02); d=smin(d,smin(sd_ellipsoid(p,(.265,.20,.02),(.065,.048,.045)),sd_capsule(p,(.18,.17,0),(.25,.19,.015),.035),.03),.02); d=smin(d,sd_capsule(p,(-.18,.15,0),(-.26,.11,-.02),.022,.006),.02)
             for x in(-1,1):
                 for z in(-1,1): d=smin(d,sd_capsule(p,(x*.13,.15,z*.12),(x*.17,.03,z*.155),.045,.040),.025); d=smin(d,sd_ellipsoid(p,(x*.185,.018,z*.16),(.055,.02,.045)),.015)
             for z in(-1,1): d=smax(d,-sd_sphere(p,(.295,.215,.02+z*.034),.010),.006)
             return d
-        return sculpt('wood_dark',f,(-.28,0,-.22),(.34,.30,.22),.012,640)
+        return sculpt('wood_dark',f,(-.28,0,-.22),(.34,.30,.22),.010,900)
     if kind=='toad':
         def f(p):
             b=sd_ellipsoid(p,(-.02,.17,0),(.19,.125,.17)); b=np.maximum(b,p[:,1]-.275); b=b+.006*fbm(p*32,2)*(p[:,1]>.08); h=sd_ellipsoid(p,(.16,.21,0),(.11,.075,.125)); d=smin(b,h,.05)
             for z in(-1,1):
                 d=smin(d,sd_sphere(p,(.165,.272,z*.075),.036),.012); d=smax(d,-sd_ellipsoid(p,(.20,.278,z*.088),(.014,.012,.012)),.004)
-                d=smin(d,sd_ellipsoid(p,(-.10,.10,z*.17),(.115,.075,.05)),.03); d=smin(d,sd_ellipsoid(p,(.02,.018,z*.21),(.085,.02,.035)),.02)
+                d=smin(d,sd_ellipsoid(p,(-.10,.10,z*.17),(.115,.075,.05)),.03); d=smin(d,sd_capsule(p,(-.12,.06,z*.18),(.0,.022,z*.205),.030,.022),.02); d=smin(d,sd_ellipsoid(p,(.035,.018,z*.21),(.075,.02,.036)),.02)
                 d=smin(d,sd_capsule(p,(.12,.13,z*.12),(.16,.03,z*.17),.034,.03),.03); d=smin(d,sd_ellipsoid(p,(.20,.016,z*.175),(.05,.018,.045)),.015)
             m_=np.abs(p[:,1]-(.195-.2*(p[:,0]-.27)**2-.6*p[:,2]**2)); return np.maximum(d,-(np.maximum(m_-.004,np.maximum(.17-p[:,0],np.abs(p[:,2])-.10))*1+0*d-.0+(d<-.014)*.02))
-        return sculpt('wood_dark',f,(-.24,0,-.27),(.30,.32,.27),.012,680)
+        return sculpt('wood_dark',f,(-.24,0,-.27),(.30,.32,.27),.010,860)
     def f(p):   # hare lying flat, ears back
         d=sd_ellipsoid(p,(-.04,.17,0),(.22,.12,.13)); d=np.maximum(d,p[:,1]-.27); d=smin(d,sd_ellipsoid(p,(.20,.21,0),(.09,.07,.062)),.04); d=smin(d,sd_ellipsoid(p,(.27,.195,0),(.05,.04,.036)),.03)
         for z in(-1,1):
             d=smin(d,smax(sd_ellipsoid(p,(.07,.285,z*.045),(.125,.022,.036)),-sd_ellipsoid(p,(.06,.308,z*.05),(.09,.016,.02)),.01),.012); d=smin(d,sd_ellipsoid(p,(-.13,.11,z*.12),(.11,.10,.05)),.02); d=smin(d,sd_ellipsoid(p,(-.04,.022,z*.15),(.12,.024,.036)),.02)
             d=smin(d,sd_capsule(p,(.13,.12,z*.07),(.20,.03,z*.085),.036,.030),.025); d=smin(d,sd_ellipsoid(p,(.24,.018,z*.085),(.055,.02,.03)),.015); d=smax(d,-sd_sphere(p,(.235,.232,z*.062),.011),.005)
         return smin(d,sd_sphere(p,(-.265,.17,0),.045),.02)
-    return sculpt('wood_dark',f,(-.32,0,-.20),(.34,.33,.20),.012,680)
+    return sculpt('wood_dark',f,(-.32,0,-.20),(.34,.33,.20),.010,820)
 def stool(style='3-leg',seed=0,h=.45,mat='wood_dark',animal=None):
     """style: 3-leg (turned, dished seat) | plank (sawn ends) | animal (seat carved as toad / tortoise / hare; height .28 natural)"""
     r=R(seed); m=Mesh()
@@ -134,7 +132,7 @@ def bench(w=1.5,d=.30,h=.45,seed=0,mat='wood_rough'):
         for q in(-1,1): m+=beam(mat,(x+s*.09,0,q*(d/2+.01)),(x,h-t*.6,q*(d/2-.085)),.05,.045,.011,(0,0,1),1.05,seed=seed+s+q*5)
         m+=beam(mat,(x+s*.045,h*.42,-d/2+.03),(x+s*.045,h*.42,d/2-.03),.03,.035,.006,(0,1,0),seed=seed+s)
         for q in(-1,1): m+=lathe('end_grain',[(.016,0),(.015,.004),(0,.005)],7).move(x,h-.004,q*(d/2-.085))
-    return m+beam(mat,(-w/2+.17,h*.42,0),(w/2-.17,h*.42,0),.03,.045,.006,(0,1,0),4,seed=seed+8) if w>1 else m
+    return m+beam(mat,(-w/2+.17,h*.42,0),(w/2-.17,h*.42,0),.03,.045,.006,(0,1,0),n=4,seed=seed+8) if w>1 else m
 def chair_plain(seed=0,s=1.0,mat='wood_dark',seat='straw'):
     """ladder-back chair with a rush seat, a little out of true"""
     r=R(seed); W,D,H=.42,.38,.44; m=Mesh(); j=lambda:r.normal(0,.006)
@@ -163,7 +161,7 @@ def chair_fancy(scale=1.0,seed=0,mat='wood_fancy',cloth='cloth_red_velvet',arms=
     lean=lambda y:zb-.02-max(0,y-H)*.16
     for x in(-1,1):
         ys=[0,.10,H-.06,H+.12,.80,1.12,1.26]; P=np.array([(x*(W/2-.02+(.02 if y<.05 else 0)),y,lean(y)-(.05*(1-y/.2)**2 if y<.2 else 0)) for y in ys]); m+=rs(sweep(mat,P,rrect(.050,.050,.008),[.95,.9,1.1,1.0,.95,.9,.82],(0,0,1)),r)
-        m+=turned(mat,[(0,-.004),(.020,0),(.034,.014),(.034,.022),(.016,.036),(.026,.055),(.030,.075),(.020,.10),(.007,.122),(0,.13)],10).move(*P[-1])
+        m+=turned(mat,[(0,-.004),(.020,0),(.034,.014),(.034,.022),(.016,.036),(.026,.055),(.030,.075),(.020,.10),(0,.13)],8).move(*P[-1])
         m+=rs(turned(mat,_leg_prof(H-.10,.040,0),10),r).move(x*(W/2-.01),0,D/2-.02)+box(mat,.062,.13,.062,.007).move(x*(W/2-.01),H-.11,D/2-.02)+lathe('gold',[(.016,0),(.018,.005),(.008,.010),(0,.013)],8).rot(90,0,0).move(x*(W/2-.01),H-.045,D/2+.011)
         m+=box(mat,.028,.09,D-.05,.005).move(x*(W/2-.015),H-.10,0)+limb(mat,[(x*(W/2-.015),.14,D/2-.02),(x*(W/2-.015),.14,0),(x*(W/2-.015),.14,zb-.02)],[.012,.020,.012],8,cap=False)
         if arms:
@@ -174,9 +172,9 @@ def chair_fancy(scale=1.0,seed=0,mat='wood_fancy',cloth='cloth_red_velvet',arms=
     cr=[(W/2-.05,1.06),(W/2-.055,1.14),(W/2-.09,1.20),(W/2-.13,1.19),(.12,1.235),(.085,1.30),(.045,1.325),(.030,1.375),(0,1.40)]; lo=[(0,1.06),(.06,1.085),(.13,1.065)]
     def lb(m_): return m_.map(lambda v:np.stack([v[:,0],v[:,1],v[:,2]+zb-.02-np.maximum(0,v[:,1]-H)*.16-.02*(1-(v[:,0]/(W/2))**2)],1))
     m+=lb(rs(cut(mat,mirrorpts(lo+cr),.034,.007),r)); m+=lb(sphere(mat,.030,10,6,1).scale(1,1,.5).move(0,1.285,.016)+ring(mat,.040,.007,14,5).move(0,1.315,.020)); m+=lb(lathe('gold',[(.02,0),(.014,.008),(0,.012)],8).rot(90,0,0).move(0,1.315,.030))
-    for x in(-1,1): m+=lb(tube(mat,[(x*(.06+.10*q+.02*math.sin(q*6)),1.215+.028*math.sin(q*7+1),.018) for q in np.linspace(0,1,8)],[.013,.013,.012,.011,.011,.010,.009,.004],5))
+    for x in(-1,1): m+=lb(tube(mat,[(x*(.06+.10*q+.02*math.sin(q*6)),1.215+.028*math.sin(q*7+1),.018) for q in np.linspace(0,1,7)],[.013,.013,.012,.011,.010,.009,.004],4,cap=False))
     m+=lb(rs(cut(mat,[(-W/2+.05,.60),(W/2-.05,.60),(W/2-.05,.655),(0,.67),(-W/2+.05,.655)],.026,.005),r))
-    m+=lb(pad(cloth,W-.13,.42,.050,.030,6,6,.09).move(0,.655,.012)); m+=lb(cut(mat,[(-W/2+.05,.65),(W/2-.05,.65),(W/2-.05,1.07),(-W/2+.05,1.07)],.018,.0)).move(0,0,-.012)
+    m+=lb(pad(cloth,W-.13,.42,.050,.030,5,5,.10).move(0,.655,.012)); m+=lb(cut(mat,[(-W/2+.05,.65),(W/2-.05,.65),(W/2-.05,1.07),(-W/2+.05,1.07)],.018,.0)).move(0,0,-.012)
     m+=lb(join([nail('brass',.007,.005).rot(90,0,0).move(x*(W/2-.066),y,.028) for x in(-1,1) for y in np.linspace(.68,1.04,6)]))
     m+=cushion(cloth,W-.03,.11,D-.02,seed,6).move(0,H-.045,0)
     return m if scale==1 else m.scale(scale)
@@ -189,24 +187,24 @@ def chair_wing(cloth='cloth_red_velvet',seed=0,s=1.0,wood='wood_dark'):
         for y,xs in ((.55,(-.42,0,.42)),(.18,(-.62,-.21,.21,.62)),(-.2,(-.42,0,.42))):
             for x in xs: z=z-.030*np.exp(-(((U-x)/.13)**2+((V-y)/.12)**2))
         return z
-    def bsh(U,V,x,y,z): t=(V+1)/2; w=1-.14*(1-t)+.03*np.sin(t*3.1); top=.075*(1-np.abs(U)**2.2)*t**3-.03*np.abs(U)**6*t**4; return x*w,y+top,z+.05*(np.abs(U)**2.6)*np.clip(t*1.4,0,1)
-    back=pad(cloth,.66,.86,.15,.045,10,10,.09,bsh,btn); V_=[]
+    def bsh(U,V,x,y,z): t=(V+1)/2; w=1-.04*(1-t)+.02*np.sin(t*3.1); top=.075*(1-np.abs(U)**2.2)*t**3-.03*np.abs(U)**6*t**4; return x*w,y+top,z+.05*(np.abs(U)**2.6)*np.clip(t*1.4,0,1)
+    back=pad(cloth,.66,.86,.15,.045,9,9,.09,bsh,btn); V_=[]
     m+=tilt(back).move(0,.34,zb)
     B=Mesh()
     for y,xs in ((.55,(-.42,0,.42)),(.18,(-.62,-.21,.21,.62)),(-.2,(-.42,0,.42))):
-        for x in xs: B+=nail(cloth,.012,.007).rot(90,0,0).move(x*.33*.97,(y+1)*.43+.02,.092+.02*abs(x)**2)
+        for x in xs: B+=lathe(cloth,[(.012,0),(0,.008)],5).rot(90,0,0).move(x*.33*.97,(y+1)*.43+.02,.092+.02*abs(x)**2)
     m+=tilt(B).move(0,.34,zb)
     for x in(-1,1):
         def wsh(U,V,a,y,z,x=x):
-            t=(V+1)/2; f=(U+1)/2; prof=.70+.52*np.sin(np.clip(t*1.25+.12,0,1)*math.pi)**1.0-.10*t; dep=f*.27*prof; yy=y+.05*t*(1-f)-.045*f*t**3+.02*f*(1-t); return z+x*(.335+.055*f**2*(.4+t)-.035*(1-t)*(1-f)),yy,dep-.035
+            t=(V+1)/2; f=(U+1)/2; prof=.70+.52*np.sin(np.clip(t*1.25+.12,0,1)*math.pi)**1.0-.10*t; dep=f*.27*prof; yy=y*(1-.13*f*f*t)-.050*(1-f)*t**4+.02*f*(1-t)-.045*np.abs(U)**6*t**5; return z+x*(.335+.055*f**2*(.4+t)-.035*(1-t)*(1-f)),yy,dep-.035
         wing=pad(cloth,.27,.50,.085,.012,6,6,.14,wsh); wing=orient(wing); m+=wing.map(lambda v:v+np.stack([v[:,0]*0,v[:,0]*0,-(v[:,1])*.19],1)).move(0,.655,zb-.035)
         # rolled arm: panel + roll + scroll face
         m+=pad(cloth,.56,.26,.085,.010,4,3,.12).rot(0,90,0).move(x*(W/2-.02),.36,.01)
         A=spline([(x*(W/2+.0),.635,zb-.01),(x*(W/2+.015),.645,-.08),(x*(W/2+.035),.625,.14),(x*(W/2+.045),.600,.285)],7); m+=sweep(cloth,A,ngon(.068,10,.86),[.80,.95,1.02,1.05,1.08,1.10,1.06],(0,1,0))
         fc=lathe(wood,[(.064,0),(.066,.008),(.054,.016),(.046,.012),(.034,.020),(.018,.026),(0,.028)],12).rot(90,0,0).move(A[-1][0],A[-1][1],A[-1][2]-.004); m+=fc
         m+=rs(sweep(wood,spline([(A[-1][0],.545,.288),(x*(W/2+.018),.47,.283),(x*(W/2+.004),.40,.283),(x*(W/2+.012),.30,.288)],6),rrect(.046,.024,.007),[.8,1.05,.95,.9,1.0,1.1],(0,0,1)),r)
-    m+=pad(cloth,.665,.58,.17,.010,6,5,.08).rot(-90,0,0).move(0,.335,.27)       # seat box
-    m+=pad(cloth,.555,.60,.115,.045,7,6,.10,lambda U,V,x,y,z:(x,y,z-.020*np.exp(-((U-.1)**2+(V+.05)**2)*3)*(z>0)+.008*np.sin(x*17+y*9)*(1-U**2)*(1-V**2))).rot(-90,0,0).move(0,.462,.325)     # sat-in cushion
+    m+=pad(cloth,.665,.58,.17,.006,6,5,.07,pw=12).rot(-90,0,0).move(0,.335,.27)       # seat box
+    m+=pad(cloth,.565,.60,.135,.030,7,6,.08,pw=11,shape=lambda U,V,x,y,z:(x,y,z-.024*np.exp(-((U-.1)**2+(V+.05)**2)*3)*(z>0)+.008*np.sin(x*17+y*9)*(1-U**2)*(1-V**2))).rot(-90,0,0).move(0,.462,.325)     # sat-in cushion
     m+=join([nail('brass',.0075,.005).rot(90,0,0).move(x,.292+.004*math.sin(i*2.1),.297) for i,x in enumerate(np.linspace(-.30,.30,13))])
     rail=[(0,.215),(.04,.200),(.08,.222),(.14,.238),(.24,.236),(.335,.215),(.335,.285),(0,.285)]; m+=rs(cut(wood,mirrorpts(rail),.030,.006),r).move(0,0,.285)
     m+=box(wood,.67,.05,.030,.006).move(0,.235,zb-.02)+box(wood,.028,.05,.54,.006).move(-.325,.235,0)+box(wood,.028,.05,.54,.006).move(.325,.235,0)
@@ -227,7 +225,7 @@ def _door(w,h,mat,panel,r,t=.022,rows=1,knob=True,side=1,arch=False,hinge='iron_
         q=box(panel,pw+.004,ph+.004,t*.35,.001).move(w/2,y0-.002,-t*.1); m+=rs(q,r) if panel!='wood_painted_floral' else shift(q,r.uniform(),r.uniform()); m+=moulding(mat,pw-.018,ph-.018,[(-.002,t*.12),(.002,t*.30),(.009,t*.44),(.010,t*.1)]).move(w/2,(y0+y1)/2,0)
     if knob: m+=_knob('brass',.013).move(w-s/2,h*.47,t/2)+cut('brass',[(-.008,-.018),(.008,-.018),(.010,.004),(0,.018),(-.010,.004)],.003,.0).move(w-s/2,h*.47-.05,t/2)
     if hinge: 
-        for y in(h*.14,h*.86): m+=limb(hinge,[(0,y-.028,t/2),(0,y+.028,t/2)],.006,6)+cut(hinge,[(0,-.016),(.05,-.009),(.066,-.014),(.078,0),(.066,.014),(.05,.009),(0,.016)],.003,.0).move(0,y,t/2+.0015)
+        for y in(h*.14,h*.86): m+=limb(hinge,[(0,y-.028,t/2),(0,y+.028,t/2)],.006,5)+cut(hinge,[(0,-.016),(.05,-.009),(.066,-.014),(.078,0),(.066,.014),(.05,.009),(0,.016)],.003,.0).move(0,y,t/2+.0015)
     return m if side>0 else m.scale(-1,1,1)
 def _cornice(mat,w,d,r,s=1.):
     """front + side crown moulding, back flat at z=-d/2; base y=0"""
@@ -275,7 +273,7 @@ def wall_cupboard(w=.55,h=.62,d=.20,seed=0,open=False,painted=True,fill=True):
     r=R(seed); m=Mesh(); F='wood_painted_floral' if painted else 'wood_dark'; fr='wood_dark'; t=.02; b=.09; z=d/2
     for x in(-1,1): m+=rs(cut(fr,[(0,b),(0,h-.05),(d,h-.05),(d,b),(d*.86,b*.86),(d*.80,b*.45),(d*.5,b*.42),(d*.24,0),(0,.0)],t,.003,vert=True),r).rot(0,-90,0).move(x*(w/2-t/2),0,0)
     m+=plank(fr,w-t,h-.05,.012,r,.001,0).move(0,b*.3,.007)+plank(fr,w-t,.018,d-.01,r,.003,.001).move(0,b,z)+plank(fr,w-t,.018,d-.01,r,.003,.001).move(0,h-.07,z)+plank(fr,w-2*t,.014,d-.05,r,.002,.001).move(0,b+(h-b)*.47,z-.01)
-    m+=_cornice(fr,w,d,r,.8).move(0,h-.052,z); H=h-.07-b-.018; iw=w/2-t-.003
+    m+=_cornice(fr,w,d,r,.8).move(0,h-.052,z)+rs(box(fr,w+.004,.010,d+.002),r).move(0,h-.010,z); H=h-.07-b-.018; iw=w/2-t-.003
     for x in(-1,1): op=(112 if x>0 else 9) if open else (r.uniform(0,3)); m+=_door(iw,H-.006,fr,F,r,.018,side=1 if x<0 else -1).rot(0,-op if x<0 else op,0).move(x*(w/2-t),b+.021,d-.004)
     for x in np.linspace(-w*.36,w*.36,5): m+=limb(fr,[(x,b*.62,.012),(x,b*.68,.05)],[.007,.009],6)
     if fill and open: m+=_plates(w*.42,seed+1,H*.42).move(w*.21,b+.018,z)+_plates(w*.42,seed+2,H*.36).move(w*.21,b+(h-b)*.47+.014,z)
@@ -307,32 +305,38 @@ def bookshelf_root(w=1.8,h=2.1,seed=0,d=.34,rows=6,filled=True):
     def edge(s,y): return s*(w/2-.05+.05*math.sin(y*2.6+seed+s)+.035*math.sin(y*6.1+s*2))
     shelfline=[]
     for i,y in enumerate(ys):   # each shelf = a flat slab of heartwood with a gnarled root lip
-        n=9; x=np.linspace(edge(-1,y)+.02,edge(1,y)-.02,n); yy=y+.022*np.sin(x*3.1+i*1.7+seed)+.012*np.sin(x*8+i); shelfline.append((x,yy)); s=1+r.normal(0,.04,n)
-        m+=rs(sweep('wood_dark',np.stack([x,yy-.014,np.full(n,zc-.01)],1),rrect(d*.86,.030,.008),np.stack([s,np.ones(n)],1),(0,1,0)),r)
-        X=np.linspace(edge(-1,y)-.05,edge(1,y)+.05,13); Yl=np.interp(X,x,yy)-.022+r.normal(0,.007,13); m+=limb(B,np.stack([X,Yl,d*.86+r.normal(0,.010,13)],1),np.clip(.026+.012*np.sin(X*5+i)+r.normal(0,.004,13),.016,.05),7)
+        n=6; x=np.linspace(edge(-1,y)+.02,edge(1,y)-.02,n); yy=y+.022*np.sin(x*3.1+i*1.7+seed)+.012*np.sin(x*8+i); shelfline.append((x,yy)); s=1+r.normal(0,.04,n)
+        m+=rs(sweep('wood_dark',np.stack([x,yy-.014,np.full(n,zc-.01)],1),rrect(d*.86,.030,0),np.stack([s,np.ones(n)],1),(0,1,0)),r)
+        X=np.linspace(edge(-1,y)-.05,edge(1,y)+.05,10); Yl=np.interp(X,x,yy)-.022+r.normal(0,.008,10); m+=limb(B,np.stack([X,Yl,d*.86+r.normal(0,.012,10)],1),np.clip(.027+.013*np.sin(X*5+i)+r.normal(0,.005,10),.016,.05),6)
     for s in(-1,1):   # trunk-like sides: three twisted roots each
         for k in range(4):
-            q=np.linspace(-.02,h+(.08 if k<2 else -.12),12); ph=k*2*math.pi/4+r.uniform(0,.5); tw=2.2+r.uniform(-.4,.4); x=np.array([edge(s,y) for y in q])+.050*np.cos(q*tw+ph)*s+.09*s*np.exp(-q/.16)*(1+.4*k%2); z=zc+.115*np.sin(q*tw+ph)+.02*r.normal(size=12)*0+.05*np.exp(-q/.14); rad=(.050-.017*q/h)*r.uniform(.75,1.1)*(1+.5*np.exp(-q/.10)); rad[-1]*=.35; m+=limb(B,np.stack([x,q,np.clip(z,.03,1)],1),rad,7)
-    for i in range(10):    # crown: roots knotting over the top and running up into the wall
-        a=r.uniform(-1,1); b=np.clip(a+r.uniform(-.9,.9),-1.05,1.05); P=spline([(a*w*.45,h-.20+r.uniform(-.05,.05),zc+r.uniform(-.05,.12)),((a+b)/2*w*.45,h+r.uniform(-.03,.10),zc+r.uniform(-.02,.13)),(b*w*.47,h-.05+r.uniform(-.08,.22),r.uniform(.04,.16))],7); m+=limb(B,P,np.linspace(.040,.012,7)*r.uniform(.7,1.25),6)
+            q=np.linspace(-.02,h+(.08 if k<2 else -.12),10); ph=k*2*math.pi/4+r.uniform(0,.5); tw=2.2+r.uniform(-.4,.4); x=np.array([edge(s,y) for y in q])+.050*np.cos(q*tw+ph)*s+.09*s*np.exp(-q/.16)*(1+.4*k%2); z=zc+.115*np.sin(q*tw+ph)+.02*r.normal(size=10)*0+.05*np.exp(-q/.14); rad=(.050-.017*q/h)*r.uniform(.75,1.1)*(1+.5*np.exp(-q/.10)); rad[-1]*=.35; m+=limb(B,np.stack([x,q,np.clip(z,.03,1)],1),rad,6,cap=False)
+    for i in range(9):    # crown: roots knotting over the top and running up into the wall
+        a=r.uniform(-1,1); b=np.clip(a+r.uniform(-.9,.9),-1.05,1.05); P=spline([(a*w*.45,h-.20+r.uniform(-.05,.05),zc+r.uniform(-.05,.12)),((a+b)/2*w*.45,h+r.uniform(-.03,.10),zc+r.uniform(-.02,.13)),(b*w*.47,h-.05+r.uniform(-.08,.22),r.uniform(.04,.16))],6); m+=limb(B,P,np.linspace(.040,.010,6)*r.uniform(.7,1.25),5,cap=False)
     for i in range(6):   # diagonal strands between shelves, in front of the books
-        k=r.integers(0,rows-1); x0=r.uniform(-.42,.42)*w; x1=np.clip(x0+r.uniform(-.28,.28),-w*.44,w*.44); y0,y1=ys[k],ys[k+1]+.0; P=spline([(x0,y0-.01,d*.88),((x0+x1)/2+r.uniform(-.05,.05),(y0+y1)/2,d*.90+.035),(x1,y1-.02,d*.88)],6); m+=limb(B,P,np.array([.018,.013,.011,.010,.012,.017])*r.uniform(.8,1.4),5)
+        k=r.integers(0,rows-1); x0=r.uniform(-.42,.42)*w; x1=np.clip(x0+r.uniform(-.28,.28),-w*.44,w*.44); y0,y1=ys[k],ys[k+1]+.0; P=spline([(x0,y0-.01,d*.88),((x0+x1)/2+r.uniform(-.05,.05),(y0+y1)/2,d*.90+.035),(x1,y1-.02,d*.88)],6); m+=limb(B,P,np.array([.018,.013,.011,.010,.012,.017])*r.uniform(.8,1.4),5,cap=False)
+    for i in range(9):   # fine tendrils: cut-out cards off the crown, the lips and the sides
+        s=r.choice([-1,1]); cw=r.uniform(.22,.36); ch=r.uniform(.35,.62); k=int(r.integers(1,4))
+        if i<5: x,y,zz=(i-2)*w*.20+r.uniform(-.05,.05),h-.02+r.uniform(-.04,.08)-ch,d*.80+r.uniform(0,.05); ch*=.8
+        else: y=ys[int(r.integers(2,rows))]+.02-ch; x,zz=s*(w/2-.06)+r.uniform(-.04,.04),d*.93+r.uniform(0,.03)
+        m+=card('roots_hang_%d'%k,cw,ch).rot(0,r.uniform(-25,25),0).move(x,y,zz)
+    for s in(-1,1): m+=card('roots_flat',.75,.95).move(s*w*.36,h-.62,.03)
     for i in range(7):   # toes on the floor
-        a=r.uniform(-1,1); s=np.sign(a); x=s*(w/2-.02)+r.uniform(-.05,.05) if abs(a)>.4 else a*w*.9; P=spline([(x,.09,d*.7),(x+s*.06+r.uniform(-.05,.05),.035,d+.07),(x+s*.14+r.uniform(-.08,.08),.005,d+r.uniform(.12,.24))],5); m+=limb(B,P,[.040,.034,.026,.017,.004],6,cap=False)
+        a=r.uniform(-1,1); s=np.sign(a); x=s*(w/2-.02)+r.uniform(-.05,.05) if abs(a)>.4 else a*w*.9; P=spline([(x,.09,d*.7),(x+s*.06+r.uniform(-.05,.05),.035,d+.07),(x+s*.14+r.uniform(-.08,.08),.005,d+r.uniform(.12,.24))],5); m+=limb(B,P,[.040,.034,.026,.017,.004],5,cap=False)
     if filled:
         for i in range(rows):
             x,yy=shelfline[i]; top=(ys[i+1] if i<rows-1 else h-.08)-ys[i]-.055; W=x[-1]-x[0]-.05
             bk=book_row(W,top,d*.72,seed*17+i,.95,hmin=.55); lo=np.array([x[0]+.025+W/2,0,d*.42]); bk=bk.map(lambda v:v+lo); m+=bk.map(lambda v:v+np.stack([v[:,0]*0,np.interp(v[:,0],x,yy)+.002,v[:,0]*0],1))
     return m
 # ------------------------------------------------------------------ beds
-def _bedding(w,l,h,blanket,seed,over=.18,pillow='cloth_linen',np_=1,turn=True,amp=.028,cover=.74,rumple=.014,cuddle=.05,mat='cloth_linen',th=.14):
+def _bedding(w,l,h,blanket,seed,over=.18,pillow='cloth_linen',np_=1,turn=True,amp=.028,cover=.76,rumple=.014,cuddle=.05,mat='cloth_linen',th=.14):
     """mattress + blanket with folds + pillows. long axis z, head at -z. top of mattress at y=h"""
     r=R(seed); m=pad(mat,w,l,th,.012,5,6,.05).rot(-90,0,0).move(0,h-th/2,l/2)
     L=l*cover; ph=r.uniform(0,6,4)
     def top(x,z): return cuddle*np.exp(-((x-.12*w*math.sin(ph[0]))/(w*.30))**2)*(.6+.4*np.sin(z*3.1+ph[1]))+cuddle*.55*np.exp(-((x+.18*w)/(w*.12))**2-((z-L*.1)/(L*.3))**2)
-    b=drape(blanket,w+.012,L,h+.020,over,seed,10,11,.045,amp,top,overz=.10,rumple=rumple,sides=(1,1,1,0)); m+=b.move(0,0,l/2-L/2+.01)
-    if turn:   # folded-back top edge
-        n=12; x=np.linspace(-w/2-.02,w/2+.02,n); e=np.abs(x)/(w/2); q=np.linspace(0,1,4); P=np.stack([np.stack([x,h+.026+.045*np.sin(k*math.pi)**.8*(.8+.25*np.sin(x*9+ph[2]))+cuddle*np.exp(-((x-.12*w*math.sin(ph[0]))/(w*.3))**2)*.8-np.clip(e-.97,0,1)*2.2*(over*.4)*0,np.full(n,-L/2+l/2+.12*(1-k)-.04+.012*np.sin(x*11+ph[3]))],1) for k in q]); m+=sheet(pillow,P,.010)
+    b=drape(blanket,w+.004,L-.07,h+.020,over,seed,10,11,.040,amp,top,overz=.12,rumple=rumple,sides=(1,1,1,0)); b=b.map(lambda v:np.stack([v[:,0],v[:,1],np.minimum(v[:,2],L/2-.045+.006*np.sin(v[:,0]*19))],1)); m+=b.move(0,0,l/2-L/2-.005)
+    if turn:   # sheet folded back over the blanket: same cloth surface, lifted, wavy front edge
+        f=drape(pillow,w+.004,L-.07,h+.020,over,seed,10,11,.040,amp,top,overz=.12,rumple=rumple,sides=(1,1,1,0),rows=(-3,None),lift=.013); z1=max(v[:,2].max() for v,_,_ in f.parts.values()); f=f.map(lambda v:v+np.stack([v[:,0]*0,.010*np.sin(v[:,0]*14+ph[2])*(v[:,2]>z1-.03)+.004,(v[:,2]>z1-.03)*(.020*np.sin(v[:,0]*8+ph[3])+.012*np.sin(v[:,0]*19+ph[1]))],1)); m+=f.move(0,0,l/2-L/2-.005)
     for i in range(np_):
         pw=min(.62,w/np_*.92); x=(i-(np_-1)/2)*w/np_*.98; m+=cushion(pillow,pw,.15,.36,seed+i*7,6).rot(r.uniform(8,16),r.normal(0,8),r.normal(0,3)).move(x,h+.0,-l/2+.22)
     return m
@@ -341,11 +345,11 @@ def bunk_bed(seed=0,l=1.35,w=.66,mats=('cloth_patch','cloth_red_felt'),mat='wood
     r=R(seed); m=Mesh(); H=1.62; hs=(.34,1.02); X,Z=w/2+.03,l/2+.03
     for x in(-1,1):
         for z in(-1,1):
-            hh=H if z<0 else H-.10; m+=rs(turned(mat,[(0,0),(.030,0),(.040,.02),(.040,.07),(.026,.10),(.030,.14),(.030,hs[0]-.05),(.030,hs[0]+.10),(.024,hs[0]+.14),(.034,hs[0]+.24),(.024,hs[0]+.34),(.030,hs[1]-.10),(.030,hs[1]+.10),(.022,hs[1]+.13),(.032,hs[1]+.24),(.022,hh-.09),(.034,hh-.075),(.034,hh-.06),(.018,hh-.045),(.034,hh-.02),(.036,hh+.005),(.024,hh+.035),(0,hh+.055)],8),r).move(x*X,0,z*Z)
+            hh=H if z<0 else H-.10; m+=rs(turned(mat,[(.030,0),(.040,.02),(.040,.07),(.028,.11),(.030,hs[0]+.10),(.022,hs[0]+.14),(.034,hs[0]+.25),(.022,hs[0]+.36),(.030,hs[1]-.10),(.030,hs[1]+.10),(.022,hs[1]+.13),(.032,hs[1]+.24),(.020,hh-.09),(.034,hh-.065),(.018,hh-.045),(.036,hh-.005),(.024,hh+.035),(0,hh+.055)],7),r).move(x*X,0,z*Z)
     for k,h in enumerate(hs):
-        for x in(-1,1): m+=beam(mat,(x*X,h,-Z),(x*X,h,Z),.030,.11,.007,(0,1,0),3,-.006,seed=seed+k*2+x)
+        for x in(-1,1): m+=beam(mat,(x*X,h,-Z),(x*X,h,Z),.030,.11,.007,(0,1,0),n=3,bow=-.006,seed=seed+k*2+x)
         for z in(-1,1): m+=beam(mat,(-X,h,z*Z),(X,h,z*Z),.11,.028,.006,(0,0,1),seed=seed+k*5+z)
-        for i,zz in enumerate(np.linspace(-l/2+.1,l/2-.1,5)): m+=beam(mat,(-X,h-.03,zz),(X,h-.03,zz),.07,.014,.002,(0,1,0),seed=seed+i)
+        for i,zz in enumerate(np.linspace(-l/2+.1,l/2-.1,5)): m+=beam(mat,(-X,h-.03,zz),(X,h-.03,zz),.07,.014,.0,(0,1,0),seed=seed+i)
         # head and foot boards with a heart / clover hole
         for z in(-1,1):
             q=.30 if z<0 else .17; p=[(0,.04),(X-.02,.04),(X-.02,q*.72),(X*.72,q*.80),(X*.45,q*1.06),(0,q*1.12)]; a=np.linspace(0,2*math.pi,10,endpoint=False); hole=[(.030*(math.sin(t)**3)*1.15,.03*(.8125*math.cos(t)-.3125*math.cos(2*t)-.125*math.cos(3*t)-.0625*math.cos(4*t))+q*.62) for t in a]
@@ -366,7 +370,7 @@ def bed_double(w=1.5,l=2.0,variant='fancy',seed=0,blanket=None):
             for z in(-1,1): m+=lathe('end_grain',[(.104,0),(.09,.012),(0,.014)],9,uv_rep=1).rot(z*90,0,0).move(x*(w/2+.035),.305,z*(l/2+.165))
         for z in(-1,1): 
             m+=limb(B,spline([(-w/2-.24,.42,z*(l/2+.02)),(0,.40+r.normal(0,.02),z*(l/2+.05)),(w/2+.22,.43,z*(l/2+.02))],7),[.09,.095,.10,.09,.10,.09,.085],9,cap=False)
-            for x in(-1,1): m+=lathe('end_grain',[(.088,0),(.07,.012),(0,.014)],9).rot(0,0,-x*90).move(x*(w/2+.225),.425,z*(l/2+.02)); m+=limb(B,[(x*(w/2-.02)+r.normal(0,.02),0,z*(l/2-.03)),(x*(w/2-.0),.28,z*(l/2-.02)),(x*(w/2+.02),1.15 if z<0 else .62,z*(l/2+.02+(.10 if z<0 else 0)))],[.12,.105,.085],8); m+=join([ring('rope',.115,.012,10,4,axis='y').rot(0,0,q*14).move(x*(w/2+.02),.36+q*.022,z*(l/2+.01)) for q in(-1,0,1)])
+            for x in(-1,1): m+=lathe('end_grain',[(.088,0),(.07,.012),(0,.014)],9).rot(0,0,-x*90).move(x*(w/2+.225),.425,z*(l/2+.02)); m+=limb(B,[(x*(w/2-.02)+r.normal(0,.02),0,z*(l/2-.03)),(x*(w/2-.0),.28,z*(l/2-.02)),(x*(w/2+.02),1.15 if z<0 else .62,z*(l/2+.02+(.10 if z<0 else 0)))],[.12,.105,.085],8); m+=join([ring('rope',.115,.012,8,3,axis='y').rot(0,0,q*14).move(x*(w/2+.02),.36+q*.022,z*(l/2+.01)) for q in(-1,0,1)])
         for y in(.68,.92): m+=limb(B,spline([(-w/2-.12,y,-l/2-.09),(0,y+.03,-l/2-.10),(w/2+.12,y-.02,-l/2-.09)],6),[.055,.06,.05,.055,.06,.05],8)
         m+=drape('straw',w-.04,l-.06,h-.05,.13,seed+1,7,9,.09,.03,rumple=.05,thick=.02)
         m+=drape('cloth_sack',w*.80,l*.55,h+.05,.26,seed+2,9,10,.08,.05,lambda x,z:.09*np.exp(-(x/.5)**2-(z/.6)**2),rumple=.045).rot(0,7,0).move(.12,0,l*.17)
@@ -386,7 +390,7 @@ def bed_double(w=1.5,l=2.0,variant='fancy',seed=0,blanket=None):
         return m
     W='wood_fancy'; h=.50; X,Z=w/2+.03,l/2+.03
     for x in(-1,1):
-        for z in(-1,1): H=1.18 if z<0 else .72; m+=rs(turned(W,[(0,0),(.034,0),(.050,.02),(.050,.05),(.030,.08),(.040,.12),(.040,.20),(.040,.44),(.028,.47),(.046,.52),(.050,H*.72),(.030,H*.84),(.044,H*.86),(.044,H*.88),(.026,H*.90),(.048,H*.95),(.050,H*.98),(.030,H*1.02),(.010,H*1.045),(0,H*1.05)],10),r).move(x*X,0,z*Z)
+        for z in(-1,1): H=1.18 if z<0 else .72; m+=rs(turned(W,[(0,0),(.034,0),(.050,.02),(.050,.05),(.030,.08),(.040,.12),(.040,.20),(.040,.44),(.028,.47),(.046,.52),(.050,H*.72),(.030,H*.84),(.044,H*.87),(.026,H*.90),(.050,H*.965),(.030,H*1.02),(0,H*1.05)],9),r).move(x*X,0,z*Z)
         m+=beam(W,(x*X,.34,-Z),(x*X,.34,Z),.034,.17,.010,(0,1,0),seed=seed+x)
     for z,b,H in((-1,.30,.98),(1,.24,.58)):
         p=[(0,b),(X-.03,b),(X-.03,H*.86),(X*.80,H*.88),(X*.62,H*1.02),(X*.40,H*1.03),(X*.22,H*1.15),(0,H*1.19)]; m+=rs(cut(W,mirrorpts(p),.036,.008),r).move(0,0,z*Z)
@@ -395,9 +399,9 @@ def bed_double(w=1.5,l=2.0,variant='fancy',seed=0,blanket=None):
     m+=_bedding(w,l,h+.10,blanket or 'cloth_blue',seed,.24,np_=2,amp=.028,cuddle=.05,th=.22); return m
 def _pelt(l,w,seed):
     """sheepskin: ragged woolly sheet with leg flaps"""
-    r=R(seed); n,k=12,8; th=np.linspace(0,2*math.pi,n+1); o=1+.22*np.cos(4*th+.8)*.7+r.normal(0,.05,n+1); o[-1]=o[0]; V=[(0,.055,0)];U=[(0,0)];F=[];t=tile('fur_wool')
-    for j,q in enumerate((.45,.80,1.0,1.02)):
-        for i in range(n): a=th[i]; x,z=math.cos(a)*l/2*o[i]*q,math.sin(a)*w/2*o[i]*q; y=(.060,.052,.034,-.02)[j]+r.normal(0,.010)*(j<3); V.append((x,y,z)); U.append((x/t,z/t+(j==3)*.05))
+    r=R(seed); n,k=18,8; th=np.linspace(0,2*math.pi,n+1); o=1+.16*np.cos(4*th+.8)+.07*np.cos(9*th+seed)+r.normal(0,.035,n+1); o[-1]=o[0]; V=[(0,.055,0)];U=[(0,0)];F=[];t=tile('fur_wool')
+    for j,q in enumerate((.45,.82,1.0,1.0)):
+        for i in range(n): a=th[i]; x,z=math.cos(a)*l/2*o[i]*q,math.sin(a)*w/2*o[i]*q; y=(.058,.050,.024,-.03)[j]+r.normal(0,.012)*(j<2); V.append((x,y,z)); U.append((x/t,z/t+(j==3)*.05))
     for i in range(n): F.append([0,1+(i+1)%n,1+i])
     for j in range(3):
         for i in range(n): a=1+j*n+i;b=1+j*n+(i+1)%n; F+=[[a,b,b+n],[a,b+n,a+n]]
@@ -417,7 +421,7 @@ def wardrobe(w=1.1,h=2.0,d=.55,open=False,seed=0,mat='wood_fancy',clothes=('clot
         yr=yt-.12; m+=limb('brass',[(-w/2+t,yr,-.02),(w/2-t,yr,-.02)],.010,7); n=int((w-.2)/.12); x=-w/2+.13
         for i in range(n):
             if r.random()<.14: x+=.12; continue
-            L=r.uniform(.72,min(1.05,H-.22)); c=clothes[r.integers(len(clothes))]; g=garment(c,[(0,.022,0),(-.018,.10,.05),(-.05,.19,.14),(-.20,.205,.35),(-L*.6,.215,.6),(-L,.235,.8)],seed*5+i,6,18,.26,.30,slit=False); m+=g.move(0,0,-.04).rot(0,90+r.normal(0,9),0).move(x,yr-.045,-.02); m+=limb('iron_cast',spline([(0,-.05,0),(0,-.015,0),(.016,.004,0),(0,.020,0),(-.012,.010,0)],6),.0028,4,cap=False).rot(0,90,0).move(x,yr,-.02); x+=.115
+            L=r.uniform(.72,min(1.05,H-.22)); c=clothes[r.integers(len(clothes))]; g=garment(c,[(0,.022,0),(-.018,.10,.05),(-.05,.19,.14),(-.20,.205,.35),(-L*.6,.215,.6),(-L,.235,.8)],seed*5+i,5,15,.26,.30,slit=False); m+=g.move(0,0,-.04).rot(0,90+r.normal(0,9),0).move(x,yr-.045,-.02); m+=limb('iron_cast',spline([(0,-.05,0),(0,-.015,0),(.016,.004,0),(0,.020,0),(-.012,.010,0)],6),.0028,4,cap=False).rot(0,90,0).move(x,yr,-.02); x+=.115
         m+=cloak_heap(clothes[seed%len(clothes)],seed+3,.42,.10).move(.15,y0+dr+t,-.02)
     return m
 # ------------------------------------------------------------------ cloaks, hats, hangings
@@ -426,7 +430,7 @@ def hat_stand(seed=0,h=1.75,mat='wood_dark'):
     r=R(seed); m=rs(turned(mat,[(0,.12),(.020,.12),(.032,.15),(.030,.22),(.020,.26),(.030,.30),(.030,.32),(.019,.35),(.022,.6),(.024,.8),(.018,1.02),(.030,1.05),(.030,1.07),(.018,1.10),(.022,1.3),(.018,h-.16),(.030,h-.13),(.018,h-.10),(.026,h-.06),(.034,h-.035),(.026,h-.008),(.008,h+.012),(0,h+.02)],10),r)
     for i in range(4): P=spline([(.02,.26,0),(.11,.285,0),(.19,.17,0),(.25,.035,0),(.32,.020,0),(.335,.05,0)],9); m+=rs(limb(mat,P,[.015,.017,.018,.018,.017,.017,.017,.016,.010],7),r).rot(0,90*i+45+r.normal(0,2),0)
     for (x,y,z,a,t) in hat_hooks(h): 
-        o=.17 if t else .12; k=math.radians(a); P=spline([(.012,-.13,0),(.05,-.12,0),(o*.72,-.06,0),(o,.0,0),(o+.012,.028,0)],7); m+=(limb(mat,P,[.010,.011,.011,.011,.010,.010,.009],6,cap=False)+sphere(mat,.014,7,4).move(o+.013,.022,0)).rot(0,-a,0).move(0,y,0)
+        o=.17 if t else .12; k=math.radians(a); P=spline([(.012,-.13,0),(.05,-.12,0),(o*.72,-.06,0),(o,.0,0),(o+.012,.028,0)],6); m+=(limb(mat,P,[.010,.011,.011,.011,.010,.009],5,cap=False)+sphere(mat,.014,6,3).move(o+.013,.022,0)).rot(0,-a,0).move(0,y,0)
     return m
 def hat_hooks(h=1.75):
     """[(x,y,z,angle,tier)] of the 12 hook tips"""
@@ -490,12 +494,12 @@ def wall_hanging(material='hanging_forest',w=1.6,h=1.4,seed=0,folds=5,rod=True,a
     if rod:
         yr=h+.028; m+=limb('wood_dark',spline([(-w/2-.10,yr,.05),(0,yr-.008,.05),(w/2+.10,yr,.05)],5),.014,8)
         for s in(-1,1): m+=lathe('brass',[(.012,0),(.022,.012),(.026,.028),(.018,.044),(.006,.058),(0,.062)],8).rot(0,0,-s*90).move(s*(w/2+.095),yr,.05)+limb('iron_cast',spline([(s*(w/2+.05),yr+.02,0),(s*(w/2+.05),yr-.03,.02),(s*(w/2+.05),yr-.026,.06),(s*(w/2+.05),yr+.008,.072)],6),.006,5)
-        n=folds+3; m+=join([ring('brass',.021,.0035,8,4,axis='x').move(x,yr-.006,.05) for x in np.linspace(-w/2+.03,w/2-.03,n)])
+        n=folds+3; m+=join([ring('brass',.021,.0035,7,3,axis='x').move(x,yr-.006,.05) for x in np.linspace(-w/2+.03,w/2-.03,n)])
     return m
 def curtain(material='cloth_red_velvet',w=.9,h=2.0,seed=0): return wall_hanging(material,w,h,seed,max(4,int(w*8)),True,.045)
 def hooks_rail(w=1.0,n=6,seed=0,mat='wood_dark',hook='iron_cast'):
     """peg rail. back z=0, y=0 bottom of the board; hook tips at y=.045, z=.075"""
     r=R(seed); m=rs(cut(mat,mirrorpts([(w/2-.02,0),(w/2,.02),(w/2,.075),(w/2-.02,.095),(0,.095+.0)][::1]+[]) if False else [(-w/2+.02,0),(w/2-.02,0),(w/2,.022),(w/2,.073),(w/2-.02,.095),(-w/2+.02,.095),(-w/2,.073),(-w/2,.022)],.022,.005),r).move(0,0,.011)
     for i,x in enumerate(np.linspace(-w/2+.07,w/2-.07,n)):
-        a=r.normal(0,5); m+=(lathe(hook,[(.018,0),(.015,.005),(0,.006)],7).rot(90,0,0).move(0,.052,.022)+limb(hook,spline([(0,.055,.024),(0,.050,.050),(0,.028,.058),(0,.026,.078),(0,.048,.088)],7),[.0055,.006,.006,.006,.0055,.005,.0045],5,cap=False)+sphere(hook,.0075,6,4).move(0,.044,.088)+limb(hook,spline([(0,.060,.024),(0,.078,.05),(0,.092,.075)],4),.0045,5)+sphere(hook,.0065,6,4).move(0,.087,.076)).rot(0,0,a*.5).move(x,0,0)
+        a=r.normal(0,5); m+=(lathe(hook,[(.018,0),(.015,.005),(0,.006)],7).rot(90,0,0).move(0,.052,.022)+limb(hook,spline([(0,.055,.024),(0,.050,.050),(0,.028,.058),(0,.026,.078),(0,.048,.088)],7),[.0055,.006,.006,.006,.0055,.005,.0045],4,cap=False)+sphere(hook,.0075,5,3).move(0,.044,.088)+limb(hook,spline([(0,.060,.024),(0,.078,.05),(0,.092,.075)],3),.0045,4,cap=False)+sphere(hook,.0065,5,3).move(0,.087,.076)).rot(0,0,a*.5).move(x,0,0)
     return m

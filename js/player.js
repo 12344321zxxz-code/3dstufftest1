@@ -39,9 +39,16 @@ export class Player {
       const x = p.x + dx * d, z = p.z + dz * d;
       if (!fits(x, z, need)) for (let s = need + 1; s < 3; s++) if (fits(x, z, s)) { need = s; break; }
     }
+    if (moving && this.blockT > .22 && need === 0) for (const w of [.7, -.7]) { const c = Math.cos(w), s = Math.sin(w), x = p.x + (dx * c - dz * s) * .4, z = p.z + (dx * s + dz * c) * .4; if (!fits(x, z, 0)) { if (fits(x, z, 1)) need = 1; else if (fits(x, z, 2)) need = 2; } }
     if (need > this.stance) { this.setStance(need); this.standT = 0; }
     else if (need < this.stance) { this.standT = (this.standT || 0) + 1 / 60; if (this.standT > .12) { let s = this.stance; while (s > need && f.free(p.x, p.y + .02, p.z, H[s - 1], .25)) s--; this.setStance(s); } }
     else this.standT = 0;
+  }
+  /** roll the round foot over an edge: the capsule is dropped onto the place where it wants to be */
+  stepUp(want, m) {
+    let wl = Math.hypot(want.x, want.z); if (wl < 1e-4 || (m.x * want.x + m.z * want.z) / wl > wl * .97) return; const p = this.pos, f = this.phys, UP = .37, h = this.height, dx = want.x / wl, dz = want.z / wl, y0 = p.y + UP; if (wl < .02) { wl = .02; want = { x: dx * wl, z: dz * wl }; }
+    const e = f.ground(p.x + dx * .36, y0 + .02, p.z + dz * .36, UP + .1, Q_SOLID); if (!e || e.n.y < .6 || e.p.y - p.y < .02) return; const c = f.capsule(h - .04, R - .012); if (!f.free(p.x, y0, p.z, h - .08, R - .02)) return;
+    const hit = f.world.castShape({ x: p.x + want.x, y: y0 + h / 2, z: p.z + want.z }, ID, { x: 0, y: -1, z: 0 }, c, .002, UP + .05, true, 0, Q_SOLID); if (!hit) return; const dy = y0 - hit.time_of_impact + .034 - p.y; if (hit.time_of_impact < .004 || dy > UP || dy < -.03) return; m.x = want.x; m.z = want.z; m.y = dy; this.grounded = true;
   }
   startMantle(to, dur = .5) { this.mantle = { from: this.pos.clone(), to, t: 0, dur }; this.vel.set(0, 0, 0); this.g.audio?.play(['cloth_move', 'grunt', 'climb'], null, .4); }
   tryMantle(dx, dz, maxH) {
@@ -69,14 +76,14 @@ export class Player {
     const climb = this.noClimb <= 0 && g.triggers?.climbAt(this);
     if (I.jump && !this.jumpWas) this.jumpBuf = .14; this.jumpWas = I.jump; this.jumpBuf -= dt;
     // ---------------------------------------------------------------- what are we doing
-    if (climb && (this.mode === 'climb' || (!this.grounded && v.y < .5) || (f > 0 && this.pitch > .2) || (f > 0 && climb.wall && this.blockT > .12))) { if (this.mode !== 'climb') { this.mode = 'climb'; g.audio?.play(['rope_creak', 'roots_rustle', 'climb'], p, .5); } }
+    if (climb && (this.mode === 'climb' || (!this.grounded && v.y < .5) || (f > 0 && this.pitch > .2) || (f > 0 && climb.wall && this.blockT > .12))) { if (this.mode !== 'climb') { this.mode = 'climb'; if (p.y > climb.top - 1.2) this.climbDown = true; if (climb.shaft) g.ui?.hint(this.climbDown ? 'S climbs down, W climbs up, Space lets go' : 'W climbs up, S climbs down', 4); g.audio?.play(['rope_creak', 'roots_rustle', 'climb'], p, .5); } }
     else if (this.mode === 'climb') this.mode = 'walk';
     if (this.mode !== 'climb') { const was = this.mode; this.mode = depth > (this.mode === 'swim' ? 1.05 : 1.2) ? 'swim' : 'walk'; if (this.mode === 'swim' && was !== 'swim') g.water?.splash(p, v.y); if (was === 'swim' && this.mode === 'walk') g.audio?.play(['water_exit', 'splash_small'], p, .5); }
     this.autoStance(fx, fz, moving);
     const run = I.run && this.stance === 0; let sp = SPEED[this.stance] * (run && f >= 0 ? 4.6 / 2.6 : 1); if (depth > .25 && this.mode === 'walk') sp *= lerp(1, .5, clamp((depth - .25) / .8));
     let snap = true;
     if (this.mode === 'climb') {
-      const down = this.pitch < -.45, k = f * (down ? -1 : 1); let vy = k > 0 ? 1.7 : k < 0 ? -2.2 : 0; if (this.grounded && vy < 0) { this.mode = 'walk'; this.noClimb = .4; }
+      if (f <= 0 || this.pitch > .6) this.climbDown = false; const down = this.pitch < -.45 || this.climbDown, k = f * (down ? -1 : 1); let vy = k > 0 ? 1.7 : k < 0 ? -2.2 : 0; if (this.grounded && vy < 0 && this.phys.ground(p.x, p.y + .2, p.z, .34)) { this.mode = 'walk'; this.noClimb = .5; }
       v.x += ((s * cos) * .9 - v.x) * damp(10, dt); v.z += ((-s * sin) * .9 - v.z) * damp(10, dt); v.x += (climb.x - p.x) * dt * 6; v.z += (climb.z - p.z) * dt * 6; v.y += (vy - v.y) * damp(12, dt); snap = false; this.fallV = 0;
       this.climbD = (this.climbD || 0) + Math.abs(v.y) * dt; if (this.climbD > .55) { this.climbD = 0; g.audio?.play(['climb', 'roots_rustle', 'rope_creak'], p, .35); }
       if (vy > 0 && p.y > climb.top - .25) { const d = this.forward(); if (this.tryMantle(d.x, d.z, 1.6) || this.tryMantle(-d.x, -d.z, 1.6) || this.tryMantle(-d.z, d.x, 1.6) || this.tryMantle(d.z, -d.x, 1.6)) { this.noClimb = 1.2; return; } }
@@ -84,7 +91,7 @@ export class Player {
     } else if (this.mode === 'swim') {
       const c = g.water.flow(p.x, p.z, wat), k = I.run ? 2.9 : 2.1, tx = fx * k + c.x, tz = fz * k + c.z; v.x += (tx - v.x) * damp(2.6, dt); v.z += (tz - v.z) * damp(2.6, dt); const target = wat.y - 1.36 + Math.sin(g.time * 1.4) * .035; v.y += ((target - p.y) * 3.2 - v.y) * damp(4, dt); snap = false; this.fallV = 0;
       this.strokeT = (this.strokeT || 0) + dt * (moving ? 1 : .35); if (this.strokeT > 1.05) { this.strokeT = 0; g.audio?.play(['swim', 'swim_stroke', 'water_splash_small', 'splash_small'], p, moving ? .4 : .18); g.water.ripple(p.x, wat.y, p.z); }
-      if (moving && this.blockT > .1 && this.tryMantle(fx, fz, 2.5)) return;
+      if (moving && this.blockT > .1 && this.tryMantle(fx, fz, 3.1)) return;
     } else {
       const acc = this.grounded ? (moving ? 11 : 13) : 2.2, k = damp(acc, dt); if (this.grounded || moving) { v.x += (fx * sp - v.x) * k; v.z += (fz * sp - v.z) * k; }
       if (this.grounded) { this.air = 0; v.y = -1.2; } else { this.air += dt; v.y = Math.max(v.y - GRAV * dt, -22); }
@@ -97,7 +104,7 @@ export class Player {
     // ---------------------------------------------------------------- move
     if (snap && this.grounded) this.cc.enableSnapToGround(.28); else this.cc.disableSnapToGround();
     const want = { x: v.x * dt, y: v.y * dt, z: v.z * dt }; this.cc.computeColliderMovement(this.col, want, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, G_PLAYER); const m = this.cc.computedMovement(), was = this.grounded; this.grounded = this.cc.computedGrounded() && this.mode !== 'swim' && v.y <= .5;
-    this.push(dt, v); const wl = Math.hypot(want.x, want.z), ml = (m.x * want.x + m.z * want.z) / (wl + 1e-9); this.blockT = moving && wl > .002 && ml < wl * .4 ? this.blockT + dt : 0;
+    this.push(dt, v); if (was && v.y <= 0 && this.mode === 'walk') this.stepUp(want, m); const wl = Math.hypot(want.x, want.z), ml = (m.x * want.x + m.z * want.z) / (wl + 1e-9); this.blockT = moving && wl > .002 && ml < wl * .4 ? this.blockT + dt : 0;
     if (!was && !this.grounded && v.y > 0 && m.y < want.y * .3) v.y = 0;
     if (wl > 1e-5 && this.mode === 'walk') { const k = clamp(ml / wl, .15, 1); if (k < .98) { v.x = lerp(v.x, m.x / dt, .6); v.z = lerp(v.z, m.z / dt, .6); } }
     const dy = m.y; p.x += m.x; p.y += m.y; p.z += m.z;

@@ -135,5 +135,5 @@ def torso_cloth(mat,J,o,seed=0,torn=.35,lo=-.20,hi=.15,open_=0.,fat=1.12,floor=N
         k=np.clip((v-.15)/.35,0,1)[:,None]; q=(L@PB.T+P+PB[:,1]*(y-lo+.02)[:,None])*(1-k)+(L@CB.T+C+CB[:,1]*y[:,None])*k
         if floor is not None: q[:,1]=np.maximum(q[:,1],floor+.004+.012*(noise3(q*14)+1)*.5)
         return q
-    return shell(mat,fn,nu,nv,lambda u,v,c:(noise3(c*9+seed*7.7)>-1+torn*1.35-.25*v)&(np.abs(u-.5)>open_*(.6+.6*(1-v))) if 1 else None)
+    return shell(mat,fn,nu,nv,lambda u,v,c:(noise3(c*11+seed*7.7)+.5*noise3(c*23+seed)>-.75+torn*1.5-.55*v-.25*(np.abs(v-.12)>.13))&(np.abs(u-.5)>open_*(.6+.6*(1-v))) if 1 else None)
 STAND=dict(P=(0,.935,0),Pu=(0,1,.05),Pf=(0,0,1),C=(0,1.245,-.012),Cu=(0,1,.02),Cf=(0,0,1),H=(0,1.60,.03),Hu=(0,1,0),Hf=(0,0,1),LA=(.13,.085,-.02),RA=(-.13,.085,.03),LKp=(.25,0,1),RKp=(-.25,0,1),LT=(.3,0,1),RT=(-.3,0,1),LW=(.27,.86,.08),RW=(-.27,.86,.08))

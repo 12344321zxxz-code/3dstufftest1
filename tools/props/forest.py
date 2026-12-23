@@ -7,6 +7,7 @@ from props.rocks import moss_layer,rock_big,_peb,facet
 import holelib.world as _W
 
 OAK_HOLE=(0.0,1.75)     # default centre (x,z) of the shaft mouth, relative to the oak's trunk centre. Front of the oak is +z
+EYES=[((-.44,3.98,.92),.25,.17),((.52,4.30,.90),.20,.15)]      # knot holes in the trunk: centre, radius, depth
 def _rs(s): return np.random.default_rng(int(s)*13+1)
 
 # ------------------------------------------------------------------ SDF meshing (coarse -> fine, only near the surface)
@@ -36,7 +37,7 @@ class Skel:
         for i,(P,R,L,T,N,B) in enumerate(s.L):
             k=np.where(b==i)[0]
             if len(k)==0: continue
-            q=V[F[k]].reshape(-1,3); A,Bq=P[:-1],P[1:]; ab=Bq-A; l2=(ab*ab).sum(-1); cc=c[k]; tc=np.clip(((cc[:,None]-A)*ab).sum(-1)/l2,0,1); sg=np.linalg.norm(cc[:,None]-(A+tc[...,None]*ab),axis=-1).argmin(1); sg=np.repeat(sg,3); w=((q-A[sg])*ab[sg]).sum(-1)/l2[sg]; w=np.clip(w,-.6,1.6); o=q-(A[sg]+ab[sg]*w[:,None]); wc=np.clip(w,0,1)[:,None]; n_=N[sg]*(1-wc)+N[sg+1]*wc; b_=B[sg]*(1-wc)+B[sg+1]*wc; th=np.arctan2((o*b_).sum(1),(o*n_).sum(1)); r=np.average(R,weights=np.gradient(L)+1e-6); reps=max(.5,round(2*math.pi*r/t*rep)/2.); UV[k]=np.stack([np.abs(th)/math.pi*reps+i*.31,(L[sg]+w*np.sqrt(l2[sg]))/t],1).reshape(-1,3,2)
+            q=V[F[k]].reshape(-1,3); A,Bq=P[:-1],P[1:]; ab=Bq-A; l2=(ab*ab).sum(-1); cc=c[k]; tc=np.clip(((cc[:,None]-A)*ab).sum(-1)/l2,0,1); sg=np.linalg.norm(cc[:,None]-(A+tc[...,None]*ab),axis=-1).argmin(1); sg=np.repeat(sg,3); w=((q-A[sg])*ab[sg]).sum(-1)/l2[sg]; w=np.clip(w,-.6,1.6); o=q-(A[sg]+ab[sg]*w[:,None]); wc=np.clip(w,0,1)[:,None]; n_=N[sg]*(1-wc)+N[sg+1]*wc; b_=B[sg]*(1-wc)+B[sg+1]*wc; th=np.arctan2((o*b_).sum(1),(o*n_).sum(1)); r=np.average(R,weights=np.gradient(L)+1e-6); reps=max(.5,round(2*math.pi*r/t*rep)/2.); tt=th.reshape(-1,3); mx=(tt.min(1)<0)&(tt.max(1)>0); wr=mx&(np.ptp(tt,axis=1)>math.pi); a_=np.abs(tt); a_[mx]=tt[mx]; a_[wr]=np.where(tt[wr]<0,tt[wr]+2*math.pi,tt[wr]); th=a_.ravel(); UV[k]=np.stack([th/math.pi*reps+i*.31,(L[sg]+w*np.sqrt(l2[sg]))/t],1).reshape(-1,3,2)
         return UV
 
 # ------------------------------------------------------------------ THE oak
@@ -58,14 +59,15 @@ def _oak_skeleton(seed,hole):
         pts=[o,o+d*1.1+[0,-.05,0],o+d*2.2+kink[0]*.55,o+d*L*.55+kink[1]*.9+[0,.35,0],o+d*L*.78+kink[2]*1.0+[0,.2,0],o+d*L+kink[3]*1.1+[0,.9,0]]; P=spline(pts,17); r0=g.uniform(.40,.54); limbs.append((P,np.interp(np.linspace(0,1,17),[0,.18,.45,.75,1],[r0*1.15,r0*.86,r0*.58,r0*.34,.07]),a))
     P=spline([[.05,5.2,0],[.25,6.6,.15],[-.35,8.0,.25],[.15,9.5,-.2],[-.1,11.2,.1]],15); limbs.append((P,np.linspace(.62,.08,15),0.));
     return sk,roots_,limbs
-def _strands(b,t,P,R,n,seed,r=(.05,.11),tw=.8,mat='bark_oak',lo=0.,hi=1.,seg=5,hole=None):
+def _strands(b,t,P,R,n,seed,r=(.05,.11),tw=.8,mat='bark_oak',lo=0.,hi=1.,seg=5,hole=None,avoid=()):
     """cords of bark that wind along a limb, half sunk into the sculpted surface (ray-fitted to trimesh t)"""
     g=_rs(seed); T,N,B=frames(P); m=len(P)
     for i in range(n):
         a=6.283*i/n+g.uniform(-.25,.25); w=g.normal(0,tw); s0=lo+(hi-lo)*g.uniform(0,.35); s1=lo+(hi-lo)*g.uniform(.6,1); k=max(6,int((s1-s0)*m*1.1)); u=np.linspace(s0,s1,k); q=u*(m-1); f=lambda A:np.stack([np.interp(q,np.arange(m),A[:,c]) for c in range(3)],1); th=a+w*(u-s0)+.22*np.sin(u*13+i); d=_unit(f(N)*np.cos(th)[:,None]+f(B)*np.sin(th)[:,None]); C=f(P); Rq=np.interp(q,np.arange(m),R); o=C+d*(Rq+.9)[:,None]
         loc,ir,it=t.ray.intersects_location(o,-d,multiple_hits=False)
         if len(loc)<4: continue
-        H=np.full((k,3),np.nan); H[ir]=loc; e=np.linalg.norm(H-C,axis=1); ok=np.isfinite(e)&(e>Rq*.55)&(e<Rq*1.9)
+        H=np.full((k,3),np.nan); H[ir]=loc; e=np.linalg.norm(H-C,axis=1); ok=np.isfinite(e)&(e>Rq*.55)&(e<Rq*1.7); e=np.interp(np.arange(k),np.where(ok)[0],e[ok]) if ok.sum()>3 else e*np.nan; ok=np.isfinite(e); H=C+d*e[:,None]
+        for c_,r_ in avoid: ok&=np.linalg.norm(H-np.asarray(c_),axis=1)>r_
         if hole is not None: ok&=~((np.abs(H[:,0]-hole[0])<.86)&(H[:,1]<2.5)&(H[:,2]>hole[1]-1.2))
         runs=np.split(np.arange(k),np.where(~ok)[0]); 
         for run in runs:
@@ -77,7 +79,7 @@ def _oak(seed,hole,tris):
     g=_rs(seed+100); hx,hz=hole; sk,roots_,limbs=_oak_skeleton(seed,hole); cut=5          # limbs join the SDF for their first metres, then continue as lofts
     sk2=Skel(); sk2.L=list(sk.L)
     for P,R,a in limbs: sk2.add(P[:cut+1],R[:cut+1])
-    burl=[((-1.0,2.45,.35),.38),((.85,3.2,-.55),.44),((.62,3.05,.70),.26),((-.7,4.2,-.7),.40),((1.25,1.2,-.6),.34),((-.55,1.9,-1.15),.4)]; eyes=[((-.44,3.98,.92),.25,.17),((.52,4.30,.90),.20,.15)]
+    burl=[((-1.0,2.45,.35),.38),((.85,3.2,-.55),.44),((.62,3.05,.70),.26),((-.7,4.2,-.7),.40),((1.25,1.2,-.6),.34),((-.55,1.9,-1.15),.4)]; eyes=EYES
     n=len(sk.L)
     def f(p):
         T=sk2.L[0]; d=np.full(len(p),9.); x,y,z=p.T
@@ -94,7 +96,10 @@ def _oak(seed,hole,tris):
     c=V[F].mean(1); k=c[:,1]>-.36; F=F[k]; nn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); nn=_unit(nn); UV=sk2.uv(V,F,tile('bark_oak'),1.0)
     m=Mesh(); T=V[F]; c=T.mean(1); idx=lambda q: np.arange(q.sum()*3).reshape(-1,3); ms=(nn[:,1]*.6+.55*noise3(c*1.1+20)+.35*noise3(c*2.7)-.10*c[:,1]*.5+.25*(c[:,2]<0))>.42
     for mat,q in(('bark_oak',~ms),('bark_moss',ms)): m.add(mat,T[q].reshape(-1,3),idx(q),UV[q].reshape(-1,2))
-    wood=Bag().add(m);
+    wood=Bag().add(m); import trimesh; tm=trimesh.Trimesh(V,F,process=False)
+    P0,R0=sk.L[0][:2]; _strands(wood,tm,P0,R0,17,seed+1,(.06,.14),1.3,lo=.10,hi=.98,seg=6,hole=hole,avoid=[(c_,r_*2.1) for c_,r_,_ in EYES])
+    for i,(P,R) in enumerate(roots_): _strands(wood,tm,P,R,5 if i<2 else 3,seed+10+i,(.04,.085),1.4,'bark_oak' if i%3 else 'bark_moss',.08,.92,4,hole)
+    for i,(P,R,a) in enumerate(limbs[:7]): _strands(wood,tm,P[:cut+1],R[:cut+1],4,seed+40+i,(.04,.08),.8,lo=.1,hi=.95,seg=4)
     # limbs beyond the SDF + secondary branches
     tips=[]
     for i,(P,R,a) in enumerate(limbs):

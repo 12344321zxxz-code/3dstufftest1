@@ -17,3 +17,8 @@ Also add: z.mood for every area (fog colour/near/far, amb = ambient bed name, re
 When happy: `python3 tools/pipeline.py build <zone>` must run clean. Optionally `python3 tools/pipeline.py bake <zone> 32 10` (~1-3 min) then test in the engine if index.html already runs (docs/ENGINE.md).
 CPU: 2 cores shared by ~10 agents. One render at a time, small sizes while iterating. Don't edit shared files (holelib, pipeline, others' props); report bugs in your final reply. No git commands. Scratch: /home/claude/scratch/<zone>/.
 Final reply under 150 words: what each room has, known problems, wishes.
+
+## Placement conventions of the kits
+- KIT (arch, doors, dungeon, loot): WALL things (corbel, wall_niche, plinth_course, cornice, buttress, brick_patch, lever_stand, notice_board) have their back at z=0 and stick out to +z. CEILING things (ceiling_beam, roof_boss) have their top at y=0. Tools and weapons lie flat along x. Frames and arches: you walk along z. lever_arm prop goes at (0,.22,.075) of lever_stand(n). dungeon.candle_tops(n,seed,sc) = wick positions of candle_cluster. Extras: dungeon.blade_scythe, dungeon.cauldron, loot.pearls, loot.gem. arch_trees defaults to H=2.44, the other arches to 3.05.
+- The generated shell was rebuilt at 22:25: high cave roofs (a29 13 m, a33 9 m, riverE) are closed now. a29 shares edges with both rivers: close those gaps (east side map y 385-480, west side y 331-425) with rock/culvert masonry from the jungle zone.
+- Economy: usage is limited. Work in few, well-prepared rounds: write the whole room first, then look, then fix everything you saw in one edit. 3-4 shots per render call. Stop polishing when the room is good from the doorway and from the far end.
