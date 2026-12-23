@@ -147,11 +147,11 @@ def _(r, i):
 @snd('scrape_wood')
 def _(r, i):
     d = 1.5; n = int(d * SR); e = np.interp(np.linspace(0, 1, n), [0, .08, .35, .5, .75, .92, 1], [0, 1, .7, .95, .6, .5, 0]); c = creak(r, d, [55, 80, 70, 95, 62, 50], .3, [0, 1, .6, 1, .7, .4, 0], .7, f0=260, t60=.05); m = norm(np.abs(bp(white(r, n), 9, 30, 1))) ** 1.3 + .35 * norm(np.abs(lp(white(r, n), 4, 1))); z = bp(white(r, n), 250, 2600, 1) * e * (.12 + m)
-    b = buf(d + .3); add(b, c / np.abs(c).max(), 0, .55); add(b, norm(z), 0, .6); add(b, norm(lp(white(r, n), 160, 2) * e), 0, .4); add(b, grains(r, d, 160, (700, 4000), (.001, .006), .12)); return fade(b, .04, .15)
+    b = buf(d + .3); add(b, c / np.abs(c).max(), 0, .55); add(b, norm(z), 0, .6); add(b, norm(bp(white(r, n), 70, 260, 1) * e * (.1 + m)), 0, .3); add(b, grains(r, d, 160, (700, 4000), (.001, .006), .12)); return fade(b, .04, .15)
 @snd('scrape_stone')
 def _(r, i):
     d = 1.8; n = int(d * SR); e = np.interp(np.linspace(0, 1, n), [0, .06, .3, .45, .7, .9, 1], [0, 1, .75, 1, .7, .55, 0]); am = .1 + norm(np.abs(bp(white(r, n), 12, 45, 1))) ** 1.4 + .6 * norm(np.abs(lp(white(r, n), 5, 1))) ** 1.5; z = bp(white(r, n), 350, 4200, 1) * e * am; lo = bp(white(r, n), 45, 190, 2) * e * am
-    b = buf(d + .4); add(b, norm(z), 0, .6); add(b, norm(lo), 0, .75); c = creak(r, d, [38, 52, 44, 60, 40], .4, [0, 1, .7, 1, .6, 0], .9, f0=520, t60=.03, kind='stone'); add(b, norm(c), 0, .3); add(b, grains(r, d, 320, (1500, 7000), (.0008, .005), .16)); return room(r, fade(b, .03, .2), .14, .6)
+    b = buf(d + .4); add(b, norm(z), 0, .7); add(b, norm(lo), 0, .42); c = creak(r, d, [38, 52, 44, 60, 40], .4, [0, 1, .7, 1, .6, 0], .9, f0=520, t60=.03, kind='stone'); add(b, norm(c), 0, .3); add(b, grains(r, d, 320, (1500, 7000), (.0008, .005), .16)); return room(r, fade(b, .03, .2), .14, .6)
 @snd('pickup')
 def _(r, i): b = buf(.5); add(b, K('cloth4', 1.3), 0, .5); add(b, K('handleSmallLeather2', 1.1), .02, .4); add(b, lp(K('cardSlide2', 1.4), 3000), .0, .12); add(b, strike(r, body(r, 'wood', 420, .05), .001, .2), .05, .14); return b
 def whoosh(r, d, pk, f0, f1, q=.9, layers=5):
@@ -214,14 +214,14 @@ def splash(r, size, dur):
     add(b, norm(bp(z, 350, 5200, 1) * np.minimum(1, t / .004) * np.exp(-t / (.045 + .10 * s))), 0, .55); add(b, norm(bp(white(r, len(t)), 1300, 9500, 1) * np.minimum(1, t / (.05 + .1 * s)) ** 2 * np.exp(-t / (.09 + .20 * s))), .02, .26)
     # cavity closes: big gulping bubbles
     for k in range(int(2 + 5 * s)): add(b, bubble(r, r.uniform(.008, .012 + .014 * s), .25), .05 + r.gamma(2, .035 + .05 * s), .5 * r.random() + .1)
-    add(b, bubbles(r, dur, int(150 + 650 * s), (.0007, .004 + .005 * s), False, lambda r, n: .02 + r.gamma(1.5, .08 + .20 * s, n), 1.1, .12, .5), 0, .9); return b
+    add(b, bubbles(r, dur, int(150 + 650 * s), (.0007, .004 + .005 * s), False, lambda r, n: (.02 + r.gamma(1.5, .06 + .13 * s, n)).clip(0, .35 + .9 * s), 1.0, .12, .5) * np.exp(-t / (.25 + .35 * s)), 0, .9); return b
 @snd('splash_big')
 def _(r, i): b = splash(r, 1., 2.4); add(b, rec('vl/env_sounds_water.2')[int(3.3 * SR):int(5. * SR)] * np.exp(-T(1.7) / .5), .05, .25); return room(r, fade(b, .0005, .4), .25, 1.1)
 @snd('splash_small')
 def _(r, i): return room(r, fade(splash(r, .25, 1.1), .0005, .2), .15, .7)
 @snd('swim_stroke')
 def _(r, i):
-    d = 1.3; b = buf(d); t = np.linspace(0, 1, len(b)); e = np.exp(-.5 * ((t - .33) / .14) ** 2) + .4 * np.exp(-.5 * ((t - .68) / .12) ** 2); add(b, norm(bp(white(r, len(b)), 180, 2300, 1) * e), 0, .4); add(b, bubbles(r, d, 380, (.0009, .008), False, lambda r, n: np.where(r.random(n) < .65, r.normal(.42, .15, n), r.normal(.88, .14, n)).clip(0), 1.1, .12, .5), 0, .9); s = rec('blanket/stream'); s = s[int(66 * SR):][:len(b)]; add(b, norm(s) * e, 0, .25); return fade(b, .05, .25)
+    d = 1.3; b = buf(d); t = np.linspace(0, 1, len(b)); e = np.exp(-.5 * ((t - .33) / .14) ** 2) + .4 * np.exp(-.5 * ((t - .68) / .12) ** 2); add(b, norm(bp(white(r, len(b)), 180, 2300, 1) * e), 0, .4); add(b, bubbles(r, d, 420, (.0009, .0055), False, lambda r, n: np.where(r.random(n) < .65, r.normal(.42, .15, n), r.normal(.88, .14, n)).clip(0), 1.1, .12, .5), 0, .9); s = rec('blanket/stream'); s = s[int(66 * SR):][:len(b)]; add(b, norm(s) * e, 0, .25); return fade(b, .05, .25)
 @snd('lever_pull')
 def _(r, i):
     b = buf(1.7); add(b, K('metalClick', .7), 0, .4); add(b, norm(creak(r, .42, [70, 130, 180, 120], .08, [0, 1, .8, .2], .35, f0=560, t60=.09, kind='plate')), .05, .28)
@@ -240,14 +240,14 @@ def _(r, i):
 def _(r, i):
     b = buf(2.8); sc = np.array([1, 1.125, 1.25, 1.5, 1.6667, 2, 2.25, 2.5, 3, 3.3333, 4])
     for k in range(42): t = r.beta(1.4, 2.6) * 1.9; f = 1046.5 * sc[min(10, int(t / 1.9 * 7 + r.integers(0, 4)))] * (1 + r.normal(0, .002)); add(b, strike(r, modes(r, [f, f * 2.756, f * 5.4], [1.1, .45, .2], [1, .22, .1]), .0009, .05), t, .11 * r.random() * np.sin(np.pi * min(1, (t + .15) / 2)))
-    add(b, norm(modes(r, 523.25 * np.array([1, 1.5, 2, 2.004, 3]), np.full(5, 2.6), [1, .6, .5, .5, .2])) * np.minimum(1, T(2.6 * 1.15)[:int(2.6 * 1.15 * SR)] / .5), 0, .13); add(b, hp(V('mcl_armor_equip_diamond', .8), 3000), .1, .03); return room(r, b, .5, 1.9, bright=6000)
+    add(b, fade(norm(modes(r, 523.25 * np.array([1, 1.5, 2, 2.004, 3]), np.full(5, 2.6), [1, .6, .5, .5, .2])), .5, .05), 0, .13); add(b, hp(V('mcl_armor_equip_diamond', .8), 3000), .1, .03); return room(r, b, .5, 1.9, bright=6000)
 @snd('blade_swing', 2, high=15000)
 def _(r, i): b = buf(1.2); add(b, whoosh(r, [.44, .56][i], .45, 380, [2300, 1800][i], layers=6), 0, .75); add(b, K('drawKnife%d' % (i + 2), .9), .1, .12); m = strike(r, body(r, 'bar', [1450, 1220][i], .8, .2, .4), .003, 0); add(b, fade(m, .08, .1), .14, .07); return room(r, b, .1, .5, bright=5000)
 @snd('teleport')
 def _(r, i):
     d = 2.1; n = int(d * SR); t = np.linspace(0, 1, n); b = buf(d + 1.6); st = rec('vl/mcl_bells_bell_stroke'); rv = norm(vari(st[:int(3. * SR)], 1.5)[::-1])[-n:]; e = t[-len(rv):] ** 2.2; add(b, hp(rv, 150) * e, d - len(rv) / SR, .6); o = np.zeros(n)
     for k, q in enumerate([1, 1.498, 2.01, 2.99, 4.03]): f = 110 * q * (1 + 1.1 * t ** 3); o += np.sin(2 * np.pi * np.cumsum(f) / SR + k) * (1 + .5 * np.sin(2 * np.pi * np.cumsum(5 + 22 * t ** 2) / SR + k)) / (1 + k * .6)
-    add(b, norm(o * t ** 2.), 0, .4); add(b, whoosh(r, d * 1.05, .93, 300, 3200, layers=6), 0, .3); add(b, thud(r, 40, .9, 1.4), d - .02, 1.); add(b, lp(vari(st, .5), 700) * np.exp(-T(len(st) * 2 / SR)[:len(vari(st, .5))] / .7), d - .15, .45)
+    add(b, norm(o * t ** 2.), 0, .4); add(b, whoosh(r, d * 1.05, .93, 300, 3200, layers=6), 0, .3); add(b, thud(r, 40, .9, 1.4), d - .02, 1.); lo = lp(vari(st, .5), 700); add(b, lo * np.exp(-np.arange(len(lo)) / SR / .7), d - .15, .45)
     for k in range(18): add(b, strike(r, body(r, 'glass', r.uniform(1500, 5200), .5, .5), .0005, 0), d - .5 + r.exponential(.4), .06 * r.random())
     return sat(norm(room(r, b, .45, 2.4, bright=4500, size=1.6)), 1.3)
 def link(r, f=None): return strike(r, body(r, 'plate', f or np.exp(r.uniform(np.log(1300), np.log(3400))), r.uniform(.05, .2), .3, .5, .08, rnd=.95), .0003, .5, .001)
@@ -261,7 +261,7 @@ def _(r, i):
     f = 1180.; k = np.array([.5, 1, 1.004, 2.0, 2.76, 2.77, 4.1, 5.4, 7.6]); m = modes(r, f * k, np.array([1.2, 2.6, 2.4, 1.5, 1.1, 1.0, .6, .4, .2]), np.array([.12, 1, .7, .45, .5, .3, .25, .18, .1]), 3.); b = buf(3.2); add(b, strike(r, m, .0003, .15), 0, .8); add(b, K('metalClick', 1.3), 0, .12); return room(r, b, .15, 1.2, bright=6000)
 @snd('book_flutter', 2)
 def _(r, i):
-    b = buf(1.3); add(b, K('bookFlip%d' % (i + 1), .95), 0, .6); add(b, K('cardFan2' if i else 'cardShuffle', 1.3)[:int(1. * SR)], .1, .22); t = .06; dt = .055
+    b = buf(1.3); add(b, K('bookFlip%d' % (i + 1), .95), 0, .6); add(b, hp(K('cardFan2' if i else 'cardShuffle', 1.3), 220)[:SR], .1, .22); t = .06; dt = .055
     while t < .9: add(b, vari(K('bookFlip3'), r.uniform(1.1, 1.6)), t, .28 * r.uniform(.4, 1)); add(b, puff(r, .06, 900, 6000, .008, .012), t, .16); t += dt * r.uniform(.8, 1.25); dt *= .97
     return fade(b, .001, .12)
 @snd('jar_clink', 3)
@@ -277,8 +277,8 @@ def _(r, i):
         if r.random() < .35:
             for m in range(6): t += dt; dt *= .75; g *= .7; add(b, x, t, g)
     # one coin spins down on its edge
-    x = bank[0]; t = d * .5; dt = .085; g = .12
-    while dt > .012: add(b, x, t, g); t += dt; dt *= .9; g *= .95
+    x = bank[0]; t = d * .5; dt = .085; g = .06
+    while dt > .012: add(b, bank[r.integers(2)] if r.random() < .4 else x, t, g * r.uniform(.6, 1.2)); t += dt; dt *= .9; g *= .93
     return room(r, b, .1, .5, bright=6500)
 @snd('cloth_flap')
 def _(r, i):

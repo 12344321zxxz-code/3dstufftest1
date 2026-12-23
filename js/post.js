@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { warn } from './util.js';
 
 const VS = `varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
-const pass = (fs, uniforms, defines) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 vUv;\n' + fs, uniforms, defines, depthTest: false, depthWrite: false });
+const pass = (fs, uniforms, defines) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 vUv;\n' + fs, uniforms, defines: defines || {}, depthTest: false, depthWrite: false });
 const T = () => ({ value: null }), V2 = () => ({ value: new THREE.Vector2() });
 
 const DOWN = `uniform sampler2D t; uniform vec2 px; 

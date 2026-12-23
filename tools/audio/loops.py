@@ -9,7 +9,7 @@ B = lambda n: rec('blanket/' + n)
 def ev(b, x, t, g=1.): return cadd(b, fade(x, .001, .01), t, g)
 def crackle(r, D, n, loud=1.):
     """burning wood: tiny steam explosions, power-law loudness, in bursts"""
-    b = np.zeros(int(D * SR)); c = r.random(max(3, n // 14)) * D
+    b = buf(D); c = r.random(max(3, n // 14)) * D
     for k in range(n):
         t = (r.choice(c) + r.exponential(.09)) if r.random() < .6 else r.random() * D; a = min(1, .06 * (1 + r.pareto(1.3))); f = np.exp(r.uniform(np.log(1100), np.log(7000))) * (1 - .55 * a); d = r.uniform(.0008, .003) * (1 + 3 * a); x = bp(white(r, d * 7 * SR + 80), f * .6, min(f * 1.9, 15000), 1); x *= np.exp(-np.arange(len(x)) / (d * SR)); cadd(b, norm(x), t, a * loud)
         if a > .35: cadd(b, strike(r, body(r, 'wood', r.uniform(260, 700), .05), .0006, .3), t, a * .3 * loud)
@@ -185,4 +185,4 @@ def finish_loop(r, x, target, peak=-3., drive=1.15, low=30, high=13000):
     x = chp(clp(x, high, 3), low, 2); x -= x.mean(); x = x * db(target - lufs(np.concatenate([x, x[:SR]]))); pk = np.abs(x).max(); lim = db(peak)
     if pk > lim * .7: k = lim * .7; a = np.abs(x); o = a > k; x = np.where(o, np.sign(x) * (k + (lim - k) * np.tanh((a - k) / (lim - k))), x)     # soft knee, only peaks
     return lofi(r, x)
-def render(name): d, f, tgt = L[name]; r = rng(name); return finish_loop(r, f(r, int(d * SR)), tgt)
+def render(name): d, f, tgt = L[name]; r = rng(name); return finish_loop(r, f(r, period(d)), tgt, -4.5 if name == 'fire_crackle' else -3.)

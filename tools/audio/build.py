@@ -4,7 +4,7 @@ so playback is seamless whatever encoder delay a browser does or doesn't trim.""
 import sys, os, json, subprocess, time, glob
 from lib import *
 import oneshots, loops, beds
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')); OUT = ROOT + '/assets/audio'; CACHE = os.environ.get('AUDIO_CACHE', '/home/claude/scratch/audio/cache'); PAD = .25
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')); OUT = ROOT + '/assets/audio'; CACHE = os.environ.get('AUDIO_CACHE', '/home/claude/scratch/audio/cache'); PAD = .396          # 11 mp3 frames
 os.makedirs(OUT, exist_ok=True); os.makedirs(CACHE, exist_ok=True)
 # mix: loudness each sound should have at its ref distance (LUFS); vol follows from the measured file. (target, ref metres)
 MIX = {'step_': (-25, 2), 'step_metal': (-23, 2), 'step_glass': (-24, 2), 'step_cloth': (-28, 2), 'land_soft': (-23, 2), 'land_hard': (-19, 3), 'jump_effort': (-29, 2), 'crouch_rustle': (-31, 2),
@@ -14,7 +14,7 @@ MIX = {'step_': (-25, 2), 'step_metal': (-23, 2), 'step_glass': (-24, 2), 'step_
  'bell_ding': (-21, 3), 'book_flutter': (-25, 2), 'jar_clink': (-24, 2), 'coins_spill': (-22, 2.5), 'cloth_flap': (-28, 2), 'bone_rattle': (-23, 2.5),
  'fire_crackle': (-25, 2.5), 'candle_flutter': (-38, .8), 'kettle_simmer': (-29, 1.5), 'stove_hum': (-29, 2), 'river_rush': (-21, 5), 'river_rush_far': (-27, 8), 'waterfall_roar': (-17, 6), 'drip_cave': (-31, 4), 'wind_tunnel_far': (-28, 6), 'wind_forest': (-26, 10),
  'forest_night_birds': (-29, 10), 'jungle_chirp': (-29, 6), 'root_creak': (-30, 4), 'stump_laugh_far': (-34, 6), 'bats_rustle_far': (-31, 6), 'moss_hum': (-32, 2.5), 'jars_ring': (-33, 2), 'battle_far': (-31, 6), 'stone_murmur': (-28, 5), 'rat_scratch_far': (-33, 4), 'underwater_loop': (-20, 4), 'boulder_roll_loop': (-16, 6), 'amb_': (-27, 10), 'amb_gnome': (-30, 10)}
-KBPS = {'amb_': 64, 'loop': 64, 'shot': 80, 'river_rush': 80, 'waterfall_roar': 80, 'fire_crackle': 80, 'stove_hum': 48, 'moss_hum': 48, 'river_rush_far': 48, 'root_creak': 48, 'stump_laugh_far': 48, 'stone_murmur': 48, 'wind_tunnel_far': 48, 'battle_far': 56, 'underwater_loop': 48, 'candle_flutter': 56, 'rat_scratch_far': 56, 'drip_cave': 56, 'bats_rustle_far': 56}
+KBPS = {'amb_': 48, 'amb_forest': 56, 'amb_wizard': 56, 'amb_jungle': 56, 'amb_lizard': 56, 'loop': 56, 'shot': 64, 'river_rush': 64, 'waterfall_roar': 64, 'fire_crackle': 64, 'stove_hum': 48, 'moss_hum': 48, 'river_rush_far': 48, 'root_creak': 48, 'stump_laugh_far': 48, 'stone_murmur': 48, 'wind_tunnel_far': 48, 'battle_far': 56, 'underwater_loop': 48, 'candle_flutter': 56, 'rat_scratch_far': 56, 'drip_cave': 56, 'bats_rustle_far': 56}
 KBPS.update(json.loads(os.environ.get('KBPS', '{}')))
 def lookup(d, n, default=None):
     if n in d: return d[n]
@@ -31,7 +31,7 @@ def main(names):
             else: xs = mod.render(n) if kind == 'shot' else [mod.render(n)]; np.savez(c, *[x.astype(np.float32) for x in xs])
             tgt, ref = lookup(MIX, n); lu = float(np.mean([lufs(x) for x in xs])); vol = round(min(1., db(tgt - lu)), 3); e = {'files': [], 'loop': kind == 'loop', 'vol': vol, 'ref': ref}
             for i, x in enumerate(xs):
-                f = n + (f'_{i + 1}' if len(xs) > 1 else '') + '.mp3'; e['files'].append(f); k = KBPS.get(n) or lookup(KBPS, n) or KBPS[kind]
+                f = n + (f'_{i + 1}' if len(xs) > 1 else '') + '.mp3'; e['files'].append(f); k = 80 if kind == 'shot' and len(x) < SR * .8 else KBPS.get(n) or lookup(KBPS, n) or KBPS[kind]
                 if kind == 'loop': p = int(PAD * SR); e['loopStart'], e['loopEnd'] = PAD, round(PAD + len(x) / SR, 6); x = np.concatenate([x[-p:], x, x[:p]])
                 enc(x, f'{OUT}/{f}', k)
             J[n] = e; print(f'{n:20s} {len(xs)}x lufs {lu:.1f} vol {vol} {time.time() - t:.1f}s', flush=True)

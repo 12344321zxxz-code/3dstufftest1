@@ -132,4 +132,4 @@ def _(r, N):
     b += .045 * clp(crackle(r, D, 210), 4000) + .02 * air(r, N, 130, .8, .5, .4) + .006 * air(r, N, 600, 1., 3, .3); return croom(r, b, .22, .7, bright=2500)
 def render(name):
     from loops import finish_loop
-    d, f, tgt = L[name]; r = rng(name); return finish_loop(r, f(r, int(d * SR)), tgt, low=32, high=11000)
+    d, f, tgt = L[name]; r = rng(name); return finish_loop(r, f(r, period(d)), tgt, low=32, high=11000)

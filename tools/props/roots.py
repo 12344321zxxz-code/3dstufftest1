@@ -151,12 +151,12 @@ def surface_limb(mat,P,N,r0,r1,seg=5,seed=0,sink=.35,**kw):
     n=len(P)
     if n<4: return Mesh()
     r=taper(r0,r1,n,.8); r=r*(1+.22*np.sin(np.arange(n)*1.7+seed)); off=r*sink; off[0]=-r0*.9; off[-1]=-r1; Q=_smooth(P,1)+_smooth(N,1)*off[:,None]; return limb(mat,Q,r,seg,seed,cap=False,**kw)
-def roots_on_walls(z,area,n,seed=0,r=(.02,.07),where='wall|ceil',length=(1.2,4.2),mat='root_bark',down=.5,side=True,tendrils=True,away=(),box=None,ymin=.15):
+def roots_on_walls(z,area,n,seed=0,r=(.02,.07),where='wall|ceil',length=(1.2,4.2),mat='root_bark',down=.5,side=True,tendrils=True,away=(),box=None,ymin=.15,wiggle=.55,drift=.35):
     """n roots crawl over the actual walls/ceiling of `area`, with rootlets and thin hanging tendrils; put into z as ONE static mesh. Returns the mesh."""
     g=np.random.default_rng(seed*31+_W.hash_(area)); P,N=sample_surface(area,n,where,seed,mind=.22,ymin=ymin,away=away,box=box); m=len(P)
     if m==0: return Mesh()
-    vert=g.random(m)<down; D=np.where(vert[:,None],np.array([0,-1.,0])+g.normal(0,.35,(m,3)),g.normal(0,1,(m,3))*[1,.25,1]); q=g.random(m)**2.2; R0=r[0]+(r[1]-r[0])*q; L=g.uniform(*length,m)*(.55+.6*q); bag=Bag(); kids=[]
-    for i,(p,nn) in enumerate(crawl(P,N,D,L,.14,seed,.55,area)):
+    vert=g.random(m)<down; D=np.where(vert[:,None],np.array([0,-1.,0])+g.normal(0,drift,(m,3)),g.normal(0,1,(m,3))*[1,.25,1]); q=g.random(m)**2.2; R0=r[0]+(r[1]-r[0])*q; L=g.uniform(*length,m)*(.55+.6*q); bag=Bag(); kids=[]
+    for i,(p,nn) in enumerate(crawl(P,N,D,L,.14,seed,wiggle,area,[0,-3.,0] if wiggle<.2 else None)):
         if len(p)<5: continue
         bag.add(surface_limb(mat,p,nn,R0[i],R0[i]*.28,6 if R0[i]>.045 else 5,seed+i))
         if side and R0[i]>r[0]*1.25:
@@ -199,15 +199,15 @@ def cards_on_surface(z,area,mat,n,size=(.35,.8),where='ceil',seed=0,mind=.25,awa
     return M
 def _hug(V,nn,e):
     ok,hp,hn,_=rays(V+nn*.25,np.repeat(-nn[None],len(V),0),.6); return np.where(ok[:,None],hp+nn*e,V)
-def patch_on_surface(mat,p,n,r,seed=0,lump=.04,rings=4,sec=11,sq=1.0):
+def patch_on_surface(mat,p,n,r,seed=0,lump=.04,rings=5,sec=13,sq=1.0):
     """lumpy disc draped over the real surface around p; its rim sinks into the wall"""
-    g=np.random.default_rng(seed); t=_tang(n[None],g.normal(0,1,3))[0]; b=np.cross(n,t); A=np.linspace(0,2*math.pi,sec,endpoint=False); rr=r*(1+.42*noise3(np.stack([np.cos(A)*1.3+seed*3.1,np.sin(A)*1.3,A*0+seed],1))); q=[(0,0)]; f=[0.]
+    g=np.random.default_rng(seed); t=_tang(n[None],g.normal(0,1,3))[0]; b=np.cross(n,t); A=np.linspace(0,2*math.pi,sec,endpoint=False); rr=r*(1+.55*noise3(np.stack([np.cos(A)*1.3+seed*3.1,np.sin(A)*1.3,A*0+seed],1))); q=[(0,0)]; f=[0.]
     for k in range(1,rings+1):
         s=k/rings
         for a,x in zip(A+k*.25,rr): q.append((math.cos(a)*x*s,math.sin(a)*x*s*sq)); f.append(s)
     q=np.array(q); f=np.array(f); o=p+n*.3+t*q[:,:1]+b*q[:,1:]; ok,hp,hn,hd=rays(o,np.repeat(-n[None],len(o),0),.75)
     if ok.mean()<.7: return Mesh()
-    hp=np.where(ok[:,None],hp,o-n*.3); d=lump*(1-f**2.4)*(.65+.75*noise3(hp*9+seed))-.014*(f>.98); V=hp+np.where(ok[:,None],_unit(hn*.5+n),n)*d[:,None]; F=[[0,1+j,1+(j+1)%sec] for j in range(sec)]
+    hp=np.where(ok[:,None],hp,o-n*.3); fr=3.2/max(r,.12); d=lump*(1.25*(1-f**2)+1.15*noise3(hp*fr+seed*1.7)+.5*noise3(hp*fr*2.6+seed)-.22); d=np.where(f>.97,np.minimum(d,-.02),d); d=np.where(d<0,np.minimum(d*1.8,-.006),d); V=hp+np.where(ok[:,None],_unit(hn*.5+n),n)*d[:,None]; F=[[0,1+j,1+(j+1)%sec] for j in range(sec)]
     for k in range(rings-1):
         a0=1+k*sec;a1=a0+sec
         for j in range(sec): j2=(j+1)%sec; F+=[[a0+j,a1+j,a1+j2],[a0+j,a1+j2,a0+j2]]
@@ -218,8 +218,8 @@ def moss_patches(z,area,n,seed=0,glow=False,size=(.18,.6),where='wall|ceil|floor
     """lumpy moss cushions that follow the real surface, with little fringes hanging from them. glow=True -> toxic green self-lit moss"""
     mt=mat or('moss_glow' if glow else 'moss'); g=np.random.default_rng(seed*13+_W.hash_(area)); P,N=sample_surface(area,n,where,seed+11,.3,away=away,box=box,ymax=ymax); bag=Bag()
     for i,(p,nn) in enumerate(zip(P,N)):
-        s=g.uniform(*size)*g.uniform(.6,1.); bag.add(patch_on_surface(mt,p,nn,s,seed*50+i,lump*(.6+s),3 if s<.3 else 4,9 if s<.3 else 12,g.uniform(.6,1)))
-        for k in range(g.integers(1,4)): a=g.uniform(0,6.28); t=_tang(nn[None],np.array([math.cos(a),math.sin(a)*.6,math.sin(a)]))[0]; o=p+t*s*g.uniform(.9,1.6); bag.add(patch_on_surface(mt,o,nn,s*g.uniform(.2,.42),seed*50+i*7+k,lump*.6,2,7))
+        s=g.uniform(*size)*g.uniform(.6,1.); bag.add(patch_on_surface(mt,p,nn,s,seed*50+i,lump*(.6+s),4 if s<.3 else 6,10 if s<.3 else 15,g.uniform(.6,1)))
+        for k in range(g.integers(1,4)): a=g.uniform(0,6.28); t=_tang(nn[None],np.array([math.cos(a),math.sin(a)*.6,math.sin(a)]))[0]; o=p+t*s*g.uniform(.9,1.6); bag.add(patch_on_surface(mt,o,nn,s*g.uniform(.2,.42),seed*50+i*7+k,lump*.7,3,8))
         if hang and nn[1]<.25 and g.random()<.7:
             h=min(g.uniform(.15,.42),_drop(area,p));
             if h>.1: bag.add(hang_card('moss_hang_glow' if glow else 'moss_hang',p+nn*.02,h*.6,h,yaw_to(nn[0],nn[2]) if abs(nn[1])<.8 else g.uniform(0,360),.1,seed+i))

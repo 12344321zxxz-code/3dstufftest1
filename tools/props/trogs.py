@@ -9,6 +9,20 @@ def compact(m):
     for k,(v,f,u) in m.parts.items():
         q,i=np.unique(f,return_inverse=True); o.add(k,v[q],i.reshape(-1,3),u[q])
     return o
+def carve(mat,sdf,lo,hi,res,tris,agg=3):
+    from skimage.measure import marching_cubes
+    import fast_simplification as fs
+    lo=np.asarray(lo,float)-res*2;hi=np.asarray(hi,float)+res*2; n=np.ceil((hi-lo)/res).astype(int)+1; ax=[lo[i]+np.arange(n[i])*res for i in range(3)]; G=np.stack(np.meshgrid(*ax,indexing='ij'),-1).reshape(-1,3)
+    d=np.concatenate([sdf(c) for c in np.array_split(G,max(1,len(G)//200000))]).reshape(n); V,F,_,_=marching_cubes(d,0,spacing=(res,)*3); V=V+lo; k=1/float((hi-lo).max())
+    V,F=fs.simplify((V*k).astype(np.float32),F.astype(np.int32),target_count=int(tris),agg=agg); V=V.astype(float)/k; a=V[F]
+    if np.einsum('ij,ij->i',a[:,0],np.cross(a[:,1],a[:,2])).sum()<0: F=F[:,::-1]
+    keep=~((V[F][:,:,2]<.004).all(1)); return compact(Mesh().add(mat,V,F[keep],np.zeros((len(V),2)))).boxuv()       # nothing behind the wall plane
+def disc(mat,r,hf,rings=4,seg=14):
+    '''round lumpy filling: hf(x,z)->y; rim stays inside radius r'''
+    V=[[0,0,0]]+[[math.sin(a)*r*j/rings,0,math.cos(a)*r*j/rings] for j in range(1,rings+1) for a in np.arange(seg)/seg*2*pi]; V=np.array(V,float); V[:,1]=hf(V[:,0],V[:,2]); F=[[0,1+i,1+(i+1)%seg] for i in range(seg)]
+    for j in range(rings-1):
+        for i in range(seg): a,b=1+j*seg+i,1+j*seg+(i+1)%seg; F+=[[a,a+seg,b+seg],[a,b+seg,b]]
+    return Mesh().add(mat,V,F,V[:,[0,2]]/tile(mat))
 def gnd(m): lo,_=m.bounds(); return m.move(0,-lo[1],0)
 def ctr(m): m=compact(m); lo,hi=m.bounds(); c=(lo+hi)/2; return m.move(-c[0],-lo[1],-c[2])
 # ------------------------------------------------------------------ chains, hooks, fish
@@ -151,7 +165,7 @@ def tr_hook_loose(): return ctr(hook(1.15,4).rot(90,0,0))
 @prop('tr_boot',col='box',mass=.6,sound='cloth')
 def tr_boot():
     m=sculpt('leather_old',lambda p:smax(smin(sd_capsule(p,(0,.05,-.05),(.0,.30,-.07),.052,.062),sd_ellipsoid(p,(0,.035,.05),(.045,.046,.12)),.05),np.maximum(p[:,1]-.27-.03*np.sin(p[:,0]*40),-p[:,1]),.008),(-.09,0,-.15),(.09,.31,.2),.012,240)
-    return ctr(m+box('leather',.092,.014,.24,.004).move(0,-.006,.02)+box('iron_rust',.03,.022,.006,.002).move(0,.16,.0-.006)).rot(0,0,0)
+    return ctr(m+prism('leather',[(math.cos(a)*(.044-.010*(math.sin(a)<0)),.03+math.sin(a)*.132) for a in np.arange(12)/12*2*pi],.014).move(0,-.008,0)+box('iron_rust',.03,.022,.006,.002).move(0,.16,.0-.006)).rot(0,0,0)
 @prop('tr_boot_flat',col='box',mass=.6,sound='cloth')
 def tr_boot_flat(): return ctr(tr_boot().rot(0,0,86))
 def rag(mat,w=.4,d=.3,seed=0,h=.05):
@@ -186,7 +200,7 @@ def tr_pauldron():
 @prop('tr_bucket_guts',col='cyl',mass=4,sound='wood')
 def tr_bucket_guts():
     from props.kitchen import _bucket
-    m=_bucket()+grid('fish_rot',.25,.25,5,5,lambda x,z:.215+.035*noise3(np.stack([x*22,z*22,x*0+2],1))-.6*np.maximum(0,np.hypot(x,z)-.115)); m+=tr_fish_head().scale(.72).rot(-62,30,0).move(.03,.20,.02)+tube('flesh_raw',spline([(-.09,.225,0),(-.05,.25,.05),(.0,.235,.09),(.07,.245,.115),(.135,.27,.09),(.158,.20,.09),(.155,.12,.10)],13),.009,5)
+    m=_bucket()+disc('fish_rot',.128,lambda x,z:.215+.035*noise3(np.stack([x*22,z*22,x*0+2],1)),3,10); m+=tr_fish_head().scale(.72).rot(-62,30,0).move(.03,.20,.02)+tube('flesh_raw',spline([(-.09,.225,0),(-.05,.25,.05),(.0,.235,.09),(.07,.245,.115),(.135,.27,.09),(.158,.20,.09),(.155,.12,.10)],13),.009,5)
     return m+tube('rope',spline([(-.155,.235,0),(-.150,.26,-.05),(0,.26,-.135),(.150,.26,-.05),(.155,.235,0)],9),.007,5,False)
 @prop('tr_float',col='ball',mass=.15,sound='wood',float=True)
 def tr_float(): return sphere('wood_rough',.045,9,6).scale(1,.85,1)+torus('rope',.046,.006,10,4,'y').move(0,.038,0)
@@ -276,7 +290,7 @@ def cauldron(seed=0,r=.40,slop='algae'):
         o=v.copy(); 
         for a,y,dp in ((.7,.42,.09),(2.9,.55,.07),(4.6,.35,.05)): c=np.array([math.sin(a)*r,y,math.cos(a)*r]); w=np.exp(-((v-c)**2).sum(1)/.028); o[:,0]-=math.sin(a)*dp*w; o[:,2]-=math.cos(a)*dp*w
         o[:,1]+=.03*o[:,0]*(v[:,1]>.7); return o
-    m=m.map(dent); m+=grid(slop,r*1.78,r*1.78,8,8,lambda x,z:.70+.012*noise3(np.stack([x*14,z*14,x*0],1))-.8*np.maximum(0,np.hypot(x,z)-r*.86))
+    m=m.map(dent); m+=disc(slop,r*.87,lambda x,z:.70+.016*noise3(np.stack([x*14,z*14,x*0],1)))
     for s in (-1,1): m+=torus('iron_rust',.062,.011,10,5,'x').rot(0,0,14*s).move(s*(r+.018),.70,0)+box('iron_cast',.05,.07,.06,.01).move(s*(r-.005),.70,0)
     for i in range(3): a=i*2.09+.5; m+=rock('statue_dark',.17,seed+i,60,.8,.3).move(math.sin(a)*r*.72,-.02,math.cos(a)*r*.72)
     m+=tr_fish_head().scale(1.1).rot(-70,40,0).move(.10,.66,.06)+tr_bone_a().rot(0,25,62).move(-.12,.60,-.05)+_fish(.34,31,'fish_rot').rot(40,120,28).move(-.08,.73,.13)
@@ -305,7 +319,7 @@ def barrel(h=.82,r=.27,seed=0,mat='wood_rough',lid=True,fill=None,broken=False):
     if lid: 
         for i in range(4): x0,x1=-rr(1)*.96+i*rr(1)*.48,-rr(1)*.96+(i+1)*rr(1)*.48; O=[(x,math.copysign(math.sqrt(max(0,(rr(1)*.97)**2-x*x)),s)) for s,xs in ((1,np.linspace(x0,x1,4)),(-1,np.linspace(x1,x0,4))) for x in xs]; m+=uvshift(prism(mat,O,.02),seed+i).move(0,h-.045,0)
     m+=cyl(mat,rr(0)*.95,.03,14).move(0,.03,0)
-    if fill: m+=grid(fill,2*rr(.85),2*rr(.85),7,7,lambda x,z:h*.80+.05*noise3(np.stack([x*13+seed,z*13,x*0],1))-1.2*np.maximum(0,np.hypot(x,z)-rr(.85)*.93))
+    if fill: m+=disc(fill,rr(.85)*.94,lambda x,z:h*.82+.05*noise3(np.stack([x*13+seed,z*13,x*0],1)))
     return m
 def torch_wall(seed=0,lit=True):
     """iron basket torch on a wall plate (wall z=0). flame seat at (0,.62,.17)"""
@@ -396,32 +410,30 @@ def algae_ring(r,h):
 def oar(L=1.7,seed=0): return tube('wood_grey',[(-L/2,.03,0),(0,.034,0),(L*.28,.03,0)],[.017,.021,.018],7)+block('wood_grey',L*.27,.018,.13,.006,seed,.002).map(lambda v:v*[1,1,1]+np.stack([v[:,0]*0,v[:,0]*0,v[:,2]*.25*np.clip(v[:,0]*3,-1,1)],1)).move(L*.38,.02,0)
 # ------------------------------------------------------------------ the gawping faces
 @lru_cache(None)
-def gawping_face(seed=0,w=.90,h=1.97,H=3.52,tris=3000,mat='statue_stone'):
+def gawping_face(seed=0,w=.90,h=1.97,H=3.52,tris=4200,mat='statue_stone'):
     """HERO. Giant face carved round a doorway: its gaping mouth IS the opening (w x h stays clear). Wall plane z=0, front +z. The face's own left eye (+x) is a polished stone. eye centre = GAWP_EYE"""
     R=rng(seed); s=seed*11.3; ex,ey=.47,2.66; tilt=[0,.05,-.05][seed%3]
     def d2(p,r=.10): q=np.stack([np.abs(p[:,0])-w/2+r-.012,p[:,1]-h+r-.012],1); return np.linalg.norm(np.maximum(q,0),axis=1)+np.minimum(q.max(1),0)-r
     def f(p):
-        x,y,z=p.T; a=np.abs(x); q=np.stack([a,y,z],1); m=d2(p)
-        W=1.28-.10*np.clip((y-2.5)/1.0,0,1)-.06*np.clip((1.0-y),0,1); d=sd_ellipsoid(p,(0,1.70,-.06),(W.mean() if False else 1.27,H-1.70,.36))
-        d=smin(d,sd_ellipsoid(q,(.72,1.62,.10),(.34,.52,.22)),.12)                                     # cheeks dragged long
-        d=smin(d,np.sqrt((np.maximum(0,np.abs(m-.10))/1.0)**2+(z-.25)**2)-.085-.012*np.sin(y*7+s),.05)   # the lips
-        d=smin(d,np.sqrt((m-.36-.05*np.sin(y*2.2))**2+(z-.20)**2)-.045,.07)                             # stretched fold round the mouth
-        d=smin(d,sd_capsule(p,(tilt,3.02,.24),(tilt*.4,2.36,.42),.075,.125),.07); d=smin(d,sd_ellipsoid(q,(.13,2.33,.36),(.095,.085,.10)),.04)   # nose, nostrils
-        d=smax(d,-sd_ellipsoid(q,(.082,2.265,.44),(.045,.05,.07)),.02)
-        E=np.stack([a,y-(tilt*.6)*np.sign(x),z],1)
-        d=smax(d,-sd_ellipsoid(E,(ex,ey,.36),(.255,.225,.16)),.05)                                      # sockets
-        d=smin(d,sd_sphere(E,(ex,ey,.20),.165),.012)                                                     # bulging eyes
-        rr=np.sqrt(((a-ex)/1.12)**2+(E[:,1]-ey)**2); d=smin(d,np.sqrt((rr-.198)**2+(z-.27)**2)-.034,.02)   # lids
-        d=smin(d,np.sqrt((rr-.285)**2+(z-.24)**2)-.020-.01*np.sin(x*9),.03)
-        d=smax(d,-sd_sphere(np.stack([x+ex,E[:,1],z],1),(0,ey-.01,.375),.062),.01)                        # hollow pupil, right eye
-        d=smax(d,-sd_sphere(np.stack([x-ex,E[:,1],z],1),(0,ey,.375),.080),.008)                           # seat for the stone, left eye
-        for k,(y0,dy) in enumerate(((3.02,.0),(3.16,.03),(3.29,.05))): d=smin(d,np.sqrt((y-y0-.11*np.exp(-((a-.45)/.30)**2)+dy*a)**2+(z-.27+.05*k+.16*a*a)**2)-(.052 if k==0 else .028),.04)   # brows shot up, forehead creases
-        d=smin(d,sd_capsule(q,(1.20,2.75,.06),(1.36,2.25,.10),.10,.075),.05); d=smax(d,-sd_capsule(q,(1.24,2.68,.18),(1.35,2.34,.19),.04,.03),.02)  # ears
-        d=smax(d,-(m-.012),.02)                                                                          # clear doorway
-        d=d+.018*fbm(p*3.1+s,3)+.006*noise3(p*17+s)
-        c=np.abs(x*.8+.35*np.sin(y*2.3+s)-.62*(1 if seed%2 else -1)+.10*noise3(p*4+s))-.010; d=smax(d,-np.maximum(c,.16-z),.01)     # one big crack
+        x,y,z=p.T; a=np.abs(x); q=np.stack([a,y,z],1); m=d2(p); E=np.stack([a,y-(tilt*.6)*np.sign(x),z],1)
+        d=sd_ellipsoid(p,(0,1.62,-.10),(1.26,H-1.66,.40))
+        d=smin(d,sd_ellipsoid(q,(.80,1.98,.12),(.30,.30,.25)),.10); d=smin(d,sd_ellipsoid(q,(.86,.75,.02),(.24,.75,.20)),.14)      # cheekbones, long jowls
+        d=smin(d,np.sqrt((m-.085)**2+(z-.27)**2)-.092-.012*np.sin(y*9+s),.04)                              # lips
+        gr=np.sqrt((m-.27-.05*np.sin(y*1.7+.6))**2+((z-.34)*.8)**2)-.055; d=smax(d,-gr,.05)                   # deep fold round the stretched mouth
+        d=smin(d,sd_capsule(p,(tilt,3.00,.22),(tilt*.4,2.38,.47),.075,.135),.05); d=smin(d,sd_ellipsoid(q,(.165,2.34,.36),(.10,.095,.12)),.035)
+        d=smax(d,-sd_ellipsoid(q,(.092,2.262,.45),(.052,.05,.085)),.015)
+        d=smax(d,-sd_ellipsoid(E,(ex,ey,.40),(.275,.245,.22)),.04)                                          # sockets
+        d=smin(d,sd_sphere(E,(ex,ey,.17),.185),.008)                                                        # bulging eyes
+        rr=np.sqrt(((a-ex)/1.12)**2+(E[:,1]-ey)**2); lid=np.where(E[:,1]>ey,.0,.012); d=smin(d,np.sqrt((rr-.215)**2+(z-.27)**2)-.040+lid,.012)
+        d=smax(d,-(np.sqrt((rr-.275)**2+(z-.34)**2)-.028),.02); d=smin(d,np.sqrt((rr-.335-.02*np.sin(E[:,1]*8))**2+(z-.20)**2)-.045,.05)  # bags
+        d=smax(d,-sd_sphere(np.stack([x+ex,E[:,1],z],1),(0,ey-.01,.375),.075),.008); d=smax(d,-sd_sphere(np.stack([x-ex,E[:,1],z],1),(0,ey,.372),.085),.006)
+        for k,(y0,am,r0) in enumerate(((3.06,.10,.080),(3.24,.07,.040),(3.36,.04,.034))): d=smin(d,np.sqrt((y-y0-am*np.exp(-((a-.50)/.26)**2)+.10*a*a)**2+(z-(.30,.20,.11)[k]+.22*a*a)**2)-r0,.03)
+        d=smin(d,sd_ellipsoid(q,(1.17,2.45,.04),(.11,.36,.15)),.03); d=smax(d,-sd_ellipsoid(q,(1.19,2.45,.20),(.055,.24,.10)),.02)   # ears
+        d=smax(d,-(m-.012),.02)
+        d=d+.024*fbm(p*3.1+s,3)+.008*noise3(p*15+s)
+        c=np.abs(x*.8+.35*np.sin(y*2.3+s)-.62*(1 if seed%2 else -1)+.10*noise3(p*4+s))-.022; d=smax(d,-np.maximum(c,.10-z),.01)
         return np.maximum(np.maximum(d,-z-.03),np.maximum(-y,y-H-.06))
-    m=sculpt(mat,f,(-1.5,0,-.03),(1.5,H+.08,.62),.032,tris,6)
+    m=carve(mat,f,(-1.45,0,-.03),(1.45,H+.08,.64),.03,tris)
     return m
 GAWP_EYE=lambda seed=0:(.47,2.66+[0,.05,-.05][seed%3]*.6,.335)
 def gawp_eye(seed=0): 

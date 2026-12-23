@@ -11,7 +11,7 @@ def _arc(p,yaw,L,e0,e1,n=6,tw=0.,seed=0):
 def _side(yaw): a=math.radians(yaw); return np.array([math.cos(a),0,-math.sin(a)])
 def leaf_blade(mat,p,yaw,L,w,e0=70,e1=-20,seed=0,n=6,fold=.22,shape='lance',tw=0,wave=0.):
     """solid leaf with a real outline (opaque material, two-sided). shape: lance | sword | spoon | heart"""
-    P=_arc(p,yaw,L,e0,e1,n,tw); t=np.linspace(0,1,n); sn=lambda q:np.maximum(np.sin(np.pi*q),0); W={'lance':sn(np.clip(t*.93+.07,0,1))**.75,'sword':np.where(t<.25,.62+1.5*t,1-((t-.25)/.75)**1.6),'spoon':sn(np.clip(t,0,1)**1.7)**.7*.95+.12*(1-t),'heart':sn(np.clip(t,.0,1)**.62)**.6*.97+.05*(1-t)}[shape]*w
+    P=_arc(p,yaw,L,e0,e1,n,tw); t=np.linspace(0,1,n); t=np.clip(t,0,1); sn=lambda q:np.maximum(np.sin(np.pi*q),0); W={'lance':sn(np.clip(t*.93+.07,0,1))**.75,'sword':np.where(t<.25,.62+1.5*t,1-np.maximum((t-.25)/.75,0)**1.6),'spoon':sn(np.clip(t,0,1)**1.7)**.7*.95+.12*(1-t),'heart':sn(np.clip(t,.0,1)**.62)**.6*.97+.05*(1-t)}[shape]*w
     W[-1]=.002; m=ribbon(mat,P,W,_side(yaw),fold=fold,metres=True,both=False)
     if wave: m=m.map(lambda v:v+np.array([0,1,0])*(wave*w*noise3(v*(4/max(w,.05))+seed*3))[:,None])
     k=mat; V,F,U=m.parts[k]; e1_=V[F[:,1]]-V[F[:,0]]; nn=np.cross(e1_,V[F[:,2]]-V[F[:,0]]); vn=np.zeros_like(V);
@@ -24,8 +24,8 @@ def picture_leaf(mat,p,yaw,L,e0=70,e1=-25,seed=0,n=5,fold=.16,w=None,tw=0):
 # ------------------------------------------------------------------ big black plants
 def plant_agave(seed=0,h=1.1):
     """spiky rosette of thick black swords"""
-    g=_rs(seed); b=Bag(); N=26
-    for i in range(N): s=i/N; yaw=i*137.5+g.uniform(-9,9); L=h*(1.12-.35*s)*g.uniform(.85,1.08); e=12+72*s**.8+g.uniform(-5,5); b.add(leaf_blade('leaf_black',[.05*math.sin(math.radians(yaw))*(1-s),.02+.06*s,.05*math.cos(math.radians(yaw))*(1-s)],yaw,L,h*.115*(1.1-.3*s),e+14,e-20*(1-s)-6,seed+i,6,.42,'sword',g.uniform(-10,10)))
+    g=_rs(seed); b=Bag(); N=22
+    for i in range(N): s=i/N; yaw=i*137.5+g.uniform(-9,9); L=h*(1.12-.35*s)*g.uniform(.85,1.08); e=12+72*s**.8+g.uniform(-5,5); b.add(leaf_blade('leaf_black',[.05*math.sin(math.radians(yaw))*(1-s),.02+.06*s,.05*math.cos(math.radians(yaw))*(1-s)],yaw,L,h*.115*(1.1-.3*s),e+14,e-20*(1-s)-6,seed+i,5,.42,'sword',g.uniform(-10,10)))
     b.add(limb('bark_black',[[0,-.05,0],[0,.05,0],[0,.12,0]],[.09,.08,.03],7,seed));
     if seed%2==0:         # flower spike
         P=_arc([0,.08,0],g.uniform(0,360),h*1.35,88,66,8); b.add(limb('bark_black',P,taper(.018,.006,8),5,seed))
@@ -56,8 +56,8 @@ def plant_palm(seed=0,h=1.8):
 def plant_cabbage(seed=0,h=.7):
     """bulb-cabbage bush: overlapping cupped leaves round a swollen glossy heart"""
     g=_rs(seed); b=Bag(); b.add(sculpt('leaf_black',lambda p:sd_ellipsoid(p,(0,h*.34,0),(h*.24,h*.30,h*.24))+.02*h*np.cos(5*np.arctan2(p[:,2],p[:,0])+p[:,1]*7/h),(-h*.3,-.02,-h*.3),(h*.3,h*.72,h*.3),h*.045,160))
-    for k,(N,e0,e1,L,w) in enumerate(((6,86,48,.62,.42),(8,66,8,.72,.46),(10,42,-32,.80,.46))):
-        for i in range(N): yaw=360*i/N+k*23+g.uniform(-8,8); r=h*(.06+.05*k); a=math.radians(yaw); b.add(leaf_blade('leaf_black',[math.sin(a)*r,.01,math.cos(a)*r],yaw,h*L*g.uniform(.9,1.1),h*w,e0+g.uniform(-5,5),e1+g.uniform(-8,8),seed+i+k*10,7,.26+.1*(k==0),'spoon',g.uniform(-10,10),wave=.10))
+    for k,(N,e0,e1,L,w) in enumerate(((5,86,48,.62,.46),(7,66,8,.74,.50),(8,42,-34,.82,.52))):
+        for i in range(N): yaw=360*i/N+k*23+g.uniform(-8,8); r=h*(.06+.05*k); a=math.radians(yaw); b.add(leaf_blade('leaf_black',[math.sin(a)*r,.01,math.cos(a)*r],yaw,h*L*g.uniform(.9,1.1),h*w,e0+g.uniform(-5,5),e1+g.uniform(-8,8),seed+i+k*10,6,.26+.1*(k==0),'spoon',g.uniform(-10,10),wave=.10))
     for i in range(4): a=g.uniform(0,6.28); b.add(_fruit(.03*g.uniform(.8,1.3),lod=1).move(math.cos(a)*h*.26,h*g.uniform(.1,.35),math.sin(a)*h*.26))
     return b.mesh()
 SPECIES=[plant_broad,plant_agave,plant_fern_black,plant_palm,plant_cabbage]
@@ -68,7 +68,7 @@ def plant_black_big(seed=0,h=1.5):
 # ------------------------------------------------------------------ fruit
 def _fruit(r=.04,seed=0,stalk=True,lod=0):
     if lod:       # ~50 tris for clusters
-        m=lathe('fruit_black',[(0,0),(r*.80,r*.32),(r,r*.90),(r*.72,r*1.52),(0,r*1.56)],7); A=np.arange(5)*1.2566+seed; V=[[0,r*1.60,0]]; F=[]
+        m=lathe('fruit_black',[(0,0),(r*.86,r*.36),(r*.93,r*1.12),(0,r*1.58)],6); A=np.arange(5)*1.2566+seed; V=[[0,r*1.60,0]]; F=[]
         for i,a in enumerate(A): V+=[[math.cos(a-.35)*r*.32,r*1.60,math.sin(a-.35)*r*.32],[math.cos(a)*r*.98,r*1.38,math.sin(a)*r*.98],[math.cos(a+.35)*r*.32,r*1.60,math.sin(a+.35)*r*.32]]; F+=[[0,3*i+2,3*i+1],[0,3*i+3,3*i+2]]
         V=np.array(V); return m.add('leaf_black',V,F,V[:,[0,2]]/.5)
     A=np.linspace(-.5,.5,6)*math.pi; m=lathe('fruit_black',[(max(0,r*math.cos(a)*(1+.05*math.sin(a))),r*.86*(1+math.sin(a))-(r*.16 if a>1.5 else 0)) for a in A],9); m=m.map(lambda v:v*np.stack([1+.055*np.cos(5*np.arctan2(v[:,2],v[:,0])+seed)]*3,1)*[1,1,1])
@@ -90,31 +90,35 @@ def fruit_hang(seed=0,n=5):
     return _cluster(n,seed)
 
 # ------------------------------------------------------------------ ivy
-def _ivy_sheet(b,g,p,nn,w,h,seed,thorn=.25,layers=3,mat=None):
-    yw=yaw_to(nn[0],nn[2]) if abs(nn[1])<.8 else g.uniform(0,360)
-    for k in range(layers): m=mat or('ivy_black_thorn' if g.random()<thorn else 'ivy_black'); s=_side(yw); f=np.cross(s,[0,1.,0]); b.add(hang_card(m,p+np.asarray(nn)*(.025+.045*k)+s*g.normal(0,w*.18),w*g.uniform(.8,1.1),h*g.uniform(.75,1.1),yw+g.normal(0,13),.10+.05*k,seed+k,4,.14))
+def _ivy_rosette(b,g,p,nn,size,seed,mat=None,thorn=.25,arms=4,down=1.25,lift=.03):
+    """ivy clump on a wall: sheets radiate from p so that every outer edge is a ragged leafy one (no square cards)"""
+    nn=_unit(np.asarray(nn,float)); d0=_tang(nn[None],np.array([0,-1.,0]) if abs(nn[1])<.85 else g.normal(0,1,3))[0]; s0=np.cross(nn,d0)
+    for k in range(arms):
+        a=k*2*math.pi/arms+g.uniform(-.38,.38); d=d0*math.cos(a)+s0*math.sin(a); L=size*(down if k==0 else .62 if k!=arms//2 else .5)*g.uniform(.8,1.15); w=size*g.uniform(.8,1.15); t=np.linspace(0,1,4); o=p-d*size*.12+nn*(lift+.018*k); P=o+d*L*t[:,None]+nn*(L*.16*np.sin(t*2.6)*g.uniform(.5,1.4))[:,None]
+        if k and abs(math.sin(a))>.5: P=P+np.array([0,-1,0])*(L*.22*t**2)[:,None]          # side arms droop
+        m=mat or('ivy_black_thorn' if g.random()<thorn else 'ivy_black'); b.add(ribbon(m,P[::-1],w,np.cross(d,nn),v=(0,1),u=(1,0) if g.random()<.5 else (0,1),fold=.10))
 def ivy_wall_black(w=1.6,h=2.0,seed=0,fruit=True,mat=None):
-    """layered hanging ivy for a wall patch (wall plane z=0, faces +z), woody stems and black fruit"""
-    g=_rs(seed); b=Bag(); n=max(2,int(w/.42)); nn=np.array([0,0,1.])
-    for j in range(max(1,int(round(h/.75)))):
-        for i in range(n): x=(-.5+(i+.5+g.uniform(-.35,.35))/n)*w; hh=min(h-j*.7,1.0)*g.uniform(.75,1.05);
-        for i in range(n):
-            x=(-.5+(i+.5+g.uniform(-.3,.3))/n)*w; top=h-j*.7+g.uniform(-.1,.06); hh=g.uniform(.7,1.05); hh=min(hh,top)
-            if hh>.25: _ivy_sheet(b,g,np.array([x,top,0]),nn,hh*.95,hh,seed*50+j*9+i,layers=2,mat=mat)
-    for i in range(int(w*3)): x=g.uniform(-w/2,w/2); P=wander([x,h*g.uniform(.0,.2),.015],[g.normal(0,.3),1,0],h*g.uniform(.5,.9),9,.3,seed*5+i); P[:,2]=.012+.01*np.sin(P[:,1]*7); b.add(limb('bark_black',P,taper(.016,.004,9),4,i,cap=False))
+    """layered hanging ivy for a wall patch (wall plane z=0, faces +z), woody stems and black fruit. Outline stays ragged"""
+    g=_rs(seed); b=Bag(); nn=np.array([0,0,1.]); n=max(2,int(w*h*2.4))
+    for i in range(n): x=(((i*.618+seed*.37)%1)-.5)*max(.1,w-.5); y=.35+((i+.5)/n)*max(.1,h-.65); _ivy_rosette(b,g,np.array([x,y,0]),nn,g.uniform(.42,.62)*min(1.2,.6+h*.3),seed*50+i,mat)
+    for i in range(max(2,int(w/.45))): x=(-.5+(i+g.uniform(.2,.8))/max(2,int(w/.45)))*w*.9; hh=min(h*.95,g.uniform(.6,1.2)); m=mat or 'ivy_black_thorn'; b.add(hang_card(m,[x,h*g.uniform(.93,1.0),.06],hh*.85,hh,g.normal(0,12),.12,seed*3+i,4,.16))
+    for i in range(int(w*3)): x=g.uniform(-w/2,w/2)*.8; P=wander([x,h*g.uniform(.0,.2),.015],[g.normal(0,.3),1,0],h*g.uniform(.5,.9),8,.3,seed*5+i); P[:,2]=.012+.01*np.sin(P[:,1]*7); b.add(limb('bark_black',P,taper(.016,.004,8),4,i,cap=False))
     if fruit:
-        for i in range(int(w*h*1.6)): b.add(_cluster(int(g.integers(2,6)),seed+i,g.uniform(.022,.036)).move(g.uniform(-w/2,w/2)*.9,h*g.uniform(.3,.98),g.uniform(.09,.15)))
+        for i in range(int(w*h*1.3)): b.add(_cluster(int(g.integers(2,6)),seed+i,g.uniform(.022,.036)).move(g.uniform(-w/2,w/2)*.8,h*g.uniform(.3,.95),g.uniform(.12,.18)))
     return b.mesh()
 def cover_ivy(z,area,density=1.0,seed=0,fruit=True,where='wall|ceil',mat=None,thorn=.2,size=(.55,1.15),away=(),box=None,ymin=.7,stems=True):
     """drown an area in layered black ivy + stems + fruit, all hung from the REAL surfaces. density ~ sheets per m2 (1 = lush, .4 = patchy). mat='ivy_green' for ordinary ivy"""
-    from props.roots import _areatris; T,fn,ar,vn=_areatris(area); k=np.abs(fn[:,1])<.6; A=ar[k].sum()+(ar[fn[:,1]<-.5].sum() if 'ceil' in where else 0); n=int(min(A*density*.9,420)); g=np.random.default_rng(seed*19+_W.hash_(area)); P,N=sample_surface(area,n,where,seed+1,.3,ymin,None,away,box); b=Bag()
+    from props.roots import _areatris; T,fn,ar,vn=_areatris(area); k=np.abs(fn[:,1])<.6; A=ar[k].sum()+(ar[fn[:,1]<-.5].sum() if 'ceil' in where else 0); n=int(min(A*density*1.25,420)); g=np.random.default_rng(seed*19+_W.hash_(area)); P,N=sample_surface(area,n,where,seed+1,.3,ymin,None,away,box); b=Bag()
     for i,(p,nn) in enumerate(zip(P,N)):
         h=g.uniform(*size)
         if nn[1]<-.55: h=min(h*.7,_drop(area,p,1.85)+.02)
         else: h=min(h,max(0,p[1]-AREAS[area]['y']+.05))
         if h<.16: continue
-        _ivy_sheet(b,g,p,nn if nn[1]>-.55 else np.array([0,-.2,0]),h,h,seed*99+i,thorn,2 if nn[1]>-.55 else 1,mat)
-        if fruit and g.random()<.28 and h>.35: b.add(_cluster(int(g.integers(2,6)),i%9,g.uniform(.02,.036)).move(*(p+nn*.11-np.array([0,g.uniform(.05,h*.5),0]))))
+        if nn[1]<-.55:
+            b.add(*[hang_card(mat or('ivy_black_thorn' if g.random()<.5 else 'ivy_black'),p+[0,.05,0]+g.normal(0,.08,3)*[1,0,1],h*1.1,h*g.uniform(.7,1.1),g.uniform(0,60)+q*90,.15,seed*99+i*3+q,3,.15) for q in range(2)])
+            if g.random()<.5: _ivy_rosette(b,g,p,nn,size[0]*.8,i,mat,thorn,3,.8)
+        else: _ivy_rosette(b,g,p,nn,h*.66,seed*99+i,mat,thorn)
+        if fruit and g.random()<.20 and h>.35: b.add(_cluster(int(g.integers(2,6)),i%9,g.uniform(.02,.036)).move(*(p+nn*.11-np.array([0,g.uniform(.05,h*.5),0]))))
     M=b.mesh()
     if z is not None and M.parts: z.put(M,0,0,0,area=area)
     if stems: M+=roots_on_walls(z,area,int(n*.22)+3,seed+4,(.010,.028),where,(1,3.2),'bark_black',.7,True,False,away,box)
@@ -123,17 +127,17 @@ def cover_ivy(z,area,density=1.0,seed=0,fruit=True,where='wall|ceil',mat=None,th
 # ------------------------------------------------------------------ black jungle trees
 def tree_jungle_black(h=8.5,seed=0,lean=.6,r=.26,fruit=True):
     """twisted black tree: buttress roots, crooked trunk, umbrella canopy of fronds, hanging vines. Trunk ~700 tris + cards"""
-    g=_rs(seed); b=Bag(); n=17; s=np.linspace(0,1,n); a=g.uniform(0,6.28); tw=g.uniform(2.5,5); P=np.stack([lean*np.sin(s*tw+a)*s+.15*np.sin(s*11+a),s*h*.80-.15,lean*np.cos(s*tw*.8+a)*s+.15*np.cos(s*9+a)],1); P[:,[0,2]]-=P[0,[0,2]]; R=r*(1-.62*s)*(1+.9*np.exp(-s*16))*(1+.12*np.sin(s*23+a)); b.add(limb('bark_black',P,R,10,seed,lobe=.24,knot=.30,twist=2.6))
+    g=_rs(seed); b=Bag(); n=15; s=np.linspace(0,1,n); a=g.uniform(0,6.28); tw=g.uniform(2.5,5); P=np.stack([lean*np.sin(s*tw+a)*s+.15*np.sin(s*11+a),s*h*.80-.15,lean*np.cos(s*tw*.8+a)*s+.15*np.cos(s*9+a)],1); P[:,[0,2]]-=P[0,[0,2]]; R=r*(1-.62*s)*(1+.9*np.exp(-s*16))*(1+.12*np.sin(s*23+a)); b.add(limb('bark_black',P,R,9,seed,lobe=.24,knot=.30,twist=2.6))
     for i in range(6):     # buttress roots
         t=i*1.047+g.uniform(-.25,.25); L=r*g.uniform(3.4,5.6); c,q=math.cos(t),math.sin(t); hh=r*g.uniform(2.6,4.6); W=spline([[c*r*.35,hh,q*r*.35],[c*r*1.05,hh*.45,q*r*1.05],[c*L*.55,.10,q*L*.55],[c*L,-.06,q*L]],9); b.add(limb('bark_black',W+np.array([0,1,0])*0,[r*.18,r*.34,r*.42,r*.40,r*.36,r*.3,r*.22,r*.15,.02],6,seed+i,cap=False));
         e=W[5]; b.add(limb('bark_black',wander(e,[c+g.normal(0,.8),-.05,q+g.normal(0,.8)],r*2.4,6,.35,seed*3+i,up=-.6),taper(r*.17,.01,6),4,cap=False))
     top=P[-1]; tips=[]
     for i in range(8):     # crown limbs
-        t=i*.785+g.uniform(-.3,.3); k=int(g.integers(10,n-1)) if i<4 else n-1; o=P[k]; L=h*g.uniform(.24,.38); Q=wander(o,[math.cos(t),g.uniform(.35,.8),math.sin(t)],L,9,.34,seed*11+i,up=-.25); q=R[k]*g.uniform(.45,.62); b.add(limb('bark_black',Q,taper(q,q*.22,9),6,seed+i,cap=False)); tips.append((Q,t))
-        for j in(4,6): Q2=wander(Q[j],[math.cos(t+g.choice([-1,1])*.9),.35,math.sin(t+g.choice([-1,1])*.9)],L*.5,6,.4,seed*7+i*3+j); b.add(limb('bark_black',Q2,taper(q*.38,.008,6),4,cap=False)); tips.append((Q2,t))
+        t=i*.785+g.uniform(-.3,.3); k=int(g.integers(9,n-1)) if i<4 else n-1; o=P[k]; L=h*g.uniform(.24,.38); Q=wander(o,[math.cos(t),g.uniform(.35,.8),math.sin(t)],L,9,.34,seed*11+i,up=-.25); q=R[k]*g.uniform(.45,.62); b.add(limb('bark_black',Q,taper(q,q*.22,9),5,seed+i,cap=False)); tips.append((Q,t))
+        for j in(4,6): Q2=wander(Q[j],[math.cos(t+g.choice([-1,1])*.9),.35,math.sin(t+g.choice([-1,1])*.9)],L*.5,5,.4,seed*7+i*3+j); b.add(limb('bark_black',Q2,taper(q*.38,.008,5),3,cap=False)); tips.append((Q2,t))
     for i,(Q,t) in enumerate(tips):
-        for j in range(4 if len(Q)>6 else 3):
-            p=Q[-1-j%3]; yaw=math.degrees(math.pi/2-t)+g.uniform(-110,110); m=('frond_black','palm_black','frond_black','fern_black')[(i+j)%4]; L=g.uniform(1.0,1.7)*h/8.5; e=g.uniform(8,55); b.add(picture_leaf(m,p,yaw,L,e,e-g.uniform(70,115),i+j,6,.2,L*(.55 if m!='palm_black' else 1.0),g.uniform(-25,25)))
+        for j in range(8 if len(Q)>6 else 5):
+            p=Q[-1-j%4]; yaw=math.degrees(math.pi/2-t)+g.uniform(-110,110); m=('frond_black','palm_black','frond_black','fern_black')[(i+j)%4]; L=g.uniform(1.2,2.1)*h/8.5; e=g.uniform(8,70); b.add(picture_leaf(m,p,yaw,L,e,e-g.uniform(60,115),i+j,5,.2 if j%2 else 0,L*(.55 if m!='palm_black' else 1.0),g.uniform(-25,25)))
     for i in range(9):     # hanging vines
         Q,t=tips[g.integers(len(tips))]; p=Q[g.integers(2,len(Q))]; L=min(g.uniform(1.4,4.2),p[1]-.6);
         if L<.6: continue

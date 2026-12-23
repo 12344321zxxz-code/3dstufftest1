@@ -8,7 +8,7 @@ import { clamp, damp, rand, warn } from './util.js';
 const G_HELD = groups(PROP, STATIC | PROP | DOOR | HANG | LIGHT | FALLEN), G_HIT = groups(0xffff, PROP | LIGHT | HANG);
 const V = () => new THREE.Vector3(), M4 = new THREE.Matrix4(), S3 = V(), P3 = V(), Q4 = new THREE.Quaternion(), T3 = V();
 const BREAK_AT = { glass: 3.2, ceramic: 3.6, bone: 5.5, wood: 8 };
-const FAMILY = { stone: 'stone', wood: 'wood', metal: 'metal', ceramic: 'ceramic', glass: 'glass', bone: 'bone', cloth: 'cloth', wet: 'wet', foliage: 'foliage', sand: 'cloth', dirt: 'cloth' };
+const FAMILY = { stone: 'stone', wood: 'wood', metal: 'metal', ceramic: 'ceramic', glass: 'glass', bone: 'bone', cloth: 'cloth', wet: 'wet', foliage: 'foliage', paper: 'paper', sand: 'dirt', dirt: 'dirt' };
 
 export class Props {
   constructor(game, defs, buf) {
@@ -83,7 +83,7 @@ export class Props {
     if (this.g.time - p.snd > .11) { p.snd = this.g.time; this.sound(p.def.sound, p.pos, clamp(dv / 5.5, .08, 1) * clamp(.45 + p.mass / 12, .5, 1), clamp(1.15 - p.mass * .012, .75, 1.15) * rand(.92, 1.08)); }
     if (dv > 5 && p.mass > 4) this.g.fx?.puff(p.pos, 4, .35);
   }
-  sound(fam, pos, vol, rate = 1) { fam = FAMILY[fam] || 'stone'; this.g.audio?.play([`impact_${fam}`, `hit_${fam}`, `imp_${fam}`, 'impact_stone', 'thud'], pos, vol, rate); }
+  sound(fam, pos, vol, rate = 1) { fam = FAMILY[fam] || 'stone'; this.g.audio?.play([`impact_${fam}`, 'impact_stone'], pos, vol, rate); }
   /** physics callbacks may not change the world, so breaking waits until the step is over */
   flush() { if (this.toBreak) { const l = this.toBreak; this.toBreak = null; for (const p of l) this.smash(p); } }
   smash(p, push) {

@@ -58,6 +58,20 @@ def _oak_skeleton(seed,hole):
         pts=[o,o+d*1.1+[0,-.05,0],o+d*2.2+kink[0]*.55,o+d*L*.55+kink[1]*.9+[0,.35,0],o+d*L*.78+kink[2]*1.0+[0,.2,0],o+d*L+kink[3]*1.1+[0,.9,0]]; P=spline(pts,17); r0=g.uniform(.40,.54); limbs.append((P,np.interp(np.linspace(0,1,17),[0,.18,.45,.75,1],[r0*1.15,r0*.86,r0*.58,r0*.34,.07]),a))
     P=spline([[.05,5.2,0],[.25,6.6,.15],[-.35,8.0,.25],[.15,9.5,-.2],[-.1,11.2,.1]],15); limbs.append((P,np.linspace(.62,.08,15),0.));
     return sk,roots_,limbs
+def _strands(b,t,P,R,n,seed,r=(.05,.11),tw=.8,mat='bark_oak',lo=0.,hi=1.,seg=5,hole=None):
+    """cords of bark that wind along a limb, half sunk into the sculpted surface (ray-fitted to trimesh t)"""
+    g=_rs(seed); T,N,B=frames(P); m=len(P)
+    for i in range(n):
+        a=6.283*i/n+g.uniform(-.25,.25); w=g.normal(0,tw); s0=lo+(hi-lo)*g.uniform(0,.35); s1=lo+(hi-lo)*g.uniform(.6,1); k=max(6,int((s1-s0)*m*1.1)); u=np.linspace(s0,s1,k); q=u*(m-1); f=lambda A:np.stack([np.interp(q,np.arange(m),A[:,c]) for c in range(3)],1); th=a+w*(u-s0)+.22*np.sin(u*13+i); d=_unit(f(N)*np.cos(th)[:,None]+f(B)*np.sin(th)[:,None]); C=f(P); Rq=np.interp(q,np.arange(m),R); o=C+d*(Rq+.9)[:,None]
+        loc,ir,it=t.ray.intersects_location(o,-d,multiple_hits=False)
+        if len(loc)<4: continue
+        H=np.full((k,3),np.nan); H[ir]=loc; e=np.linalg.norm(H-C,axis=1); ok=np.isfinite(e)&(e>Rq*.55)&(e<Rq*1.9)
+        if hole is not None: ok&=~((np.abs(H[:,0]-hole[0])<.86)&(H[:,1]<2.5)&(H[:,2]>hole[1]-1.2))
+        runs=np.split(np.arange(k),np.where(~ok)[0]); 
+        for run in runs:
+            run=run[ok[run]]
+            if len(run)<4: continue
+            z=np.linspace(0,1,len(run)); rr=g.uniform(*r)*np.sin(np.clip(z*.94+.05,0,1)*math.pi)**.55*np.clip(Rq[run]/.45,.35,1.25); off=rr*.25; off[[0,-1]]=-rr[[0,-1]]*1.2; Q=_smooth(H[run],1)+d[run]*off[:,None]; b.add(limb(mat,Q,rr,seg,seed+i,lobe=.12,knot=.25,twist=1.,cap=False))
 @lru_cache(4)
 def _oak(seed,hole,tris):
     g=_rs(seed+100); hx,hz=hole; sk,roots_,limbs=_oak_skeleton(seed,hole); cut=5          # limbs join the SDF for their first metres, then continue as lofts
@@ -93,7 +107,7 @@ def _oak(seed,hole,tris):
 def _canopy(b,g,tips,mats,n,size,droop=(20,70)):
     """n bent leafy sprays on the twigs, facing out and up"""
     for i in range(n):
-        q,s=tips[i%len(tips)]; k=len(q)-1-(i//len(tips))%max(1,len(q)-1); p=q[k]+(q[max(0,k-1)]-q[k])*g.random(); L=g.uniform(*size)*s; yaw=g.uniform(0,360) if i%3==0 else yaw_to(*(p[[0,2]]+g.normal(0,1.2,2))); e=g.uniform(-12,72); b.add(picture_leaf(mats[int(g.integers(len(mats)))],p,yaw,L,e+14,e-g.uniform(*droop),i,3,0,L*g.uniform(.9,1.12),g.uniform(-25,25)))
+        q,s=tips[i%len(tips)]; k=len(q)-1-(i//len(tips))%max(1,len(q)-1); p=q[k]+(q[max(0,k-1)]-q[k])*g.random(); L=g.uniform(*size)*s; yaw=g.uniform(0,360) if i%3==0 else yaw_to(*(p[[0,2]]+g.normal(0,1.2,2))); up=i%5<3; e=g.uniform(38,96) if up else g.uniform(-15,45); b.add(picture_leaf(mats[int(g.integers(len(mats)))],p-np.array([0,L*.18*up,0]),yaw,L,e+10,e-g.uniform(*droop)*(.6 if up else 1),i,3,0,L*g.uniform(.95,1.2),g.uniform(-25,25)))
 def oak_ancient_parts(seed=0,hole=OAK_HOLE,tris=7200,leaves=900,autumn=.18):
     """-> (wood, dressing). wood = trunk+roots+limbs (use col='mesh'); dressing = canopy, moss, ivy, fungi (no collision)"""
     g=_rs(seed+300); core,wood,tips,roots_,limbs,(V,F)=_oak(seed,tuple(hole),tris); b=Bag(); hx,hz=hole
@@ -144,13 +158,13 @@ def _tree(seed,h,r,mat,leafmats,cards,size,spread=.42,nl=6,seg=9,flare=.9,start=
         k=start+(1-start)*(i+g.uniform(0,.6))/nl; j=min(n-2,int(k*n)); t=i*2.4+a; L=h*spread*g.uniform(.75,1.1)*(1.15-.55*k); Q=wander(P[j],[math.cos(t),g.uniform(*el),math.sin(t)],L,8,.28,seed*9+i,up=.35); q=R[j]*g.uniform(.45,.62); b.add(limb(mat,Q,taper(q,q*.14,8),6 if seg>7 else 5,seed+i,cap=False)); tips.append((Q[3:],1.))
         for e in range(sub): w=wander(Q[3+e*2],[math.cos(t+(-1)**e*1.0),.45,math.sin(t+(-1)**e*1.0)],L*.5,5,.35,seed*5+i*7+e); b.add(limb(mat,w,taper(q*.36,.008,5),4,cap=False)); tips.append((w,.9))
     _canopy(b,g,tips,leafmats,cards,size); return b.mesh(),P,R
-def tree_oak(seed=0,h=8.,cards=110,autumn=False,r=None):
+def tree_oak(seed=0,h=8.,cards=190,autumn=False,r=None):
     """woodland oak: crooked trunk with root flare, mossy foot. ~1200 tris + leaf cards"""
-    m,P,R=_tree(seed,h,r or h*.040,'bark_oak',['leaf_branch_autumn'] if autumn else ['leaf_branch_oak']*4+['leaf_branch_autumn'],cards,(h*.13,h*.21)); g=_rs(seed+9)
+    m,P,R=_tree(seed,h,r or h*.040,'bark_oak',['leaf_branch_autumn'] if autumn else ['leaf_branch_oak']*4+['leaf_branch_autumn'],cards,(h*.14,h*.23)); g=_rs(seed+9)
     for i in range(5): a=g.uniform(0,6.28); y=g.uniform(.8,2.8); k=int(np.argmin(abs(P[:,1]-y))); d=np.array([math.cos(a),0,math.sin(a)]); m+=hang_card('ivy_green',P[k]+d*R[k]*1.05+[0,y-P[k][1],0],.75,.85,yaw_to(d[0],d[2]),.08,seed+i,3,.3)
     if seed%2: m+=mushroom_shelf(seed,4,.16).move(0,h*.13,R[1]*1.0)
     return m
-def tree_birch(seed=0,h=8.,cards=70,stems=None):
+def tree_birch(seed=0,h=8.,cards=120,stems=None):
     """slim pale birches, 1-3 stems from one root"""
     g=_rs(seed); n=stems or 1+seed%3; o=Bag()
     for i in range(n): m,P,R=_tree(seed*3+i,h*g.uniform(.8,1.05),h*.014,'bark_pale',['leaf_branch_autumn','leaf_branch_oak'] if seed%2 else ['leaf_branch_oak','leaf_branch_autumn','leaf_branch_oak'],cards//n+14,(h*.08,h*.15),.22,7,7,.7,.45,(.7,1.5),4,.09,False,1); a=i*2.1; o.add(m.rot(x=6*math.cos(a)*(n>1),z=-6*math.sin(a)*(n>1)).move(.22*math.sin(a)*(n>1),0,.22*math.cos(a)*(n>1)))
@@ -165,7 +179,7 @@ def tree_background(seed=0,h=10.):
     g=_rs(seed); b=Bag(); r=h*.032; P=wander([0,-.1,0],[g.normal(0,.07),1,g.normal(0,.07)],h*.8,6,.07,seed); b.add(limb('bark_oak',P,taper(r*1.3,r*.3,6),5,seed,cap=False))
     tips=[(P[-3:],1.)]
     for i in range(4): t=i*1.7+g.uniform(0,.6); Q=wander(P[2+i%3],[math.cos(t),.6,math.sin(t)],h*.32,4,.2,seed*3+i); b.add(limb('bark_oak',Q,taper(r*.42,.02,4),3,cap=False)); tips.append((Q[1:],1.))
-    _canopy(b,g,tips,['leaf_branch_autumn' if seed%4==3 else 'leaf_branch_oak'],24,(h*.20,h*.34)); return b.mesh()
+    _canopy(b,g,tips,['leaf_branch_autumn' if seed%4==3 else 'leaf_branch_oak'],38,(h*.20,h*.34)); return b.mesh()
 def tree_line_ring(r=38.,h=13.,n=46,seed=0,rows=2,gap_yaw=None):
     """ring of dark silhouettes that closes the horizon (cards facing the centre). tree_far has 4 pictures side by side"""
     g=_rs(seed); b=Bag()
@@ -182,13 +196,13 @@ def bush(seed=0,r=.7,h=.95,autumn=False):
 def fallen_trunk(len=5.5,seed=0,r=.42):
     """a whole mossy trunk lying along x with a torn root plate at -x"""
     g=_rs(seed); m=log_mossy(len,seed,r); b=Bag().add(m); c=np.array([-len/2,r*.95,0])
-    for i in range(14): a=i*.449+g.uniform(-.2,.2); d=np.array([-.25+g.normal(0,.25),math.sin(a),math.cos(a)]); L=r*g.uniform(1.6,3.6); Q=wander(c+[.12,0,0]+d*r*.3,d,L,8,.32,seed*7+i); Q[:,1]=np.maximum(Q[:,1],-.05); b.add(limb('root_bark',Q,taper(r*g.uniform(.16,.30),.012,8),5,seed+i,cap=False))
-    b.add(rock_big(3,r*1.7,'soil_black' if 'soil_black' else '',130,.95).move(-len/2-.02,r*.05,0)); return b.mesh()
+    for i in range(18): a=i*.349+g.uniform(-.2,.2); d=np.array([-.25+g.normal(0,.25),math.sin(a),math.cos(a)]); L=r*g.uniform(2.2,4.6); Q=wander(c+[.12,0,0]+d*r*.3,d,L,8,.32,seed*7+i); Q[:,1]=np.maximum(Q[:,1],-.05); b.add(limb('root_bark',Q,taper(r*g.uniform(.20,.38),.014,8),5,seed+i,cap=False))
+    b.add(rock_big(3,r*2.9,'soil_black',160,.95).scale(.45,1,1).move(-len/2-.02,r*.05,0)); return b.mesh()
 def standing_stone(seed=0,h=1.9,w=.75,d=.36,moss=.5,mat='statue_stone'):
-    """leaning weathered menhir, spiral grooves worn into its face, moss cap"""
+    """leaning weathered menhir, split top, moss cap"""
     s=seed*3.7; g=_rs(seed)
     def f(p):
-        x,y,z=p.T; t=np.clip(y/h,0,1); wx=w/2*(1.02-.34*t**2.2+.05*np.sin(y*3+s)); wz=d/2*(1.05-.30*t**2); q=smax(np.abs(x+.04*np.sin(y*2+s))-wx,np.abs(z)-wz,.10); q=smax(q,y-h+.30*(x/w)*(1 if seed%2 else -1)+.5*(x/w)**2,.09); q=smax(q,-y-.25,.05); rr=np.hypot(x,y-h*.62); a=np.arctan2(y-h*.62,x); gr=np.abs(((rr/(w*.115)-a/6.283)%1)-.5)*2; q=q+.016*(z>0)*(rr<w*.36)*np.clip(1-gr*1.8,0,1)*(rr>w*.03); return (q-.045*fbm(p*2.6+s,4)-.018*ridge(p*6+s,2))*.75
+        x,y,z=p.T; t=np.clip(y/h,0,1); wx=w/2*(1.02-.34*t**2.2+.05*np.sin(y*3+s)); wz=d/2*(1.05-.30*t**2); q=smax(np.abs(x+.04*np.sin(y*2+s))-wx,np.abs(z)-wz,.10); q=smax(q,y-h+.30*(x/w)*(1 if seed%2 else -1)+.5*(x/w)**2,.09); q=smax(q,-y-.25,.05); return (q-.045*fbm(p*2.6+s,4)-.018*ridge(p*6+s,2))*.75
     m=sculpt(mat,f,[-w*.75,-.25,-d],[w*.75,h+.15,d],res=.03,tris=1100); m=m.rot(x=g.uniform(-5,5),z=g.uniform(-7,7)); m+=moss_layer(m,amount=moss,thick=.045,seed=seed,up=.25)
     for i in range(5): a=g.uniform(0,6.28); m+=grass_patch(.16,4,seed+i,.24).move(math.cos(a)*w*.6,0,math.sin(a)*d*.9)
     return m

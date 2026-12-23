@@ -27,8 +27,9 @@ def vari(x, speed):
     u = sg.resample_poly(x, 4, 1); return np.interp(np.arange(n) * speed * 4, np.arange(len(u)), u)
 
 # ---------- basics ----------
-def T(d): return np.arange(int(d * SR)) / SR
-def buf(d): return np.zeros(int(d * SR))
+def T(d): return np.arange(int(round(d * SR))) / SR
+def buf(d): return np.zeros(int(round(d * SR)))
+def period(d): return int(round(d * SR / 1152)) * 1152          # whole mp3 frames: the codec then treats both sides of the seam alike
 def add(b, x, t=0., g=1.):
     i = int(t * SR)
     if i < 0: x = x[-i:]; i = 0
@@ -126,12 +127,12 @@ def slow(r, n, per, lo=0., hi=1., p=1.):
     return np.interp(np.arange(n) / n * 4096, np.arange(4097), np.append(y, y[0]))
 def cloop(x, dur, start=0., xf=1.5):
     """cut a periodic loop of dur seconds out of a recording by an equal-power crossfade"""
-    n, m, s = int(dur * SR), int(xf * SR), int(start * SR); assert s + n + m <= len(x), (len(x) / SR, start, dur, xf)
+    n, m, s = int(round(dur * SR)), int(xf * SR), int(start * SR); assert s + n + m <= len(x), (len(x) / SR, start, dur, xf)
     y = x[s:s + n].copy(); w = np.linspace(0, np.pi / 2, m); y[:m] = y[:m] * np.sin(w) + x[s + n:s + n + m] * np.cos(w); return y
 def cstretch(r, x, dur, win=.35, a=0., b=1., pitch=1.):
     """PaulStretch into a circular buffer of dur seconds: slow smear of a recording's spectrum, seamless"""
     if pitch != 1: x = vari(x, pitch)
-    N = int(dur * SR); W = int(win * SR) // 2 * 2; hop = W // 4; G = int(round(N / hop)); w = np.hanning(W + 1)[:W]; out = np.zeros(N); lo, hi = a * len(x), b * len(x); 
+    N = int(round(dur * SR)); W = int(win * SR) // 2 * 2; hop = W // 4; G = int(round(N / hop)); w = np.hanning(W + 1)[:W]; out = np.zeros(N); lo, hi = a * len(x), b * len(x); 
     x = np.pad(x, (W, W))
     for g in range(G):
         u = g / G; u = 1 - abs(2 * u - 1)          # travel there and back so the ends meet

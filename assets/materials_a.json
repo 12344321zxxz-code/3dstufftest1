@@ -379,7 +379,7 @@
 },
 "wood_plank":{
 "tex":"wood_plank.webp",
-"tile":1.4,
+"tile":2.0,
 "mode":"opaque",
 "double":false,
 "emissive":0,

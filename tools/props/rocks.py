@@ -10,7 +10,7 @@ def facet(m,e=.0004):
     o=Mesh()
     for k,(v,f,u) in m.parts.items(): T=v[f]; n=_unit(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])); o.add(k,(T+n[:,None]*e).reshape(-1,3),np.arange(len(f)*3).reshape(-1,3),u[f].reshape(-1,2))
     return o
-def moss_layer(m,mat='moss',amount=.5,thick=.05,seed=0,up=.35,freq=2.2,only=None,subdiv=True):
+def moss_layer(m,mat='moss',amount=.5,thick=.05,seed=0,up=.35,freq=2.2,only=None,subdiv=None):
     """second skin of lumpy moss on the up-facing parts of ANY mesh. The skin dives under the surface where it ends, so the edge is organic. amount 0..1"""
     V=[];F=[];o=0
     for k,(v,f,u) in m.parts.items():
@@ -23,7 +23,7 @@ def moss_layer(m,mat='moss',amount=.5,thick=.05,seed=0,up=.35,freq=2.2,only=None
     def field(V,N): return (np.clip((N[:,1]-up)/.55,-1,1)*.55+.75*noise3(V*freq+seed*3.1)+.35*noise3(V*freq*3.1+seed)+(amount-.5)*1.6)
     g=field(V,N); F=F[(g[F]>-.35).any(1)]
     if len(F)==0: return Mesh()
-    if subdiv:
+    if subdiv or (subdiv is None and len(F)<420):
         E=np.sort(np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1); U,ie=np.unique(E,axis=0,return_inverse=True); ie=ie.ravel()+len(V); n=len(F); a,b,c=ie[:n],ie[n:2*n],ie[2*n:]; V2=np.vstack([V,V[U].mean(1)]); N2=np.vstack([N,_unit(N[U].sum(1))]); F=np.vstack([np.stack(q,1) for q in ((F[:,0],a,c),(a,F[:,1],b),(c,b,F[:,2]),(a,b,c))]); V,N=V2,N2; g=field(V,N); F=F[(g[F]>-.2).any(1)]
     if len(F)==0: return Mesh()
     d=np.clip(g,-.3,1.1)*thick*(1+.5*noise3(V*freq*6)); d=np.where(g<0,np.minimum(d*1.6,-.004),d); W=V+N*d[:,None]; u,iv=np.unique(F,return_inverse=True); return Mesh().add(mat,W[u],iv.reshape(-1,3),np.zeros((len(u),2))).boxuv()
@@ -35,7 +35,7 @@ def _boulder(seed,size,mat,tris,squash,craggy):
         q=p/np.array([1,squash,1]); d=np.linalg.norm(q,axis=1)-size*.5
         for n,k in zip(D,o): d=smax(d,q@n-k,size*.022)
         h=p@ax/size; st=np.abs(((h*4.2+.35*noise3(p/size*2+s))%1)-.5)*2; d=d+size*.045*craggy*(1-np.clip(st*2.6,0,1))+size*.03*craggy*np.sign(st-.55)*.5; d=d-size*.075*craggy*fbm(p/size*2.6+s,4)-size*.045*craggy*ridge(p/size*3.4+s,3); return d*.8
-    e=size*.72; m=sculpt(mat,f,[-e,-e*squash,-e],[e,e*squash,e],res=size/20,tris=tris); lo,hi=m.bounds(); return m.move(0,-lo[1]-size*.05,0)
+    e=size*.72; m=sculpt(mat,f,[-e,-e*squash,-e],[e,e*squash,e],res=size/20,tris=tris); m=_slim(m,tris); lo,hi=m.bounds(); return m.move(0,-lo[1]-size*.05,0)
 def rock_big(seed=0,size=1.0,mat='cave_wall',tris=420,squash=.75,craggy=1.0,moss=.0):
     """craggy boulder with strata, sunk slightly into the ground. moss 0..1 adds a moss skin"""
     m=_boulder(seed,round(float(size),2),mat,tris,squash,craggy).rot(y=seed*67);
@@ -48,8 +48,17 @@ def rock_cluster(r=.8,seed=0,mat='cave_wall',n=7,moss=0.):
     m=b.mesh(); return m+moss_layer(m,amount=moss,thick=.04,seed=seed) if moss else m
 @lru_cache(None)
 def _peb(k,mat):
-    """unit pebble (radius ~1), base slightly sunk"""
-    return rock(mat,1.0,k+3,26,.62,.45).move(0,-.12,0)
+    """unit pebble (radius ~1, 20 tris), base slightly sunk"""
+    f=(1+5**.5)/2; V=_unit(np.array([[-1,f,0],[1,f,0],[-1,-f,0],[1,-f,0],[0,-1,f],[0,1,f],[0,-1,-f],[0,1,-f],[f,0,-1],[f,0,1],[-f,0,-1],[-f,0,1]],float)); F=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]
+    V=V*(1+.42*noise3(V*1.1+k*5.7))[:,None]*[1,.68,1]; return Mesh().add(mat,V+[0,.42,0],F,np.zeros((12,2))).boxuv()
+def _slim(m,tris):
+    """decimate harder when sculpt() stops early"""
+    import fast_simplification as fs; o=Mesh()
+    for k,(v,f,u) in m.parts.items():
+        key=np.round(v*20000).astype(np.int64); _,fi,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); V=v[fi];F=inv.ravel()[f]; F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]
+        if len(F)>tris*1.15: V,F=fs.simplify(V.astype(np.float32),F.astype(np.int32),target_reduction=1-tris/len(F),agg=7)
+        o.add(k,V,F,np.zeros((len(V),2)))
+    return o.boxuv()
 def ledge_rock(w=1.6,d=.7,h=.35,seed=0,mat='cave_wall',tris=360):
     """natural shelf that sticks out of a wall (wall at z=0, sticks out to +z)"""
     s=seed*4.1; g=_rs(seed)
@@ -105,9 +114,20 @@ def cave_teeth(w=1.8,h=2.2,seed=0,mat='stalactite',gap=1.2):
     for i in range(int(w*7)): x=g.uniform(-w/2,w/2); side=abs(x)>gap/2; L=g.uniform(.5,1.25)*h*.6 if side else min(g.uniform(.1,.35),h-1.95+.0); L=max(L,.1); b.add(stalactite(L,.03+.07*L,seed*9+i,mat).move(x,h+.03,g.uniform(-.18,.18)))
     for i in range(int(w*4)): x=g.choice([-1,1])*g.uniform(gap/2+.08,max(w/2,gap/2+.1)); l=g.uniform(.15,.6); b.add(stalagmite(l,.05+.08*l,seed*7+i,mat).move(x,0,g.uniform(-.2,.2)))
     return b.mesh()
-def flowstone_on_walls(z,area,n=20,seed=0,r=(.03,.09),mat='stalactite',away=(),box=None):
-    """draped dripstone ribs running down the real walls"""
-    return roots_on_walls(z,area,n,seed,r,'wall',(1.0,3.0),mat,1.0,False,False,away,box,.6)
+def flowstone_on_walls(z,area,n=8,seed=0,r=(.035,.10),mat='stalactite',away=(),box=None):
+    """n curtains of dripstone: tight groups of ribs that run straight down the real walls, with drip tips at the top edge"""
+    g=np.random.default_rng(seed*37+_W.hash_(area)); y0=AREAS[area]['y']; P,N=sample_surface(area,n,'wall',seed+41,.8,1.1,None,away,box); b=Bag(); S=[];M=[];L=[];R=[]
+    for p,nn in zip(P,N):
+        t=_tang(np.cross(nn,[0,1.,0])[None],np.cross(nn,[0,1.,0]))[0]; k=int(g.integers(4,9)); w=g.uniform(.10,.16)
+        for i in range(k): u=(i-(k-1)/2)*w; q=p+t*u+[0,.18*math.cos(u*3)+g.normal(0,.05),0]; S.append(q+nn*.35);M.append(nn);R.append(g.uniform(*r)*(1.1-abs(u)*.6)); L.append(max(.5,(p[1]-y0)*g.uniform(.45,1.05)))
+    if not S: return Mesh()
+    ok,hp,hn,_=rays(np.array(S),-np.array(M),.8); i=np.where(ok)[0]
+    for j,(p,nn) in enumerate(crawl(hp[i],hn[i],np.repeat([[0,-1.,0]],len(i),0),np.array(L)[i],.16,seed,.10,area,[0,-4.,0])):
+        if len(p)<4: continue
+        n_=len(p); s=np.linspace(0,1,n_); q=R[i[j]]; rr=q*(.55+.75*np.exp(-s*7)+.35*s**3)*(1+.14*np.sin(s*n_*1.3+j)); off=rr*.25; off[0]=-q*1.2; b.add(limb(mat,_smooth(p,2)+nn*off[:,None],rr,6,seed+j,lobe=.10,knot=.25,twist=.4,cap=False))
+    m=b.mesh()
+    if z is not None and m.parts: z.put(m,0,0,0,area=area)
+    return m
 
 # ------------------------------------------------------------------ crystals
 def _xtal(L,r,seed,mat):
@@ -148,22 +168,22 @@ def rock_pillar_dress(z,area,seed=0,mat='cave_wall',which=None,moss=True):
     W=AREAS[area]['W']; g=np.random.default_rng(seed+77); out=[]
     for k,ring in enumerate(W.interiors):
         if which is not None and k not in which: continue
-        n=max(4,int(ring.length/1.1)); b=Bag()
+        n=max(4,int(ring.length/1.5)); b=Bag()
         for i in range(n):
             q=ring.interpolate((i+g.uniform(-.3,.3))/n,normalized=True); c=Polygon(ring).centroid; d=np.array([q.x-c.x,q.y-c.y]); d/=np.linalg.norm(d)+1e-9; s=g.uniform(.35,.95); x,zz=q.x-d[0]*s*.12,q.y-d[1]*s*.12
-            b.add(rock_big(int(g.integers(12)),.8,mat,200,.8).scale(s/.8,s/.8*g.uniform(.6,1.3),s/.8).rot(y=g.uniform(0,360)).move(x,floor_y(q.x+d[0]*.25,q.y+d[1]*.25,y=AREAS[area]['y']+.9),zz))
-        m=b.mesh(); z.put(m,0,0,0,area=area,col='mesh'); x0,z0,x1,z1=ring.bounds; bx=(x0-.5,z0-.5,x1+.5,z1+.5); flowstone_on_walls(z,area,int(ring.length*1.3),seed+k,box=bx)
+            b.add(rock_big(int(g.integers(12)),.8,mat,170,.8).scale(s/.8,s/.8*g.uniform(.6,1.3),s/.8).rot(y=g.uniform(0,360)).move(x,floor_y(q.x+d[0]*.25,q.y+d[1]*.25,y=AREAS[area]['y']+.9),zz))
+        m=b.mesh(); z.put(m,0,0,0,area=area,col='mesh'); x0,z0,x1,z1=ring.bounds; bx=(x0-.5,z0-.5,x1+.5,z1+.5); flowstone_on_walls(z,area,max(2,int(ring.length*.35)),seed+k,box=bx)
         if moss: moss_patches(z,area,int(ring.length*.7),seed+k,box=bx,where='wall',ymax=3.5)
         out.append(m)
     return out
 
 # ------------------------------------------------------------------ movable
 @prop('rock_small_a',col='hull',mass=1.2,sound='stone')
-def rock_small_a(): return rock('cave_wall',.09,1,60,.7,.4).move(0,.0,0)
+def rock_small_a(): return _boulder(1,.19,'cave_wall',70,.7,.8)
 @prop('rock_small_b',col='hull',mass=.7,sound='stone')
-def rock_small_b(): return rock('cave_wall',.07,5,50,.62,.5)
+def rock_small_b(): return _boulder(5,.15,'cave_wall',60,.62,.8)
 @prop('rock_small_c',col='hull',mass=2.4,sound='stone')
-def rock_small_c(): return rock('cave_wall',.12,8,70,.8,.45)
+def rock_small_c(): return _boulder(8,.26,'cave_wall',90,.8,.8)
 @prop('stalactite_shard',col='hull',mass=.9,sound='stone',brk='stalactite')
 def stalactite_shard(): return stalactite(.36,.05,4,seg=7).rot(z=90).move(-.18,.05,0)
 @prop('crystal_shard',col='hull',mass=.25,sound='glass',brk='crystal_blue')

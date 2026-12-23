@@ -14,7 +14,7 @@ export class Player {
     this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 1, 0));
     this.col = this.phys.own(w.createCollider(RAPIER.ColliderDesc.capsule(H[0] / 2 - R, R).setCollisionGroups(G_PLAYER).setFriction(0), this.body), { kind: 'player' });
     const c = this.cc = w.createCharacterController(.015); c.setSlideEnabled(true); c.enableAutostep(.36, .12, false); c.enableSnapToGround(.28); c.setMaxSlopeClimbAngle(52 * RAD); c.setMinSlopeSlideAngle(56 * RAD); c.setApplyImpulsesToDynamicBodies(false);
-    this._c = new THREE.Vector3(); this.hit = new RAPIER.CharacterCollision?.() ?? undefined;
+    
   }
   get height() { return H[this.stance]; }
   centre(y = this.pos.y) { return { x: this.pos.x, y: y + this.height / 2, z: this.pos.z }; }
