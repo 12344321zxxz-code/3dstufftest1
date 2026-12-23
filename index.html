@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Hole in the Oak</title>
+<meta name="description" content="A first-person walk through a strange little world under an oak.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23120d08'/%3E%3Cellipse cx='16' cy='16' rx='8' ry='10' fill='%23000' stroke='%23b8793a' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#e9dcc0;--dim:#a8977a;--fire:#e59a4c;--dark:#0b0806;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L",Georgia,serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#050403;color:var(--ink);font:16px/1.45 var(--serif);overflow:hidden;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+#hud{position:fixed;inset:0;pointer-events:none}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(240,225,195,.55);transition:all .12s}
+#dot.on{width:12px;height:12px;margin:-6px;background:rgba(229,154,76,.12);box-shadow:0 0 0 1.5px rgba(240,190,120,.85)}
+#dot.hold{width:8px;height:8px;margin:-4px;background:rgba(229,154,76,.9)}
+#act{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);font-size:15px;color:rgba(240,226,196,.85);text-shadow:0 1px 4px #000,0 0 10px #000;white-space:nowrap}
+#act kbd{font:600 12px/1 var(--serif);padding:2px 6px;margin:0 5px 0 12px;border:1px solid rgba(240,210,160,.5);border-radius:3px;background:rgba(0,0,0,.35)}
+#act kbd:first-child{margin-left:0}
+#place{position:absolute;left:4vw;bottom:6vh;opacity:0;transform:translateY(6px);transition:opacity 1.4s,transform 1.4s;text-shadow:0 2px 10px #000,0 0 26px #000}
+#place.on{opacity:1;transform:none}
+#place i{font-style:normal;display:block;font-size:15px;color:var(--fire)}
+#place b{font-weight:400;font-size:clamp(22px,2.7vw,38px)}
+#hint{position:absolute;left:50%;bottom:17vh;transform:translateX(-50%);font-size:18px;opacity:0;transition:opacity .35s;text-shadow:0 1px 6px #000,0 0 16px #000}
+#hint.on{opacity:.95}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 0 4vh 7vw;background:linear-gradient(90deg,rgba(4,3,2,.86) 0,rgba(4,3,2,.55) 38%,rgba(4,3,2,0) 72%),linear-gradient(0deg,rgba(4,3,2,.7),transparent 30%);transition:opacity .9s;cursor:pointer}
+#title.solid{background:#050403}
+#title.off{opacity:0;pointer-events:none}
+#logo{width:min(58vw,820px);aspect-ratio:820/500;margin-left:-14px}
+#load{height:46px;width:min(34vw,380px);margin-top:10px}
+#bar{height:3px;background:rgba(233,220,192,.14);border-radius:2px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7a4a1f,var(--fire));transition:width .25s}
+#what{font-size:14px;color:var(--dim)}
+#enter{margin-top:10px;font:400 24px/1 var(--serif);color:var(--ink);background:none;border:0;padding:12px 0;cursor:pointer;border-bottom:1px solid rgba(229,154,76,.55)}
+#enter:hover,#enter:focus-visible{color:#fff;border-color:var(--fire);outline:0}
+#keys{color:var(--dim);max-width:34em;margin:22px 0 0;font-size:15px}
+#menu{position:fixed;inset:0;background:rgba(5,4,3,.74);overflow:auto}
+.sheet{min-height:100%;display:grid;grid-template-columns:minmax(260px,330px) minmax(260px,360px) minmax(260px,1fr);gap:clamp(24px,4vw,72px);padding:9vh 7vw;max-width:1500px}
+#menu h2{font-weight:400;font-size:26px;margin:0 0 18px;color:var(--ink)}
+#menu label{display:grid;grid-template-columns:9.6em 1fr;align-items:center;gap:12px;margin:13px 0;color:#d3c4a4}
+#menu select,#menu button{font:inherit;color:var(--ink);background:rgba(233,220,192,.07);border:1px solid rgba(233,220,192,.22);border-radius:4px;padding:7px 12px;cursor:pointer}
+#menu option{background:#17110b}
+#menu button:hover,#menu button:focus-visible,#menu select:focus-visible{border-color:var(--fire);background:rgba(229,154,76,.14);outline:0}
+#menu .big{font-size:20px;padding:10px 26px;margin-bottom:12px;border-color:rgba(229,154,76,.7)}
+input[type=range]{accent-color:var(--fire);width:100%}
+dl{display:grid;grid-template-columns:7em 1fr;gap:9px 14px;margin:0}dt{color:var(--fire)}dd{margin:0;color:#d3c4a4}
+.go{display:flex;flex-direction:column;min-height:0}
+#areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:3px 14px;align-content:start;max-height:74vh;overflow:auto;padding-right:8px;scrollbar-color:#6b4a28 transparent}
+#areas button{border:0;background:none;text-align:left;padding:4px 6px;display:flex;gap:10px;color:#d3c4a4}
+#areas button i{font-style:normal;color:var(--fire);min-width:1.6em;text-align:right}
+#mapwrap{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,2,1,.5)}
+#map{box-shadow:0 18px 70px #000}
+#oops{position:fixed;inset:auto 0 0 0;padding:14px 7vw;background:#2a120c;color:#f0d9c0}
+@media (max-width:980px){.sheet{grid-template-columns:1fr}#logo{width:86vw}#load{width:70vw}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","rapier":"./vendor/rapier/rapier.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="dot"></div><div id="act"></div>
+  <div id="place"><i></i><b></b></div>
+  <div id="hint"></div>
+</div>
+<div id="mapwrap" hidden><canvas id="map"></canvas></div>
+<div id="title">
+  <canvas id="logo" aria-label="The Hole in the Oak"></canvas>
+  <div id="load"><div id="bar"><i></i></div><span id="what"></span></div>
+  <button id="enter" hidden>Click to enter</button>
+  <p id="keys" hidden>WASD to walk, mouse to look, F to kick, E to use, L for the lantern. Esc for everything else.</p>
+</div>
+<div id="menu" hidden>
+  <div class="sheet">
+    <section>
+      <h2>Paused</h2>
+      <button id="resume" class="big">Resume</button>
+      <label><span>Picture</span><select id="s_q"><option value="480">PS2</option><option value="720">Sharp</option><option value="native">Native</option></select></label>
+      <label><span>Brightness</span><input id="s_bright" type="range" min="0.6" max="1.7" step="0.05"></label>
+      <label><span>Mouse sensitivity</span><input id="s_sens" type="range" min="0.2" max="3" step="0.05"></label>
+      <label><span>Field of view</span><input id="s_fov" type="range" min="45" max="90" step="1"></label>
+      <label><span>Volume</span><input id="s_vol" type="range" min="0" max="1" step="0.02"></label>
+      <label><span>Head bob</span><input id="s_bob" type="range" min="0" max="1.5" step="0.1"></label>
+      <button id="full">Full screen</button>
+    </section>
+    <section>
+      <h2>Controls</h2>
+      <dl>
+        <dt>W A S D</dt><dd>walk</dd><dt>Shift</dt><dd>run</dd><dt>Space</dt><dd>jump, climb up a ledge</dd><dt>C</dt><dd>crouch (low places do it by themselves)</dd>
+        <dt>F</dt><dd>kick: doors, things, anything</dd><dt>E</dt><dd>open, pull, ring, read, board</dd><dt>Left mouse</dt><dd>pick up and hold, wheel moves it</dd><dt>Right mouse</dt><dd>throw what you hold</dd><dt>L</dt><dd>lantern</dd><dt>M or Tab</dt><dd>map</dd><dt>Esc</dt><dd>this page</dd>
+      </dl>
+    </section>
+    <section class="go"><h2>Go to</h2><div id="areas"></div></section>
+  </div>
+</div>
+<div id="oops" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

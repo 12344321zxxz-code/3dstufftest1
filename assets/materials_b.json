@@ -1,0 +1,1916 @@
+{
+ "rug_circle": {
+  "tex": "rug_circle.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "rug_runner": {
+  "tex": "rug_runner.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.3333
+ },
+ "rug_small": {
+  "tex": "rug_small.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.5059
+ },
+ "rug_animal": {
+  "tex": "rug_animal.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.28
+ },
+ "book_spines": {
+  "tex": "book_spines.webp",
+  "tile": 0.8,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wood",
+  "aspect": 2.6667
+ },
+ "book_covers": {
+  "tex": "book_covers.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wood",
+  "aspect": 1.0,
+  "atlas": [
+   4,
+   4
+  ]
+ },
+ "portrait_1": {
+  "tex": "portrait_1.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.8
+ },
+ "portrait_2": {
+  "tex": "portrait_2.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.8
+ },
+ "portrait_3": {
+  "tex": "portrait_3.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.8
+ },
+ "portrait_4": {
+  "tex": "portrait_4.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.8
+ },
+ "portrait_5": {
+  "tex": "portrait_5.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.8
+ },
+ "portrait_6": {
+  "tex": "portrait_6.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.8
+ },
+ "portrait_7": {
+  "tex": "portrait_7.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.8
+ },
+ "portrait_8": {
+  "tex": "portrait_8.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.8
+ },
+ "portrait_nook": {
+  "tex": "portrait_nook.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.8
+ },
+ "map_forest": {
+  "tex": "map_forest.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.3333
+ },
+ "hanging_forest": {
+  "tex": "hanging_forest.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.15,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "jigsaw": {
+  "tex": "jigsaw.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wood",
+  "aspect": 1.3333
+ },
+ "board_game": {
+  "tex": "board_game.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wood",
+  "aspect": 1.0
+ },
+ "playing_cards": {
+  "tex": "playing_cards.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0,
+  "atlas": [
+   4,
+   4
+  ]
+ },
+ "parchment_1": {
+  "tex": "parchment_1.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.7273
+ },
+ "parchment_2": {
+  "tex": "parchment_2.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.7529
+ },
+ "parchment_3": {
+  "tex": "parchment_3.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.125
+ },
+ "scroll_text": {
+  "tex": "scroll_text.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.5
+ },
+ "music_sheet": {
+  "tex": "music_sheet.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.7529
+ },
+ "notice_items": {
+  "tex": "notice_items.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0,
+  "atlas": [
+   4,
+   4
+  ]
+ },
+ "wall_band_lettering": {
+  "tex": "wall_band_lettering.webp",
+  "tile": 2.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "ceramic",
+  "aspect": 5.3333
+ },
+ "white_league_shield": {
+  "tex": "white_league_shield.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0.25,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "metal",
+  "aspect": 0.8571
+ },
+ "runes_circle": {
+  "tex": "runes_circle.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1.6,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 1.0
+ },
+ "rune_strip": {
+  "tex": "rune_strip.webp",
+  "tile": 2.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1.6,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 8.0
+ },
+ "serpent_panel": {
+  "tex": "serpent_panel.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 0.75
+ },
+ "mirror_haunted": {
+  "tex": "mirror_haunted.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0.6,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "glass",
+  "aspect": 0.6667
+ },
+ "sign_nolly": {
+  "tex": "sign_nolly.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wood",
+  "aspect": 2.9091
+ },
+ "sign_ring": {
+  "tex": "sign_ring.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wood",
+  "aspect": 2.4
+ },
+ "sign_auth": {
+  "tex": "sign_auth.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0.15,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "metal",
+  "aspect": 2.6667
+ },
+ "sign_levers": {
+  "tex": "sign_levers.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0.3,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "metal",
+  "aspect": 6.0,
+  "atlas": [
+   6,
+   1
+  ]
+ },
+ "sign_delve": {
+  "tex": "sign_delve.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 2.0
+ },
+ "chalk_feed": {
+  "tex": "chalk_feed.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 2.6667
+ },
+ "chalk_arrow": {
+  "tex": "chalk_arrow.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 2.0
+ },
+ "sign_jorg": {
+  "tex": "sign_jorg.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 6.4
+ },
+ "decal_blood_old": {
+  "tex": "decal_blood_old.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 1.0
+ },
+ "decal_blood_drag": {
+  "tex": "decal_blood_drag.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 0.3333
+ },
+ "decal_water_stain": {
+  "tex": "decal_water_stain.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 0.75
+ },
+ "decal_moss": {
+  "tex": "decal_moss.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "decal_crack_1": {
+  "tex": "decal_crack_1.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 1.0
+ },
+ "decal_crack_2": {
+  "tex": "decal_crack_2.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 1.0
+ },
+ "decal_crack_3": {
+  "tex": "decal_crack_3.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 0.5
+ },
+ "decal_soot": {
+  "tex": "decal_soot.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 1.0
+ },
+ "decal_guano": {
+  "tex": "decal_guano.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 1.0
+ },
+ "decal_mud": {
+  "tex": "decal_mud.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "dirt",
+  "aspect": 1.0
+ },
+ "decal_hoofprints": {
+  "tex": "decal_hoofprints.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 0.5
+ },
+ "decal_bootprints": {
+  "tex": "decal_bootprints.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 0.5
+ },
+ "decal_gnome_footprints": {
+  "tex": "decal_gnome_footprints.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 0.5
+ },
+ "decal_puddle": {
+  "tex": "decal_puddle.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0.75,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wet",
+  "aspect": 1.0
+ },
+ "decal_dust": {
+  "tex": "decal_dust.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "dirt",
+  "aspect": 1.0
+ },
+ "decal_fishguts": {
+  "tex": "decal_fishguts.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0.4,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wet",
+  "aspect": 1.0
+ },
+ "decal_slime": {
+  "tex": "decal_slime.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0.45,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wet",
+  "aspect": 1.0
+ },
+ "decal_leaves": {
+  "tex": "decal_leaves.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "decal_scratches": {
+  "tex": "decal_scratches.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 1.0
+ },
+ "decal_sawdust": {
+  "tex": "decal_sawdust.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "dirt",
+  "aspect": 1.0
+ },
+ "decal_flour": {
+  "tex": "decal_flour.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "dirt",
+  "aspect": 1.0
+ },
+ "decal_straw": {
+  "tex": "decal_straw.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "decal_wax": {
+  "tex": "decal_wax.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0.15,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 1.0
+ },
+ "decal_rust_streak": {
+  "tex": "decal_rust_streak.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 0.5
+ },
+ "decal_ammonia": {
+  "tex": "decal_ammonia.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0.1,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 1.0
+ },
+ "ivy_black": {
+  "tex": "ivy_black.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.25,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "ivy_black_thorn": {
+  "tex": "ivy_black_thorn.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.2,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "leaf_black_big": {
+  "tex": "leaf_black_big.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.35,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 0.75
+ },
+ "fern_black": {
+  "tex": "fern_black.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.4,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "palm_black": {
+  "tex": "palm_black.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.45,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "grass_black": {
+  "tex": "grass_black.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.6,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.3333
+ },
+ "frond_black": {
+  "tex": "frond_black.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.5,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 0.5
+ },
+ "vine_strip": {
+  "tex": "vine_strip.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.3,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 0.25,
+  "tileV": true
+ },
+ "roots_hang_1": {
+  "tex": "roots_hang_1.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.12,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 0.5
+ },
+ "roots_hang_2": {
+  "tex": "roots_hang_2.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.12,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 0.5
+ },
+ "roots_hang_3": {
+  "tex": "roots_hang_3.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.12,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 0.5
+ },
+ "roots_flat": {
+  "tex": "roots_flat.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "moss_hang": {
+  "tex": "moss_hang.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.3,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 0.5
+ },
+ "moss_hang_glow": {
+  "tex": "moss_hang_glow.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0.9,
+  "env": 0,
+  "sway": 0.3,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 0.5
+ },
+ "cobweb_corner": {
+  "tex": "cobweb_corner.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.05,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "cobweb_sheet": {
+  "tex": "cobweb_sheet.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.05,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "algae_hang": {
+  "tex": "algae_hang.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.25,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 0.5
+ },
+ "riverweed": {
+  "tex": "riverweed.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.8,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 0.5
+ },
+ "grass_tuft": {
+  "tex": "grass_tuft.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.6,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.3333
+ },
+ "fern": {
+  "tex": "fern.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.4,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "ivy_green": {
+  "tex": "ivy_green.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.25,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "leaf_branch_oak": {
+  "tex": "leaf_branch_oak.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.4,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "leaf_branch_autumn": {
+  "tex": "leaf_branch_autumn.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.4,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "wildflowers": {
+  "tex": "wildflowers.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.5,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.0
+ },
+ "mushrooms_card": {
+  "tex": "mushrooms_card.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.5
+ },
+ "bush_card": {
+  "tex": "bush_card.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.3,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 1.1429
+ },
+ "tree_far": {
+  "tex": "tree_far.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.05,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 2.0,
+  "atlas": [
+   4,
+   1
+  ]
+ },
+ "net_fishing": {
+  "tex": "net_fishing.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.05,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "chain_strip": {
+  "tex": "chain_strip.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0.3,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "metal",
+  "aspect": 0.125,
+  "tileV": true
+ },
+ "lace_trim": {
+  "tex": "lace_trim.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 4.0,
+  "tileU": true
+ },
+ "feathers": {
+  "tex": "feathers.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0,
+  "atlas": [
+   2,
+   2
+  ]
+ },
+ "fishbones_card": {
+  "tex": "fishbones_card.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wood",
+  "aspect": 2.0
+ },
+ "flame_1": {
+  "tex": "flame_1.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.5
+ },
+ "flame_2": {
+  "tex": "flame_2.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.5
+ },
+ "flame_3": {
+  "tex": "flame_3.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.5
+ },
+ "flame_4": {
+  "tex": "flame_4.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.5
+ },
+ "fire_1": {
+  "tex": "fire_1.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "fire_2": {
+  "tex": "fire_2.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "fire_3": {
+  "tex": "fire_3.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "fire_4": {
+  "tex": "fire_4.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "glow_soft": {
+  "tex": "glow_soft.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "smoke_puff": {
+  "tex": "smoke_puff.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "steam_puff": {
+  "tex": "steam_puff.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "dust_mote": {
+  "tex": "dust_mote.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "ember_spark": {
+  "tex": "ember_spark.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "water_drop": {
+  "tex": "water_drop.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wet",
+  "aspect": 1.0
+ },
+ "ripple": {
+  "tex": "ripple.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wet",
+  "aspect": 1.0
+ },
+ "mist_sheet": {
+  "tex": "mist_sheet.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 2.0
+ },
+ "godray": {
+  "tex": "godray.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 0.25
+ },
+ "firefly": {
+  "tex": "firefly.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "leaf_fall": {
+  "tex": "leaf_fall.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0,
+  "atlas": [
+   2,
+   2
+  ]
+ },
+ "moon": {
+  "tex": "moon.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "stars": {
+  "tex": "stars.webp",
+  "tile": 1.0,
+  "mode": "add",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0
+ },
+ "foam_puff": {
+  "tex": "foam_puff.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wet",
+  "aspect": 1.0
+ },
+ "splash": {
+  "tex": "splash.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "wet",
+  "aspect": 1.0
+ },
+ "sky_dome": {
+  "tex": "sky_dome.webp",
+  "tile": 1.0,
+  "mode": "opaque",
+  "double": true,
+  "emissive": 1,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 2.0
+ },
+ "notice_board": {
+  "tex": "notice_items.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0,
+  "atlas": [
+   4,
+   4
+  ]
+ },
+ "notice_board_items": {
+  "tex": "notice_items.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "cloth",
+  "aspect": 1.0,
+  "atlas": [
+   4,
+   4
+  ]
+ },
+ "decal_crack": {
+  "tex": "decal_crack_1.webp",
+  "tile": 1.0,
+  "mode": "blend",
+  "double": false,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "stone",
+  "aspect": 1.0
+ },
+ "roots_hang": {
+  "tex": "roots_hang_1.webp",
+  "tile": 1.0,
+  "mode": "cutout",
+  "double": true,
+  "emissive": 0,
+  "env": 0,
+  "sway": 0.12,
+  "scroll": [
+   0,
+   0
+  ],
+  "surface": "foliage",
+  "aspect": 0.5
+ }
+}
