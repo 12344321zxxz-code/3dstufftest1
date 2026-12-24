@@ -113,8 +113,10 @@ def ray(c,o,d,R=.20,w=.032,off=0.):
     X=c._hum['X']; vs=c._bv if hasattr(c,'_bv') else None
     if vs is None: vs=c._bv=np.unique(c._hum['b']['f_body'])
     X,N=X[vs],c._hum['N'][vs]; o,d=A(o,float),unit(d); r=X-o; a=r@d; q=np.linalg.norm(r-a[:,None]*d,axis=1); ok=(a>0)&(a<R); s=np.where(ok,a-q*q*14-(q>w)*(q-w)*8,-9); i=np.argsort(-s)[:4]; k=np.maximum(1e-3,.045-q[i]); k=k/k.sum(); D=(a[i]*k).sum(); return o+d*(D+off),unit((N[i]*k[:,None]).sum(0))
-def P_weed(seed=0,a='#46562a',b='#161d0c',brown='#3c3015',f=.26):
-    def g(p,n,k): h=nrmz(lum(photo(p,n,'riverweed',f))); q=mix(b,a,np.clip(.42*h+.5*nz(p,9,seed),0,1)); q=mix(q,brown,step(.0,.4,nz(p,6,seed+3))*.7); q=mix(q,'#8a9a52',step(.55,.85,nz(p,55,seed+1))*.35); return q*h[:,None]**.6,np.clip(.26+.2*nz(p,20,seed),.10,.42)
+def P_weed(seed=0,a='#4c5230',b='#14180d',brown='#40301a',f=.20):
+    """river weed: wet dark strands, olive to brown, slime in the light"""
+    def g(p,n,k):
+        h=nrmz(lum(photo(p*A([1,.42,1]),n,'algae',f))); s_=nz(p*[1,.10,1],62,seed)+.6*nz(p*[1,.16,1],130,seed+2); q=mix(b,a,np.clip(.40*h+.55*s_+.25*nz(p,9,seed),0,1)); q=mix(q,brown,step(-.05,.35,nz(p*[1,.3,1],8,seed+3))*.75); q=mix(q,'#87905a',step(.45,.9,s_)*.45); q=mix(q,'#080a06',step(-.25,-.7,s_)*.8); return q*h[:,None]**.5,np.clip(.24+.2*nz(p,20,seed),.08,.40)
     return g
 def P_flesh(seed=0,a='#7c2a24',b='#1c0a0a',fat='#a08a62'):
     def g(p,n,k): h=nrmz(lum(photo(p,n,'flesh_raw',.16))); q=mix(tint(photo(p,n,'flesh_raw',.16),a,.45),b,np.clip(.35-1.4*k.cav+.8*nz(p,24,seed)+.7*(1-k.ao),0,1)); q=mix(q,fat,step(.25,.55,nz(p,38,seed+2))*.45); return q,np.clip(.44+.2*nz(p,40,seed),.2,.6)
@@ -163,7 +165,7 @@ def dead(c,pt,drain='#8d9488',k1=.72,livid='#54465a',rot='#2c2a18',mud='#2a2416'
         for i,(a,b,w) in enumerate(gash): d=np.minimum(d,cap(p+.004*np.stack([nz(p,40,i),nz(p,40,i+9),nz(p,40,i+5)],1),a,b,w,w*.25))
         return d
     def f(p,n,q):
-        l=nrmz(lum(q.skin)); r=mix(q.skin,tint(q.skin,drain,1.),k1)*(.86+.22*nz(p,120,seed)+.10*nz(p,30,seed+1))[:,None]; g=np.full(len(p),wet)
+        l=nrmz(lum(q.skin)); r=mix(q.skin,tint(q.skin,drain,1.),k1)*(.94+.07*nz(p,120,seed)+.10*nz(p,30,seed+1))[:,None]; g=np.full(len(p),wet)
         r=mix(r,col(livid)*l[:,None]*1.05,step(-.05,.5,nz(p,4.2,seed+2)+.35*nz(p,13,seed)-.25*n[:,1]-.4*n[:,2]*0)*.62); r=mix(r,'#a39a72',step(.25,.6,nz(p,5.5,seed+7))*.28)
         vn=np.abs(nz(p*[1,.75,1],8.5,seed+3)+.42*nz(p,21,seed+4)); vm=step(-.15,.25,nz(p,3.3,seed+6)); r=mix(r,veins,step(.060,.012,vn)*vm*.62)
         r=mix(r,rot,step(.18,.55,nz(p,6.5,seed+8)+.55*nz(p,23,seed+9))*rotk*1.3); r=mix(r,'#1a1410',step(.48,.75,nz(p,6.5,seed+8)+.55*nz(p,23,seed+9))*rotk)
@@ -183,8 +185,8 @@ def dead(c,pt,drain='#8d9488',k1=.72,livid='#54465a',rot='#2c2a18',mud='#2a2416'
         if extra: r,g=extra(p,n,q,r,g)
         return (r,np.clip(g*.52,.05,.42)) if glow is None else (mix(r,glow,step(.032*k,.012*k,e)*.55),np.clip(g*.52,.05,.42),.30*step(.026*k,.012*k,e))
     def bp(p):
-        h=.0032*ribs*ribs_h(c,p)+.0009*nz(p,150,seed)+.0012*nz(p,42,seed); vn=np.abs(nz(p*[1,.75,1],8.5,seed+3)+.42*nz(p,21,seed+4)); h=h+.0011*step(.07,.0,vn)*step(-.15,.25,nz(p,3.3,seed+6))
-        for s in 'lr': hd=c.h('hand_'+s); d=unit(c.t('hand_'+s)-hd); a=(p-hd)@d; on=((p[:,0]>0)==(hd[0]>0))*(np.linalg.norm(p-hd,axis=1)<.24)*step(-.03,.03,a); h=h+.0010*on*np.sin((a+.004*nz(p,40,seed))*2*np.pi/.0085)                     # washerwoman's skin
+        h=.0032*ribs*ribs_h(c,p)+.0004*nz(p,150,seed)+.0012*nz(p,42,seed); vn=np.abs(nz(p*[1,.75,1],8.5,seed+3)+.42*nz(p,21,seed+4)); h=h+.0011*step(.07,.0,vn)*step(-.15,.25,nz(p,3.3,seed+6))
+        for s in 'lr': hd=c.h('hand_'+s); d=unit(c.t('hand_'+s)-hd); a=(p-hd)@d; on=((p[:,0]>0)==(hd[0]>0))*(np.linalg.norm(p-hd,axis=1)<.24)*step(.02,.09,a); h=h+.0007*on*np.sin((a+.012*nz(p,30,seed))*2*np.pi/.0075)*step(-.2,.4,nz(p,26,seed))                     # washerwoman's skin
         if gash: h=h-.006*step(.002,-.006,gd(p))+.002*step(.010,.002,np.abs(gd(p)-.004))
         return h
     return f,bp
@@ -197,7 +199,7 @@ def crooked(c,pt,n=15,L=.016,seed=0,skew=.35,cols=('#c4b47e','#4e3816'),low=1.,s
             q=np.abs(a-t)<11; 
             if not q.any(): continue
             R=rr[q].max(); y=V[q][rr[q]>R-.004][:,1]; yb=y.max() if sg<0 else y.min(); r_=math.radians(t+g.normal()*2.5); P.append([R*1.03*math.sin(r_),yb*.7+y.mean()*.3,z0+R*1.03*math.cos(r_)]); D.append([.35*skew*g.normal()+.25*math.sin(r_),sg,.35*skew*g.normal()+.20*math.cos(r_)]); Ls.append(L*(.6+.9*g.random())*(1.45 if 14<abs(t)<34 else 1)*(1 if sg<0 else low)+.006)
-        c.mesh('fang_'+bn,spikes(A(P),A([unit(d) for d in D]),A(Ls),L*.19,seed=seed+1),lambda p,n_,k:(mix(cols[0],cols[1],np.clip(.4+.8*nz(p,80,seed)-k.cav,0,1)),.5),rigid=bn,dens=.9)
+        c.mesh('fang_'+bn,spikes(A(P),A([unit(d) for d in D]),A(Ls),L*.24,seed=seed+1),lambda p,n_,k:(mix(cols[0],cols[1],np.clip(.4+.8*nz(p,80,seed)-k.cav,0,1)),.5),rigid=bn,dens=.9)
 def drool(c,pt,n=3,seed=0,L=.07,color='#b9b6a0'):
     g=np.random.default_rng(seed); m=Mesh(); a=pt['mouth']+A([0,-.012,.004]); c.bone('drool','jaw',a,a-[0,L,0],.01,spring=(.10,.2,1.),skin=False)
     for i in range(n): x=(g.random()-.5)*.034; l=L*(.4+.8*g.random()); q=a+A([x,0,-abs(x)*.5]); m+=tube('x',[q,q-[0,l*.4,0],q-[0,l*.85,0],q-[0,l,0]],[.0022,.0009,.0011,.0024],5)
@@ -218,7 +220,6 @@ def wethair(c,pt,L=.25,n=26,cols=('#2a2418','#0c0a07'),seed=0,a0=-170,a1=170,top
         if m.parts: c.mesh('hair_'+sd,m,pa,bones=['head','hair_'+sd],p=4,dens=.8)
     def scalp(p,n_,q,r):
         v=(p-C)/k; hy=np.where(v[:,2]>.045,.050+.15*np.clip(v[:,2]-.045,0,1),np.where(v[:,2]>-.02,.005,-.055)); m=step(-.012,.016,v[:,1]-hy+.010*nz(p,40,seed))*(np.linalg.norm(v,axis=1)<.22); 
-        if skip is not None: m=m*~skip(np.degrees(np.arctan2(v[:,0],v[:,2])))
         if top<.12: e=np.degrees(np.arccos(np.clip(v[:,1]/(np.linalg.norm(v,axis=1)+1e-9),-1,1))); e1=math.degrees(math.acos(top/.12)); m=m*step(e1*.80,e1*.98,e+5*nz(p,40,seed))
         return mix(r,mix(cols[0],cols[1],.5+.8*nz(p*[1,.25,1],70,seed)),m*step(-.25,.25,nz(p*[1,.3,1],45,seed+2)+.15)*.72)
     return scalp
@@ -232,12 +233,11 @@ def weed_hang(c,name,parent,a,L,w=.012,n=3,seed=0,out=(0,0,1),P=None,spring=(.14
     g=np.random.default_rng(seed+77); a=A(a,float); out=unit(out); c.bone(name,parent,a,a-[0,L,0],.02,spring=spring,skin=False); m=Mesh(); s=unit(np.cross([0,1,0],out))
     for i in range(n): x=s*(i-(n-1)/2)*w*1.5; l=L*g.uniform(.55,1.05); q=[a+x+A([0,.01,0]),a+x*1.1+out*.008-[0,l*.3,0],a+x*1.3+out*.004+s*g.normal()*.01-[0,l*.65,0],a+x*1.2+s*g.normal()*.02-[0,l,0]]; m+=strip(spline(q,9),[unit(out+s*.5*g.normal())]*9,[w*.7,w,w*1.1,w*.7,w*.1],ph=i*2.1+seed)
     c.mesh(name,m,P or P_weed(seed),bones=[parent,name],p=4,dens=.8)
-def weed_cloth(c,y0,y1,P,name='weedcloth',bl=('hips','thigh_l','thigh_r','spine'),off=.010,seed=0,frag=.05,extra=None):
-    """the matted weed that covers what has to be covered: torn hem, strand relief"""
-    st=lambda p:np.sin(p[:,1]*150+6*nz(p,9,seed)+p[:,0]*40)*.5+np.sin(p[:,0]*130+p[:,2]*110+5*nz(p,7,seed+1))*.5
-    def pa(p,n,k): r,g=P(p,n,k); s=st(p); return mix(r*(1+.35*s)[:,None],'#0a0d06',step(-.35,-.8,s)*.7),g
-    rg=lambda p,n,w:np.minimum(np.minimum(y1+.018*rag(p,16,seed)-p[:,1],p[:,1]-(y0+frag*rag(p,20,seed+3)+frag*.6*np.sin(p[:,0]*60+p[:,2]*45))),(w(list(bl))-.5)*.12)
-    dress(c,name,rg if extra is None else (lambda p,n,w:np.minimum(rg(p,n,w),extra(p,n,w))),off=off,push=lambda p,n:.006*nz(p,22,seed)+.004,paint=pa,bump=lambda p:.004*st(p),sub=0)
+def weed_cloth(c,y0,y1,P,name='weedcloth',bl=('hips','thigh_l','thigh_r','spine'),off=.010,seed=0,frag=.05,skirt=False):
+    """the matted weed that covers what has to be covered: strands, holes, torn hem. skirt = hangs free of the legs"""
+    st=lambda p:nz(p*[1,.10,1],62,seed)+.6*nz(p*[1,.16,1],130,seed+2); fr=lambda p:y0+frag*1.6*nz(p*[1,.02,1],26,seed+3)+frag*.8*nz(p*[1,.02,1],70,seed+4)
+    rg=lambda p,n,w:np.minimum(np.minimum(y1+.022*rag(p,16,seed)-p[:,1],p[:,1]-fr(p)),(w(list(bl))-.5)*.12 if not skirt else .05+.05*rag(p*A([1,.25,1]),20,seed+6))
+    dress(c,name,rg,off=off,push=lambda p,n:.007*nz(p*[1,.12,1],34,seed)-(.020*step(y1-.05,y0,p[:,1]) if skirt else 0),paint=P,bump=lambda p:.0065*st(p),sub=1 if skirt else 0,smooth=1,group='f_helper-skirt' if skirt else 'f_body')
 def eyes(c,pt,look=(0,0,1),**kw):
     d=dict(iris='#aeb6ae',white='#b4b09a',pupil='round',psize=.16,veins=1.3); d.update(kw)
     for s in 'lr': c.eye(s,pt['eye_r_']*1.0,pos=pt['eye_'+s],look=look,**d)
@@ -339,7 +339,7 @@ def ghoul(id,name,area,hp,note,hum,wounds=(),gash=(),pal={},hair=None,eye={},tee
     for i,w in enumerate(W): w.build(c,f'wound{i}')
     if eye is not None: eyes(c,pt,**eye)
     crooked(c,pt,**{**dict(n=19,L=.017,seed=seed),**teeth}); drool(c,pt,4,seed,.075); claws(c,claw,.0052,col=('#1c1814','#5c4c34'),hook=.55); hy,hz=c.h('hips')[1:]; Pw=P_weed(seed,**wcol)
-    if loin: weed_cloth(c,hy+loin[0],hy+loin[1],Pw,seed=seed,frag=loin[2])
+    if loin: weed_cloth(c,hy-.115,hy+.035,Pw,'weedpad',seed=seed+9,frag=.02,off=.008); weed_cloth(c,hy+loin[0],hy+loin[1],Pw,seed=seed,frag=loin[2],off=.006,skirt=True)
     if chest: weed_cloth(c,c.at('chest',.02)[1]-.02,c.at('chest',.66)[1],Pw,'weedchest',('chest','spine'),.012,seed+4,.05)
     M={}
     for i,(b,f0,f1,tn,ph,w) in enumerate(wraps): M.setdefault(b,Mesh()); M[b]+=weed_wrap(c,b,f0,f1,tn,ph,w,seed+i,R=.24 if b in('chest','spine','hips') else .13)
@@ -366,7 +366,7 @@ def ghoul_bride():
     c,pt,st=ghoul('ghoul_bride','The Drowned Bride','a18',4,'Went into the river in her wedding week. Still practises the first dance.',dict(H=1.62,gender=0,age=.42,muscle=.30,weight=.12,hunch=12,neckf=12,skin='young_lightskinned_female_diffuse',mouth=.36,face={'breast/breast-volume-vert-down':.2,'head/head-oval':.6},prop={'neck':(1.12,.90)}),
         wounds=[('neck',.35,(.35,0,1),.026,.034,12,dict(kind='meat',depth=.016)),('spine',.5,(-.75,0,.6),.034,.060,-24,dict(kind='ribs',depth=.028)),('thigh_r',.45,(-.4,0,1),.022,.060,16,dict(kind='meat',depth=.016))],
         gash=[('uparm_l',.25,(.02,0,.045),.75,(.04,0,.035),.005),('uparm_l',.32,(.0,0,.05),.80,(.02,0,.045),.004)],pal=dict(drain='#aab5a4',livid='#5a4c66',rot='#39402a',veins='#28444a',k1=.62,hands='#8c8f80',mudy=.2,lids='#1c1218'),
-        hair=dict(L=.62,n=64,cols=('#241d18','#070605'),w=.0055,fall=.95),eye=dict(iris='#cdd6cc',white='#b9bba8',psize=.10,isize=.55),teeth=dict(L=.014),chest=True,loin=(-.30,.10,.10),hangs=15,hangL=.62,
+        hair=dict(L=.62,n=92,cols=('#2c221a','#080605'),w=.0040,fall=.85,top=.12,skip=lambda d:np.abs(d)<24),eye=dict(iris='#cdd6cc',white='#b9bba8',psize=.10,isize=.55),teeth=dict(L=.014),chest=True,loin=(-.46,.10,.16),hangs=15,hangL=.62,
         wraps=[('chest',.0,.9,1.4,.3,.016),('forearm_r',.1,.95,2.2,0,.010),('uparm_l',.1,.7,1.2,1,.010),('thigh_l',.2,.9,1.6,2,.014),('shin_r',.1,.8,1.6,0,.012)],seed=21,mass=45,pre=pre,wcol=dict(a='#5a6a3a',b='#1c2412'),
         st=dict(pose={'hips@':(0,-.04,0),'spine':(4,0,5),'head':(4,0,-16)},arm_l=(30,20,34),arm_r=(18,8,44),stride=.46,step=1.2,sway=5,waddle=5,twitch=.5),run='trail')
     F1={'uparm_l':(-34,0,44),'uparm_r':(-66,0,-8),'forearm_r':(-46,0,0)}

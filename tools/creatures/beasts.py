@@ -540,7 +540,7 @@ def tuatara(id,name,note,S=1.,G=1.,B=0.,jowl=1.,snout=1.,wattle=1.,folds=1.,base
         if i+1<nc and h>.05:                                                                                   # small spikes between and beside the big ones
             for m in (-1,1): z2=z+(zz[1]-zz[0])*rn.uniform(.25,.75); x2=m*rn.uniform(.016,.034); y2=surf_y(full,x2,z2,.75); M+=tube('x',[(x2,y2-.008,z2),(x2*1.25,y2+.014,z2-.004),(x2*1.5,y2+rn.uniform(.024,.040),z2-.016)],[.0085,.0065,.0006],5)
     by=A(by) if by else np.zeros((0,3)); foot=lambda p:np.interp(p[:,2],by[::-1,0],by[::-1,1]); hh=lambda p:np.interp(p[:,2],by[::-1,0],by[::-1,2])
-    def cp(p,n,k): u=np.clip((p[:,1]-foot(p))/(hh(p)*.95+.01),0,1); t=T_(p,n,'horn',.16,.55,1.35); r=mix(mix(crestc[0],crestc[1],step(.0,.42,u+.22*nz(p,20))),'#fffaf0',step(.6,1.,u)*.6)*(.35+.65*t); return mix(r,'#4a3a22',step(.22,.02,u)*.7+.35*step(.2,.5,nz(p,16,4))*(1-u)),.24
+    def cp(p,n,k): u=np.clip((p[:,1]-foot(p))/(hh(p)*.95+.01),0,1); t=T_(p,n,'horn',.16,.55,1.35); r=mix(mix(crestc[0],crestc[1],step(.0,.60,u+.25*nz(p,20))),'#f4efe2',step(.6,1.,u)*.5)*(.30+.56*t); return mix(r,'#4a3a22',step(.22,.02,u)*.7+.35*step(.2,.5,nz(p,16,4))*(1-u)),.24
     if len(by): B_=['hips','spine','chest','neck','head']+[f'tail{i+1}' for i in range(nt)]; q.mesh('crest',M,cp,bones=B_,p=6,flesh=False); q.mesh('crestskin',W,lambda p,n,k:(pt(p,n,k)[0]*.85,.12),bones=B_,p=6)
     if extra: extra(c,q,full,L,hd)
     for n in L: c.cut(n,n+'a',.50)

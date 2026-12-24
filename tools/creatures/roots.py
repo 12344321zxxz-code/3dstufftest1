@@ -54,7 +54,7 @@ def _near_py(p,Q,R):
 def _near(): return _njit(_near_py) or _near_py
 class Vine:
     """a root along a spline: twisted strands, knots. sdf(p) for sculpting, coord(p)-> s 0..1 along it, angle round it, distance/radius for painting"""
-    def __init__(v,ctrl,rad,M=34,n=4,tw=9.,ridge=.22,knob=.22,seed=0,flat=1.,bark=0.):
+    def __init__(v,ctrl,rad,M=34,n=4,tw=9.,ridge=.22,knob=.22,seed=0,flat=1.,bark=.005):
         v.Q=A(spline([A(x,float) for x in ctrl],M)); v.M=M; t=np.linspace(0,1,M); r=np.interp(t,np.linspace(0,1,len(rad)),rad); v.R=r*(1+knob*noise3(np.stack([t*len(ctrl)*2.4+seed*3.1,t*0+seed,t*0],1))); v.n,v.tw,v.ridge,v.seed,v.bark=n,tw,ridge,seed,bark
         T=np.gradient(v.Q,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]; v.T=T; N=[unit(np.cross(T[0],[.3,.1,.9]))]
         for i in range(1,M): x=N[-1]-T[i]*(N[-1]@T[i]); N.append(unit(x))
@@ -104,9 +104,10 @@ def p_felt(base='#a81c14',dark='#3c0806',o=(0,0,0),up=(0,1,0),band=None,patch=No
         if patch: q=np.linalg.norm(p-A(patch[0],float),axis=1); c=mix(c,patch[1],step(patch[2],patch[2]*.86,q)); c=mix(c,'#d8c890',(np.abs(q-patch[2]*.93)<.003)*(np.sin(np.arctan2(*(p-A(patch[0],float))[:,[0,1]].T)*18)>0)*.9)
         return c,.08
     return f
-def p_bark(p,n,k,seed=0,base='#33271f',dark='#0f0b09',hi='#7b6958',moss=.5):
-    g=nz(p,7,seed); f1,f2,w=worley(p*[26,9,26]+seed); c=ramp(np.clip(.42+.5*g+.55*k.cav+.12*np.sin(w*40),0,1),dark,base,mix(base,hi,A([.45]))[0],hi); c=mix(c,dark,step(.13,.0,f2-f1)*.55); c=mix(c,'#5a4a5c',step(.15,.6,nz(p,4,seed+9))*.35)
-    m=step(.05,.55,nz(p,6,seed+3)+.55*k.up-.35)*moss; c=mix(c,mix('#2c3a10','#7c8a2c',.5+.8*nz(p,60,seed)),m); l=worley(p*11+seed*2)[0]; c=mix(c,mix('#8f9c84','#c4c6a4',.5+nz(p,90)),step(.24,.17,l+.10*nz(p,50))*step(0,.4,nz(p,3,seed+5))*.8); return c
+def p_bark(p,n,k,seed=0,base='#33271f',dark='#0f0b09',hi='#7b6958',moss=.5,size=.42):
+    """photo bark in the colours given, with moss and lichen"""
+    q=p*[1,.75,1]; bk=mix(photo(q,n,'bark_oak',size),photo(q,n,'root_bark',size*.8),step(-.2,.3,nz(p,6,seed+1))); l=lum(bk)/lum(bk).mean(); c=mix(base,hi,np.clip(.25+.9*nz(p,5,seed)+.5*np.clip(k.cav,0,1),0,1))*np.clip(.25+.80*l,.2,1.7)[:,None]; c=mix(c,dark,step(-.03,-.6,k.cav)*.85)
+    mp=photo(p,n,'moss',.16); m=step(.05,.55,nz(p,6,seed+3)+.55*k.up-.35)*moss; c=mix(c,mp*A([.50,.62,.34]),m*np.clip(.35+mp[:,1]*1.6,0,1)); f1=worley(p*11+seed*2)[0]; return mix(c,mix('#7f8c74','#b0b096',.5+nz(p,90)),step(.24,.17,f1+.10*nz(p,50))*step(0,.4,nz(p,3,seed+5))*.6)
 def candle(o,h=.10,r=.017,seed=0):
     r_=np.random.default_rng(seed); o=A(o,float); a=r_.normal(0,.004,2); m=tube('x',[o-[0,.02,0],o+[0,.004,0],o+[a[0],h*.55,a[1]],o+[a[0],h,a[1]],o+[a[0],h-.004,a[1]]],[r*1.7,r*1.35,r*1.02,r*.95,r*.3],5,cap=False)
     for i in range(1): t=r_.uniform(-.9,.9); q=A([math.sin(t),0,math.cos(t)])*r*.95; m+=tube('x',[o+[a[0],h,a[1]]+q*.9,o+[a[0],h*.72,a[1]]+q*1.15,o+[a[0],h*r_.uniform(.2,.5),a[1]]+q*1.12],[r*.25,r*.36,r*.1],3,cap=False)
@@ -170,7 +171,7 @@ def stump():
         sq=lambda f_,o_:(lambda t_:(1-2*np.abs(t_-np.floor(t_)-.5))*np.abs(np.sin(np.floor(t_)*12.9+o_))**1.5)(th*f_/(2*np.pi)+o_+.25*np.sin(y*7)); sp=np.maximum(sq(11,.3),.55*sq(27,1.7))*(.10+.52*step(.15,-.35,z+.25*x)); d=smax(d,(y-top(x,z)-sp*step(.27,.36,rr))*.6,.012); d=smax(d,-np.maximum(rr-.33-.03*n,-(y-(top(x,z)-.05))),.016)      # the torn crown
         kn=ell(p,(-.40,.80,.10),(.085,.095,.10)); d=smin(d,kn,.04); d=smax(d,-ell(p,(-.475,.805,.12),(.036,.048,.05)),.012)
         for v in HOOD: d=smin(d,v.sdf(p),.022)
-        ty=top(x,z); w=step(.55,.9,np.where(fr,g,2.))*step(ty+.01,ty-.07,y); jt=y>ty-.03; q=p[jt]; tq=np.arctan2(q[:,0],q[:,2]); d[jt]-=.012*(rel('wood_rough',q[:,1]/.8,tq*.44/.5,1.5)-1)*step(0,.08,(y-ty+.03)[jt]); j=(np.abs(d)<.06)&(w>0); d[j]-=.017*w[j]*(rel('bark_oak',*tuv(p[j],th[j]))-1)*1.4
+        ty=top(x,z); w=step(.55,.9,np.where(fr,g,2.))*step(ty+.01,ty-.07,y); jt=y>ty-.03; q=p[jt]; tq=np.arctan2(q[:,0],q[:,2]); d[jt]-=.005*(rel('wood_rough',q[:,1]/.8,tq*.44/.5,1.5)-1)*step(0,.08,(y-ty+.03)[jt]); j=(np.abs(d)<.06)&(w>0); d[j]-=.017*w[j]*(rel('bark_oak',*tuv(p[j],th[j]))-1)*1.4
         j=np.where((z>-.05)&(g<1.5)&(y>.28))[0]; q=p[j]; f=childf(toH(q))*SC*.82; gj=g[j]; l=np.abs(f)<.03; qq=q[l]; f[l]-=.0058*(rel('root_bark',*fuv(qq)[:2],2.6)-1)*step(1.0,.5,ew(qq))*step(1.0,.6,mw_(qq)); d[j]=smin(d[j],f,.035)
         tw=tearw(q); d[j]=d[j]+.011*np.exp(-(tw/.011)**2)-.005*np.exp(-((tw-.022)/.008)**2); d[j]=smax(d[j],-cave(q)*.9,.010)
         for e in eyl: d=np.maximum(d,-(np.linalg.norm(p-e,axis=1)-ER*.985))
@@ -182,7 +183,7 @@ def stump():
     def ptrunk(p,n,k):
         x,y,z=p.T; th=np.arctan2(x,z); rr=np.hypot(x,z); g=fe(p); bk=ph2('bark_oak',*tuv(p,th)); bk=bk.mean(0)*(.45*bk/bk.mean(0)+.55*rel('bark_oak',*tuv(p,th),4.)[:,None]**1.3); rgb=bk*mix(A([.80,.72,.66]),A([.62,.60,.62]),np.clip(.5+1.3*nz(p,2.6,2),0,1)); rgb=rgb*(.62+.5*np.clip(fold(th*9+3.*noise3(np.stack([np.sin(th)*2.,y*1.7,np.cos(th)*2.],1)+3)+1.3*np.sin(y*6),.75),0,1))[:,None]; rgb=mix(rgb,tint(bk,'#6e7074',1.),step(.0,.7,k.cav)*.45); rgb=mix(rgb,'#0d0806',step(-.05,-.8,k.cav)*.75)
         ms=step(.05,.50,nz(p,5,3)+.45*n[:,1]+.35*step(.35,.0,y)+.25*(z<0)-.30); mp=photo(p,n,'moss',.22); rgb=mix(rgb,mp*A([.46,.62,.34]),ms*np.clip(.35+mp[:,1]*1.6,0,1)); li=worley(p*13+5)[0]+.12*nz(p,60); rgb=mix(rgb,mix('#8c9684','#b8b8a0',.5+nz(p,90)),step(.25,.18,li)*step(.1,.4,nz(p,3,5))*.55*(g>1.05))
-        dl=(rr-.41)/.07; ts=top(x,z); wd=(y>ts-.035+.02*nz(p,30))&((n[:,1]>.30)|(rr<.36)|(y>ts+.03)); wp=photo(p,n,'wood_rough',.45,turn=(0,0,90)); eg=ph2('end_grain',x/.9+.5,z/.9+.5); wc=np.where((n[:,1]>.6)[:,None],eg*A([.40,.34,.28]),mix(tint(wp,'#8a8378',.85)*.80,wp*A([.62,.50,.38]),step(.0,.4,nz(p,5,21)))*(.55+.75*step(ts-.05,ts+.28,y))[:,None]); wc=mix(wc,'#1c100a',step(-.0,-.6,k.cav)*.7); wc=mix(wc,mp*.6,step(.2,.5,nz(p,7,8))*(n[:,1]>.6)*.8); rgb=np.where(wd[:,None],wc,rgb); gl=np.full(len(p),.10)
+        dl=(rr-.41)/.07; ts=top(x,z); wd=(y>ts-.035+.02*nz(p,30))&((n[:,1]>.30)|(rr<.36)|(y>ts+.03)); wp=photo(p,n,'wood_rough',.45,turn=(0,0,90)); eg=ph2('end_grain',x/.9+.5,z/.9+.5); wc=np.where((n[:,1]>.6)[:,None],eg*A([.40,.34,.28]),mix(tint(wp,'#7a7064',.8)*.42,wp*A([.62,.50,.38]),step(.0,.4,nz(p,5,21)))*(.55+.75*step(ts-.05,ts+.28,y))[:,None]); wc=mix(wc,'#1c100a',step(-.0,-.6,k.cav)*.7); wc=mix(wc,mp*.6,step(.2,.5,nz(p,7,8))*(n[:,1]>.6)*.8); rgb=np.where(wd[:,None],wc,rgb); gl=np.full(len(p),.10)
         # the face: young wood, thin skinned, wept raw
         fr=(z>.12)*step(1.02,.80,g+.10*nz(p,8)); u,v,w=fuv(p); fb=ph2('root_bark',u,v); fl=lum(fb)/_mean('root_bark'); sk=mix('#94806a','#62584c',np.clip(.45+1.0*nz(p,6,4),0,1))*np.clip(.62+.22*fl+.16*rel('root_bark',u,v,3.),.2,1.5)[:,None]; sk=mix(sk,'#b9a488',np.clip(k.cav,0,1)*.60); q=sym(p); ed=np.linalg.norm(q-EY,axis=1)/ER; sk=mix(sk,'#6e2f22',step(1.75,1.02,ed)*.72); sk=mix(sk,'#7c3a2a',np.exp(-(np.linalg.norm((p-O-RH@(HD.nose*SC))/[1.3,.9,1.],axis=1)/.045)**2)*.6); sk=mix(sk,'#6a3a2c',np.exp(-(np.linalg.norm((q-EY-[.045,-.13,.0])/[1.3,1,1.6],axis=1)/.055)**2)*.45)
         sk=mix(sk,mp*.55,step(.25,.6,nz(p,6,11)+.25*(y>.88)-.2*(g<.6))*.7); sk=mix(sk,'#120a07',step(-.10,-.75,k.cav)*.85); rgb=mix(rgb,sk,fr); gl=np.where(fr>.5,.16+.12*step(1.6,1.1,ed),gl)
@@ -327,34 +328,49 @@ def rock(o,r,seed=0,sub=(7,5),j=.16,ax=None):
 # ===================================================================== FACES OF ROOTS (area 4). The wall is z=0, the middle of the face at y=.45
 def root_face(id,name,note,hp,Z,seed):
     c=Creature(id,name,'roots','a4',hp,gore='root',note=note+' (wall relief: back at z=0, hang it so that y=.45 is eye height)',mass=80); c.H=.95; g=Z.get
-    c.bone('hips',None,(0,.18,.02),(0,.30,.02),.10); hy=.30; c.bone('head','hips',(0,hy,.03),(0,.62,.03),.30); ex,ey_,ez,er=Z['eye']; my,mw,mc,mo=Z['mouth']; mz=g('mz',.17)
-    c.face(eye=(ex,ey_-hy,ez-.03),jaw=((0,my+.05-hy,-.02),(0,my-.10-hy,.14)),mouth=(0,my-hy,mz-.03),soft=.014)
+    HD=Head(**Z['head']); SC,SX,mag,mwd=Z['fit']; O=A([0,Z['eye'][1],g('z0',.135)]); EH,MH_=HD.eye,HD.mouth; RH=R3(g('pitch',4),0,g('roll',0))
+    def toH(p):
+        q=((p-O)@RH)/SC; q[:,0]/=SX; q=q+g('wob',.05)*np.stack([noise3(q*1.7+seed),noise3(q*1.7+7+seed),0*q[:,0]],1); sg=np.sign(q[:,0]); q[:,0]=np.abs(q[:,0]); r=np.linalg.norm(q-EH,axis=1); q=EH+(q-EH)*(1-mag*np.exp(-(r/.40)**2))[:,None]; m=np.exp(-(((q[:,1]-MH_[1])/.36)**2+(q[:,0]/.55)**2)); q[:,0]*=1-mwd*m; q[:,0]*=sg; return q
+    er=HD.er*SC/(1-mag)*1.02; E=O+RH@(EH*[SX,1,1]*SC); MO=O+RH@(MH_*SC); ex,ey_,ez=E; my=MO[1]; mz=MO[2]; mw,mo,mc=Z['mw'],Z['mo'],Z.get('mc',0.); Z['eye']=(ex,ey_,ez,er)
+    c.bone('hips',None,(0,.18,.02),(0,.30,.02),.10); hy=.30; c.bone('head','hips',(0,hy,.03),(0,.62,.03),.30)
+    c.face(eye=(ex,ey_-hy,ez-.03),jaw=((0,my+.05-hy,-.02),(0,my-.10-hy,.14)),mouth=(0,my-hy,MO[2]-.03),soft=.014)
     for s,m in (('l',1),('r',-1)): b=Z['brow_'+s] if 'brow_'+s in Z else Z['brow']; c.bone('brow_'+s,'head',A(b[0])*[m,1,1],A(b[-1])*[m,1,1],.032)
-    wt=.055*g('thick',1.); TN=Z['tend']; VT={}
-    for i,t in enumerate(TN): grow_bones(c,f't{i}','hips',t[0],3,t[1],t[2]*1.2); VT[i]=Vine(t[0],[t[1],t[1]*.8,t[1]*.55,t[2]],22,3,7,.2,.25,seed+i)
-    w,h=Z['size']; f0=A([0,.45,0]); S1=[Vine(v[0],v[1:],18,3,6,.2,.25,seed*3+i) for i,v in enumerate(Z['sym'])]; S2=[Vine(v[0],v[1:],20,3,6,.2,.25,seed*5+i) for i,v in enumerate(Z['one'])]
-    BR={s:Vine([A(q)*[m,1,1] for q in (Z['brow_'+s] if 'brow_'+s in Z else Z['brow'])],Z['browr'],14,3,5,.25,.3,seed+m) for s,m in(('l',1),('r',-1))}; E=A([ex,ey_,ez])
-    LU=lambda x:my+mc*x*x*18; 
+    TN=Z['tend']; VT={}
+    for i,t in enumerate(TN): grow_bones(c,f't{i}','hips',t[0],3,t[1],t[2]*1.2); VT[i]=Vine(t[0],[t[1],t[1]*.8,t[1]*.55,t[2]],22,3,7,.2,.35,seed+i)
+    w,h=Z['size']; S1=[Vine(v[0],v[1:],18,3,6,.2,.35,seed*3+i) for i,v in enumerate(Z['sym'])]; S2=[Vine(v[0],v[1:],20,3,6,.2,.35,seed*5+i) for i,v in enumerate(Z['one'])]
+    BR={}; pf=lambda x,y:O[2]+.10
+    ys=np.linspace(.42,-.1,140)
+    def front(x,y): return ys[np.argmax(HD(toH(np.stack([ys*0+x,ys*0+y,ys],1)))<0)]
+    for s,m in(('l',1),('r',-1)):
+        pts=[A([q[0]*m,q[1]+ey_-g('ey0',ey_),0]) for q in (Z['brow_'+s] if 'brow_'+s in Z else Z['brow'])]; BR[s]=Vine([[q[0],q[1],front(q[0],q[1])+.006] for q in pts],Z['browr'],14,3,5,.25,.4,seed+m)
+    MW,MOo=Z['mw'],Z['mo']; LU=lambda x:my+g('mc',0.)*x*x*18; UV=lambda p:(p[:,0]/.55+seed*.31,p[:,1]/.55)
+    def grain(p):
+        q=sym(p); a=q-E; b=p-MO; w1=np.hypot(a[:,0],a[:,1]*1.15); w2=np.hypot(b[:,0]*.7,b[:,1]); t=step(-.03,.03,w1-w2); an=np.where(t<.5,np.arctan2(a[:,1],a[:,0])*.07,np.arctan2(b[:,1],b[:,0])*.08); return (w1*(1-t)+w2*t+.018*noise3(p*9))/.20,an/.22
     def sdf(p):
-        q=sym(p); x,y,z=p.T; d=ell(p,(0,.47,.0),(w,h,g('dep',.17))); d=smin(d,ell(q,Z['cheek'][0],Z['cheek'][1]),.03); d=smin(d,ell(p,Z['chin'][0],Z['chin'][1]),.03)
-        fl=np.arctan2(x,y-.42)*9+np.sin(np.hypot(x,(y-.45))*36)*1.6+noise3(p*7+seed)*2.4; d=d-.017*(fold(fl*2.,.8)-.6)*step(.05,.13,np.linalg.norm(q-E,axis=1))
+        q=sym(p); x,y,z=p.T; edge=noise3(p*[9,9,0]+seed); d=ell(p,(0,.47,-.02),(w+.05,h+.05,.125))-.026*edge*step(.10,.03,z); d=d-.030*(rel('root_wall',*UV(p),3.)-1); d=d-.012*edge
+        f=HD(toH(p))*SC*.82; f=smax(f,.40-g('cut',.36)-y,.05); j=np.abs(f)<.025; e=np.linalg.norm(q-E,axis=1); f[j]-=g('grain',.0055)*(rel('root_bark',*grain(p[j]),2.6)-1)*step(er*.95,er*1.5,e[j]); d=smin(d,f,.035)
         for v in S1: d=smin(d,v.sdf(q),.012)
         for v in S2: d=smin(d,v.sdf(p),.012)
         for v in BR.values(): d=smin(d,v.sdf(p),.010)
-        e=np.linalg.norm(q-E,axis=1); d=smax(d,-ell(q,E+[0,0,.02],(er*1.22,er*1.12,er*1.3)),.012); rel=q-E; lu=np.where(x>0,g('lid_l',g('lid',.35)),g('lid_r',g('lid',.35))); d=smin(d,smax(np.abs(e-er*1.12)-er*.13,lu*er+g('tilt',0)*rel[:,0]-rel[:,1],.004),.006); d=smin(d,smax(np.abs(e-er*1.10)-er*.12,rel[:,1]+er*g('lidlow',.62),.004),.006)
-        yc=LU(x); u=np.clip(1-(x/mw)**2,0,1)**.6; m=np.maximum(np.maximum(y-yc-mo*u,yc-mo*u*1.2-y),np.abs(x)-mw); lip=np.exp(-((m-.013)/.012)**2)*(z>.05); d=d-g('lip',.016)*lip; d=smax(d,-np.maximum(m*.85,.035-z),.008)
-        return np.maximum(d,-z-.004)
+        d=np.maximum(d,-(e-er*.985)); d=smax(d,-cave(p),.006); return np.maximum(d,-z-.004)
+    def cave(p): x=p[:,0]; return ell(p-np.stack([0*x,LU(x)-my,0*x],1),MO+[0,0,-.030],(MW,MOo,.075))
     C=Z['col']
     def pt(p,n,k):
-        q=sym(p); x,y,z=p.T; rgb=p_bark(p,n,k,seed,C[0],C[1],C[2],0); fl=np.sin(np.arctan2(x,y-.42)*60+np.hypot(x,y-.45)*70+5*noise3(p*9)); rgb=mix(rgb,C[3],(.25+.25*fl)*step(.02,.16,z)); rgb=mix(rgb,C[1],step(-.05,-.5,k.cav)*.75)
-        e=np.linalg.norm(q-E,axis=1); rgb=mix(rgb,C[4],step(er*1.7,er*1.1,e)*.7); ck=np.linalg.norm(q-A(Z['cheek'][0])-[0,0,.03],axis=1); rgb=mix(rgb,C[5],step(.075,.0,ck)*.5)
-        yc=LU(x); ins=(np.abs(x)<mw*1.04)&(np.abs(y-yc)<mo*1.5)&(z<mz-.035); lp=np.exp(-((np.abs(y-yc)-mo*1.1)/.016)**2)*(np.abs(x)<mw)*(z>.08)*~ins; rgb=mix(rgb,C[5],lp*.55); rgb=np.where(ins[:,None],mix('#10180a','#3f7a1c',step(.10,.03,z)),rgb)
-        if g('hair'): hh=np.maximum(step(.645,.675,y+.02*nz(p,12)),step(.02,.012,np.abs(y-.358-.35*np.maximum(q[:,0]-.10,0)))*(q[:,0]<.17)*(z>.175)*~ins); hh=np.maximum(hh,step(.155,.125,y)); rgb=mix(rgb,mix(g('hair')[0],g('hair')[1],step(-.1,.9,np.sin(fl*3+p[:,0]*160))*.6+step(0,.6,k.cav)*.5),hh*.88)
-        ms=step(.10,.45,nz(p,8,seed+3)+.35*n[:,1]+g('moss',0.)-.18*step(.0,.1,-k.cav))*~ins*step(er*1.1,er*1.5,e); rgb=mix(rgb,mix('#3a5a14','#b4d84a',.45+.8*nz(p,70)),ms*.9); return rgb,.15+.3*lp,np.where(ins,.45*step(.12,.03,z),ms*.32)
-    c.part('face',sdf,(-w-.12,.02,-.004),(w+.12,.98,g('zmax',.42)),.0072,g('tris',2300),pt,bones=['head','brow_l','brow_r'],focus=[(E,.07,6),(E*[-1,1,1],.07,6),((0,my,mz),.09,5),(Z['nosef'],.06,3)],dens=1.5,bump=lambda p:.0016*nz(p,60)+.0014*fold(np.arctan2(p[:,0],p[:,1]-.42)*70+6*noise3(p*9)),p=5)
-    for s,m in (('l',1),('r',-1)): c.eye(s,er*(g('er_l',1) if m>0 else g('er_r',1)),iris=C[6],white=g('white','#c8cc9a'),pupil=g('pupil','round'),psize=g('psize',.36),isize=.70,glow=.75,look=(0,.05,1),veins=.35)
+        q=sym(p); x,y,z=p.T; tw=ph2('root_wall',*UV(p)); rgb=tw*A([.80,.72,.66]); rgb=mix(rgb,'#0b0806',step(-.0,-.7,k.cav)*.7)
+        f=HD(toH(p))*SC; u,v=grain(p); fb=ph2('root_bark',u,v); fl=lum(fb)/_mean('root_bark'); sk=mix(C[2],C[0],np.clip(.35+1.1*nz(p,9,seed),0,1))*np.clip(.50+.28*fl+.22*rel('root_bark',u,v,3.),.2,1.5)[:,None]; sk=mix(sk,C[3],np.clip(k.cav,0,1)*.55); sk=mix(sk,photo(p,n,'bark_oak',.4)*A([.75,.68,.6]),step(.0,.35,nz(p,5,seed+9))*.7)
+        e=np.linalg.norm(q-E,axis=1)/er; sk=mix(sk,C[4],step(1.8,1.05,e)*.75); no=O+RH@(HD.nose*[1,1,1]*SC); sk=mix(sk,C[5],np.exp(-(np.linalg.norm((p-no)/[1.2,.9,1],axis=1)/(.15*SC))**2)*.55+np.exp(-(np.linalg.norm(q-E-[.12*SC,-.40*SC,0],axis=1)/(.20*SC))**2)*.45); sk=mix(sk,'#0c0705',step(-.05,-.7,k.cav)*.85); fm=step(.030,.008,f)*(z>.05); rgb=mix(rgb,sk,fm)
+        if g('hair'): rgb=mix(rgb,mix(g('hair')[0],g('hair')[1],.5+.5*np.sin(fl*3+x*160))*np.clip(.4+.6*lum(tw)/_mean('root_wall'),.3,1.5)[:,None],g('hairm')(p,q)*.85)
+        cv=cave(p); ins=step(.010,.002,np.abs(cv))*step(MO[2]+.02,MO[2]-.01,z); lp=step(.022,.004,np.abs(cv))*(1-ins)*fm; rgb=mix(rgb,C[5],lp*.5); rgb=mix(rgb,mix('#0c0a06','#2f5a14',step(.10,.03,z)),ins)
+        mg=photo(p,n,'moss_glow',.17); ml=lum(mg)/_mean('moss_glow'); ms=step(.04,.34,nz(p,8,seed+3)*1.1+.30*n[:,1]+g('moss',0.)+.18*step(.95,1.25,np.hypot(x/w,(y-.47)/h))-.55*fm*step(.05,.0,np.abs(x))*(y<ey_+.1)-.12*fm)*(1-ins)*step(1.1,1.5,e); ms=ms*np.clip(.25+.75*ml,0,1); rgb=mix(rgb,mg*A([.62,.80,.40]),ms*.92)
+        return rgb,.10+.35*lp+.12*step(1.5,1.1,e),np.where(ins>.5,.40*step(.12,.03,z),ms*.30)
+    c.part('face',sdf,(-w-.16,.02,-.004),(w+.16,.98,g('zmax',.44)),.0055,g('tris',3600),pt,bones=['head','brow_l','brow_r'],focus=[(E,er*1.7,8),(E*[-1,1,1],er*1.7,8),(MO,MW*1.15,7),(O+HD.nose*SC,.05,5),(O+[0,-.3*SC,0],SC*.95,2.5)],dens=1.7,bump=lambda p:.0010*nz(p,70),p=5)
+    for s,m in (('l',1),('r',-1)):
+        c.eye(s,er*(g('er_l',1) if m>0 else g('er_r',1)),iris=C[6],white=g('white','#a89a6a'),pupil=g('pupil','round'),psize=g('psize',.30),isize=.62,glow=.75,look=(0,.05,1),veins=.8); e0=E*[m,1,1]; P0_=c.parts[-1]['paint']
+        def wet(p,n,k,P0_=P0_,e0=e0): r,g_,em=P0_(p,n,k); q=(p-e0)/er; sh=step(.15,.60,q[:,1]); r=mix(r,'#4a120a',step(.50,.9,np.hypot(q[:,0],q[:,1]*1.2))*.6); return r*(1-.65*sh)[:,None],g_,em*(1-sh)
+        c.parts[-1]['paint']=wet
     for i,t in enumerate(TN):
-        v=VT[i]; c.part(f't{i}',v.sdf,np.maximum(v.Q.min(0)-.05,[-9,-9,-.03]),v.Q.max(0)+.05,.0062,150,lambda p,n,k,v=v:(mix(p_bark(p,n,k,seed,C[0],C[1],C[2],.7),C[3],step(.5,1.,v.coord(p)[0])*.8),.2),bones=[f't{i}_{j}' for j in range(3)],dens=.9,p=5); c.cut(f't{i}',f't{i}_1',.3)
+        v=VT[i]; c.part(f't{i}',v.sdf,np.maximum(v.Q.min(0)-.05,[-9,-9,-.03]),v.Q.max(0)+.05,.0055,190,lambda p,n,k,v=v:(mix(ph2('root_bark',*v.uv(*v.coord(p)[:2],.3))*A([.80,.66,.55]),C[3],step(.5,1.,v.coord(p)[0])*.35)*np.clip(1+.6*k.cav,.2,1.2)[:,None],.12),bones=[f't{i}_{j}' for j in range(3)],dens=1.1,p=5); c.cut(f't{i}',f't{i}_1',.3)
+    c.HF=dict(mm=(MW,MOo),O=O,E=E,er=er,MO=MO,front=front,HD=HD,SC=SC)
     BT={i:t[0] for i,t in enumerate(TN)}
     def tn(P,t,u,amp=1.,f=1,tgt=None,k=0.,kk=()):
         for i,b in BT.items(): cv=[A(q)+A([.018*math.sin(2*math.pi*(u*f-.2*j)+i*2.1),.012*math.sin(2*math.pi*(u*f-.2*j)+i),.018*math.sin(2*math.pi*(u*f-.17*j)+i*1.3)])*amp*j/2 for j,q in enumerate(b)]; cv=[a*(1-k)+A(b_)*k for a,b_ in zip(cv,tgt[i])] if tgt and i in kk else cv; follow(P,[f't{i}_{j}' for j in range(3)],cv)
@@ -374,52 +390,55 @@ def root_face(id,name,note,hp,Z,seed):
     lim={i:[A(b[0])]+[A([b[0][0]*(1+.12*j),b[0][1]-.11*j,.10+.02*j]) for j in range(1,len(b))] for i,b in BT.items()}
     clip(c,'atk1',1.,lambda P,t,u:(lambda a,b:(look(P,0,0,28*a*(1-b)+4,-.015,-.015,-10*a+16*b,0,0,-.03*a+.10*b),tn(P,t,u,1+2*b,2)))(ease(t/.4)*(1-ease((t-.65)/.35)),snap((t-.42)/.1)*(1-ease((t-.62)/.35))),events={'hit':.5})
     clip(c,'die',2.,lambda P,t,u:(look(P,4*wave(t*6)*(1-u),20*ease(u*1.5),30*snap(u*4)-10*ease(u*2-1),-.02*ease(u),-.02*ease(u),10*ease(u*1.4),0,-10*ease(u*1.4),-.05*ease(u)),tn(P,t,u,1-u,2,lim,ease(u*1.8),list(BT))),events={'voice':.05}); return c
-def pebble_teeth(c,L,mz,seed,special=None):
-    """L=[(x,y root,y tip,r,'u'|'l')]"""
-    for w in 'ul':
+def lip_teeth(c,L,seed,special=None,mc=0.):
+    """L=[(x -1..1, length, r,'u'|'l')] set in the edge of the mouth"""
+    H=c.HF; MO,(mw,mo)=H['MO'],H['mm']
+    for w,sg in (('u',1),('l',-1)):
         M=Mesh()
-        for x,a,b,r,s in L:
-            if s==w: M+=rock((x,(a+b)/2,mz-1.2*x*x),(r,abs(a-b)*.55,r*.7),seed+int(x*999)%50,(6,4))
-        if M.parts: c.mesh('teeth_'+w,M,lambda p,n,k:(np.where((np.abs(p[:,0]-special)<.012)[:,None],col('#d8a428'),mix('#cfc8a8','#6a6248',step(-.1,.5,nz(p,40)))) if special is not None else mix('#cfc8a8','#6a6248',step(-.1,.5,nz(p,40))),.6),rigid='head' if w=='u' else 'jaw',crease=25)
+        for x,l,r,t in L:
+            if t!=w: continue
+            b=MO+[x*mw*.86,mc*(x*mw*.86)**2*18+sg*mo*math.sqrt(1-x*x*.8)*.92,.016-1.8*(x*mw)**2]; M+=tube('x',[b+[0,sg*.010,-.008],b,b+[0,-sg*l*.6,.002],b+[r*.1,-sg*l,-.001]],[r*.8,r,r*.95,r*.45],7)
+        if M.parts: c.mesh('teeth_'+w,M,lambda p,n,k:(np.where((np.abs(p[:,0]-(special if special is not None else 9))<.010)[:,None],photo(p,n,'gold',.1),photo(p,n,'bone_old',.08)*mix('#cdbb8c','#5c4a2c',step(-.1,.5,nz(p,40)))),.5),rigid='head' if w=='u' else 'jaw',crease=60)
 def caps(c,L,rigid,cl=('#8a3a1c','#d8b070')):
     """little mushrooms [(base, up, height, cap radius)]"""
     for i,(o,u,h,r) in enumerate(L): o,u=A(o,float),unit(u); m=tube('x',[o-u*h*.3,o+u*h*.5,o+u*h*.8,o+u*h*.72,o+u*h,o+u*h*1.12],[r*.28,r*.22,r*.24,r,r*.72,r*.1],7,cap=False); c.mesh(f'{rigid}_cap{i}_{int(o[0]*1000)}',m,lambda p,n,k,o=o,u=u,h=h:(np.where((((p-o)@u)>h*.70)[:,None],mix(cl[0],cl[1],step(.25,.4,worley(p*70)[0])*0+(worley(p*(.9/r))[0]<.33)*.9),col('#cbb998')),.45),rigid=rigid,dens=1.2)
 def face_codger():
-    Z=dict(size=(.235,.285),eye=(.098,.545,.150,.040),mouth=(.300,.095,-.35,.016),mz=.20,cheek=((.125,.42,.13),(.070,.055,.060)),chin=((0,.225,.15),(.075,.06,.07)),lid_l=.05,lid_r=-.45,tilt=-.25,er_r=.92,thick=1,lip=.012,moss=-.02,quirk=1.6,rate=2.4,tiltw=3,lrate=3.2,nosef=(0,.38,.33),tris=2300,
+    Z=dict(head=dict(age=1.,gender=1,weight=.15,muscle=.2,mouth=.30,face={'nose/nose-hump-incr':1.6,'nose/nose-scale-depth-incr':2.,'nose/nose-scale-vert-incr':1.5,'nose/nose-point-down':1.2,'nose/nose-volume-incr':1.,'chin/chin-prominent-incr':1.8,'chin/chin-height-incr':.8,'cheek/*-cheek-bones-incr':1.5,'cheek/*-cheek-inner-decr':1.2,'eyes/*-eye-bag-incr':1.5,'head/head-age-incr':1.,'expression/units/caucasian/eyebrows-left-up':1.5,'expression/units/caucasian/eyebrows-right-down':1.4,'expression/units/caucasian/eye-right-slit':.8}),fit=(.375,1.18,.26,.18),mw=.082,mo=.034,mc=.10,pitch=6,z0=.125,ey0=.565,size=(.235,.285),eye=(.098,.545,.150,.040),mouth=(.300,.095,-.35,.016),mz=.20,cheek=((.125,.42,.13),(.070,.055,.060)),chin=((0,.225,.15),(.075,.06,.07)),lid_l=.05,lid_r=-.45,tilt=-.25,er_r=.92,thick=1,lip=.012,moss=-.02,quirk=1.6,rate=2.4,tiltw=3,lrate=3.2,nosef=(0,.38,.33),tris=3800,
         brow=[(.022,.590,.190),(.085,.612,.222),(.165,.585,.205),(.215,.520,.170)],browr=[.020,.031,.028,.008],
-        sym=[([(.030,.355,.190),(.085,.375,.200),(.150,.340,.165),(.175,.270,.110)],.012,.018,.016,.006),([(.05,.68,.13),(.13,.72,.09),(.23,.67,.03),(.29,.60,-.01)],.022,.026,.02,.010),([(.19,.50,.10),(.25,.47,.06),(.30,.52,.02),(.33,.60,-.01)],.02,.022,.018,.008),([(.18,.33,.08),(.26,.30,.04),(.33,.24,-.01)],.024,.02,.010)],
-        one=[([(0,.565,.170),(.004,.500,.225),(-.006,.430,.285),(.006,.365,.325),(.024,.322,.305),(.010,.318,.278)],.017,.026,.036,.042,.024,.008),([(-.12,.64,.15),(-.02,.665,.17),(.10,.638,.155)],.010,.014,.008),([(-.10,.685,.13),(.02,.705,.145),(.12,.675,.12)],.010,.013,.008),([(-.02,.73,.09),(-.06,.82,.05),(-.02,.90,-.01)],.026,.022,.012)],
+        sym=[([(.05,.68,.13),(.13,.72,.09),(.23,.67,.03),(.29,.60,-.01)],.022,.026,.02,.010),([(.19,.50,.10),(.25,.47,.06),(.30,.52,.02),(.33,.60,-.01)],.02,.022,.018,.008),([(.18,.33,.08),(.26,.30,.04),(.33,.24,-.01)],.024,.02,.010)],
+        one=[([(-.12,.64,.15),(-.02,.665,.17),(.10,.638,.155)],.010,.014,.008),([(-.10,.685,.13),(.02,.705,.145),(.12,.675,.12)],.010,.013,.008),([(-.02,.73,.09),(-.06,.82,.05),(-.02,.90,-.01)],.026,.022,.012)],
         tend=[([(.150,.30,.10),(.175,.18,.15),(.150,.06,.17),(.175,-.04,.15)],.026,.006,1),([(-.150,.30,.10),(-.170,.17,.15),(-.150,.05,.17),(-.120,-.06,.16)],.026,.006,1),([(.055,.225,.16),(.060,.10,.21),(.035,-.02,.20),(.055,-.11,.21)],.024,.005),([(-.045,.225,.165),(-.055,.09,.21),(-.030,-.05,.21),(-.050,-.15,.20)],.024,.005),([(.24,.62,.03),(.36,.70,.07),(.40,.60,.12),(.34,.55,.14)],.026,.006),([(-.24,.62,.03),(-.35,.74,.06),(-.44,.70,.10),(-.42,.60,.12)],.026,.006)],
-        col=('#5a4836','#17110c','#a08a6a','#8a7454','#4a3a30','#9a5a40','#a8d840'))
-    c=root_face('face_codger','the Old Codger','Has seen every adventurer since the well was dug and remembers the price of each. Deaf on the squinting side.',12,Z,3); pebble_teeth(c,[(-.050,.322,.292,.013,'u'),(.028,.320,.284,.016,'u'),(.000,.272,.300,.014,'l'),(-.066,.255,.280,.011,'l')],.170,5)
-    caps(c,[((.105,.625,.225),(.3,1,.5),.050,.030),((.140,.618,.215),(.7,.8,.4),.036,.021),((.070,.635,.215),(-.1,1,.6),.030,.017)],'brow_l',('#a86a2c','#e0c890')); H=Mesh(); r=np.random.default_rng(2)
-    for i in range(15): x=(i-7)*.024; o=A([x,.235-abs(x)*-.35,.165-1.6*x*x]); L=.20-.5*abs(x)+r.uniform(-.03,.05); H+=tube('x',[o,o+[x*.15,-L*.4,.045],o+[x*.3+r.normal(0,.012),-L*.75,.050],o+[x*.35+r.normal(0,.02),-L*1.1,.025]],[.010,.008,.005,.001],3,cap=False)
-    c.mesh('beard',H,lambda p,n,k:(mix('#b8ac88','#5c4c34',.5+.6*nz(p*[3,.4,3],20)),.12),rigid='jaw'); c.cut('nose','head',2.) if 0 else None; return c
+        col=('#5c4c3c','#17110c','#8a7860','#a89070','#4a2418','#8a4630','#f0501c'))
+    c=root_face('face_codger','the Old Codger','Has seen every adventurer since the well was dug and remembers the price of each. Deaf on the squinting side.',12,Z,3); lip_teeth(c,[(-.60,.030,.0115,'u'),(.28,.040,.0135,'u'),(-.05,.026,.0125,'l'),(.62,.020,.010,'l')],5,mc=.10)
+    fz=c.HF['front']; yb=c.HF['E'][1]+.075; caps(c,[((.105,yb+.012,fz(.105,yb)+.012),(.3,1,.5),.050,.030),((.140,yb+.002,fz(.14,yb)+.012),(.7,.8,.4),.036,.021),((.070,yb+.012,fz(.07,yb)+.012),(-.1,1,.6),.030,.017)],'brow_l',('#a86a2c','#e0c890')); H=Mesh(); r=np.random.default_rng(2)
+    cy=c.HF['MO'][1]-.095
+    for i in range(23): x=(i-11)*.0135; y_=cy+abs(x)*.55; o=A([x,y_,fz(x,y_)-.012]); L=.20-.5*abs(x)+r.uniform(-.03,.05); H+=tube('x',[o,o+[x*.15,-L*.4,.045],o+[x*.3+r.normal(0,.012),-L*.75,.050],o+[x*.35+r.normal(0,.02),-L*1.1,.025]],[.0125,.0095,.006,.001],4,cap=False)
+    c.mesh('beard',H,lambda p,n,k:(photo(p,n,'root_bark',.22)*mix('#e8dcc0','#a08c6c',step(-.2,.4,nz(p*[3,.4,3],20))),.08),rigid='jaw'); c.cut('nose','head',2.) if 0 else None; return c
 def face_pipsqueak():
-    Z=dict(size=(.200,.205),dep=.16,eye=(.080,.500,.128,.050),mouth=(.360,.075,.55,.022),mz=.165,cheek=((.115,.405,.125),(.062,.050,.055)),chin=((0,.300,.125),(.055,.040,.055)),lid=.55,lidlow=.75,lip=.011,psize=.42,rate=5.2,tiltw=11,lrate=7.,quirk=-1.,nosef=(0,.43,.20),tris=2000,zmax=.34,
+    Z=dict(head=dict(age=.16,gender=.6,weight=1.,muscle=.3,mouth=.25,face={'nose/nose-point-up':1.5,'nose/nose-volume-incr':.8,'cheek/*-cheek-volume-incr':1.6,'head/head-round':1.,'ears/*-ear-shape-pointed':1.,'expression/units/caucasian/eyebrows-left-up':1.5,'expression/units/caucasian/eyebrows-right-up':1.5,'expression/units/caucasian/eye-left-opened-up':1.2,'expression/units/caucasian/eye-right-opened-up':1.2,'expression/units/caucasian/mouth-corner-puller':1.6}),fit=(.285,1.22,.32,.30),mw=.074,mo=.034,mc=.55,pitch=0,z0=.125,ey0=.525,size=(.200,.205),dep=.16,eye=(.080,.500,.128,.050),mouth=(.360,.075,.55,.022),mz=.165,cheek=((.115,.405,.125),(.062,.050,.055)),chin=((0,.300,.125),(.055,.040,.055)),lid=.55,lidlow=.75,lip=.011,psize=.42,rate=5.2,tiltw=11,lrate=7.,quirk=-1.,nosef=(0,.43,.20),tris=3400,zmax=.36,
         brow=[(.035,.590,.150),(.080,.618,.158),(.135,.600,.130)],browr=[.009,.014,.006],
         sym=[([(.185,.47,.06),(.27,.55,.075),(.335,.50,.075),(.30,.40,.07),(.20,.415,.05)],.018,.022,.024,.02,.014),([(.225,.475,.07),(.275,.50,.085),(.285,.455,.085)],.010,.012,.006),([(.05,.66,.08),(.13,.70,.05),(.20,.66,-.01)],.018,.018,.008),([(.12,.30,.07),(.20,.25,.03),(.26,.19,-.01)],.020,.016,.008)],
-        one=[([(0,.470,.150),(.002,.435,.195),(0,.415,.180)],.014,.022,.010),([(0,.64,.09),(.02,.74,.08),(-.03,.82,.06),(.01,.90,.07)],.022,.017,.012,.006)],
+        one=[([(0,.64,.09),(.02,.74,.08),(-.03,.82,.06),(.01,.90,.07)],.022,.017,.012,.006)],
         tend=[([(.16,.32,.07),(.27,.24,.13),(.31,.13,.20),(.26,.06,.24)],.019,.005,1),([(-.16,.32,.07),(-.26,.22,.13),(-.30,.12,.20),(-.24,.05,.24)],.019,.005,1),([(.17,.60,.04),(.28,.68,.08),(.36,.66,.12)],.018,.005),([(-.17,.60,.04),(-.27,.70,.08),(-.36,.70,.12)],.018,.005),([(-.05,.27,.09),(-.08,.18,.13),(-.03,.10,.14)],.015,.004)],
-        col=('#8a6038','#2c1a0e','#d0a468','#c08a50','#6a3a20','#c8603a','#58d8c0'))
-    c=root_face('face_pipsqueak','the Pipsqueak','Barely two hundred years old. Repeats what the Codger says, a little too late and a little too loud.',6,Z,8); pebble_teeth(c,[(-.013,.392,.362,.012,'u'),(.014,.392,.365,.012,'u'),(.040,.330,.352,.008,'l')],.150,9)
+        col=('#7a5a3c','#2c1a0e','#a8865c','#c09a68','#6a2c18','#a8482c','#ff7a18'))
+    c=root_face('face_pipsqueak','the Pipsqueak','Barely two hundred years old. Repeats what the Codger says, a little too late and a little too loud.',6,Z,8); lip_teeth(c,[(-.15,.034,.0125,'u'),(.18,.031,.0125,'u'),(.55,.016,.008,'l'),(-.45,.014,.007,'l')],9,mc=.55); fz=c.HF['front']
     L=Mesh(); o=(.01,.90,.07); leaf(L,o,(.9,.7,.5),(-.4,1,.3),.14,.085,.3); leaf(L,o,(-.8,.9,.4),(.4,1,.3),.11,.07,.3); leaf(L,(-.03,.82,.06),(-.9,.2,.5),(0,1,.3),.07,.045,.3); c.mesh('sprout',L,lambda p,n,k:(mix('#4c8a24','#a8d050',step(.012,.0,np.abs(((p-A(o))*A([1,-1.1,0])).sum(1)))*.6+.5*nz(p,25)),.4,.10),rigid='head'); r=np.random.default_rng(1); F=Mesh()
-    for i in range(12): a=r.uniform(.07,.17)*(-1)**i; y=r.uniform(.385,.45); F+=sphere('x',.0058*r.uniform(.7,1.3),5,3).move(a,y,.196-1.9*(abs(a)-.10)**2-abs(y-.41)*.45-.006)
-    c.mesh('freckles',F,lambda p,n,k:(mix('#e07838','#f0c070',.5+nz(p,99)),.5,.25),rigid='head'); return c
+    for i in range(12): a=r.uniform(.07,.17)*(-1)**i; y=r.uniform(.385,.45); F+=sphere('x',.0058*r.uniform(.7,1.3),5,3).move(a,y,fz(a,y)-.004)
+    c.mesh('freckles',F,lambda p,n,k:(mix('#a8481c','#d89040',.5+nz(p,99)),.3,.12),rigid='head'); return c
 def face_dandy():
-    Z=dict(size=(.200,.270),dep=.165,eye=(.082,.520,.140,.036),mouth=(.325,.082,.42,.013),mz=.19,cheek=((.120,.435,.125),(.050,.040,.055)),chin=((0,.215,.155),(.078,.062,.065)),lid=.02,tilt=.15,lip=.014,moss=-.14,psize=.34,rate=3.,tiltw=8,quirk=2.2,nosef=(0,.42,.23),tris=2300,
+    Z=dict(head=dict(age=.45,gender=1,weight=.4,muscle=.7,mouth=.12,face={'chin/chin-cleft-incr':1.8,'chin/chin-jaw-drop-incr':1.2,'chin/chin-width-incr':.9,'cheek/*-cheek-bones-incr':1.8,'cheek/*-cheek-inner-decr':1.,'nose/nose-greek-incr':1.,'nose/nose-point-up':.8,'expression/units/caucasian/eyebrows-left-up':2.,'expression/units/caucasian/mouth-corner-puller':1.8,'expression/units/caucasian/eye-right-slit':.5}),fit=(.325,1.10,.24,.22),mw=.076,mo=.021,mc=.42,pitch=3,roll=-5,z0=.125,ey0=.535,grain=.0042,size=(.200,.270),dep=.165,eye=(.082,.520,.140,.036),mouth=(.325,.082,.42,.013),mz=.19,cheek=((.120,.435,.125),(.050,.040,.055)),chin=((0,.215,.155),(.078,.062,.065)),lid=.02,tilt=.15,lip=.014,moss=-.14,psize=.34,rate=3.,tiltw=8,quirk=2.2,nosef=(0,.42,.23),tris=3800,
         brow_l=[(.028,.578,.182),(.085,.632,.192),(.155,.610,.150)],brow_r=[(.028,.566,.186),(.085,.584,.196),(.155,.560,.152)],browr=[.014,.019,.005],
-        sym=[([(.006,.372,.205),(.060,.352,.222),(.120,.345,.200),(.165,.395,.180),(.135,.418,.185)],.010,.017,.013,.008,.003),([(.185,.36,.07),(.215,.45,.055),(.21,.56,.03)],.016,.020,.012),([(.07,.185,.14),(.15,.24,.10),(.195,.33,.06)],.016,.016,.010),([(.17,.23,.05),(.26,.17,.01),(.32,.10,-.01)],.018,.014,.006)],
-        one=[([(0,.560,.165),(0,.490,.200),(.002,.425,.232),(0,.400,.205)],.013,.017,.021,.012),([(.16,.66,.08),(.08,.76,.17),(-.06,.80,.21),(-.17,.74,.19),(-.18,.67,.17),(-.12,.655,.18)],.026,.038,.040,.030,.018,.006),([(.17,.63,.05),(.14,.78,.10),(.00,.875,.13),(-.15,.86,.11),(-.25,.77,.08),(-.235,.70,.09)],.024,.034,.036,.028,.018,.006),([(.19,.60,.02),(.24,.76,.04),(.13,.90,.05),(-.04,.95,.04),(-.20,.92,.02)],.022,.030,.028,.022,.008),([(0,.185,.185),(.006,.12,.215),(-.010,.065,.200),(.012,.04,.215)],.020,.016,.009,.003)],
+        sym=[([(.006,.330,.222),(.050,.318,.232),(.105,.318,.205),(.150,.360,.180),(.130,.385,.180)],.007,.012,.010,.007,.003),([(.185,.36,.07),(.215,.45,.055),(.21,.56,.03)],.016,.020,.012),([(.07,.185,.14),(.15,.24,.10),(.195,.33,.06)],.016,.016,.010),([(.17,.23,.05),(.26,.17,.01),(.32,.10,-.01)],.018,.014,.006)],
+        one=[([(.16,.66,.08),(.08,.76,.17),(-.06,.80,.21),(-.17,.74,.19),(-.18,.67,.17),(-.12,.655,.18)],.026,.038,.040,.030,.018,.006),([(.17,.63,.05),(.14,.78,.10),(.00,.875,.13),(-.15,.86,.11),(-.25,.77,.08),(-.235,.70,.09)],.024,.034,.036,.028,.018,.006),([(.19,.60,.02),(.24,.76,.04),(.13,.90,.05),(-.04,.95,.04),(-.20,.92,.02)],.022,.030,.028,.022,.008),([(0,.185,.185),(.006,.12,.215),(-.010,.065,.200),(.012,.04,.215)],.020,.016,.009,.003)],
         tend=[([(.17,.28,.06),(.28,.22,.12),(.35,.12,.18),(.30,.03,.23)],.022,.005,1),([(-.17,.28,.06),(-.28,.20,.12),(-.34,.10,.18),(-.29,.02,.24)],.022,.005,1),([(-.21,.62,.03),(-.31,.60,.09),(-.33,.48,.13),(-.28,.44,.15)],.020,.005),([(.21,.44,.03),(.30,.42,.09),(.35,.50,.12)],.020,.005)],
-        col=('#8a5a3e','#2c1410','#d8a880','#c89068','#4c1c34','#b8483c','#e8c840'),hair=('#241226','#7a4a78'))
-    c=root_face('face_dandy','the Dandy','Was planted by a duchess, he says. Winks at everybody, pays nobody, sings when he thinks he is alone.',9,Z,13); pebble_teeth(c,[(x*.0195,.352+18*.42*(x*.0195)**2*.8,.318+18*.42*(x*.0195)**2,.0098,'u') for x in range(-3,4)],.172,3,special=.0195*2)
+        col=('#6e4e3a','#2c1410','#a07c5e','#b89070','#4a1a20','#9a4030','#ff8a10'),hair=('#1c0e14','#6a3c3a'),hairm=lambda p,q:step(.655,.69,p[:,1])*step(-.03,.03,np.hypot(p[:,0]/.215,(p[:,1]-.45)/.24)-1))
+    c=root_face('face_dandy','the Dandy','Was planted by a duchess, he says. Winks at everybody, pays nobody, sings when he thinks he is alone.',9,Z,13); lip_teeth(c,[(x*.27,.024,.0098,'u') for x in range(-3,4)],3,special=c.HF['MO'][0]+.54*.076*.86,mc=.42)
     F=Mesh(); o=A([.205,.625,.105]); f=unit((.5,.2,1)); x=unit(np.cross([0,1,0],f)); y=np.cross(f,x)
     for i in range(6): a=i*math.pi/3; leaf(F,o,x*math.cos(a)+y*math.sin(a)+f*.35,f,.078,.050,.12)
     for a in (3.6,4.6): leaf(F,o-f*.01,x*math.cos(a)+y*math.sin(a),f,.12,.05,.2)
     q=lambda p:np.linalg.norm(p-o,axis=1); c.mesh('flower',F,lambda p,n,k:(np.where((q(p)>.083)[:,None]|(((p-o)@f)<.004)[:,None],mix('#2c5a28','#6a9a3c',.5+nz(p,30)),ramp(np.clip(q(p)/.08,0,1),'#f0e8a0','#6a78e8','#2c3cb0')),.4,.12),rigid='head'); c.mesh('stamen',sphere('x',.014,7,5).move(*(o+f*.014-[0,.014,0])),lambda p,n,k:(col('#f0c030')*np.ones((len(p),1)),.3,.2),rigid='head'); T=Mesh()
     for m in (1,-1):
-        for j in range(4): e=A([m*(.052+.022*j),.533+.010*math.sin(j*1.05),.182-.008*j]); T+=tube('x',[e,e+[m*(.004+.006*j),.012,.018],e+[m*(.010+.009*j),.026,.016]],[.0034,.0026,.0005],3,cap=False)
+        for j in range(4): E_=c.HF['E']; er_=c.HF['er']; e=A([m*(E_[0]+er_*(-.75+.5*j)),E_[1]+er_*(.52+.12*math.sin(j*1.05)),E_[2]+er_*(.86-.10*j)]); T+=tube('x',[e,e+[m*(.004+.006*j),.012,.018],e+[m*(.010+.009*j),.026,.016]],[.0034,.0026,.0005],3,cap=False)
     c.mesh('lashes',T,lambda p,n,k:(col('#1c0c0c')*np.ones((len(p),1)),.3),rigid='head'); return c
 
 # ===================================================================== THE THIEVING ROOT (area 3). Wall = z 0, the hole at y 1.1

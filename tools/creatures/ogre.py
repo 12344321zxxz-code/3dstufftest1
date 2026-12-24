@@ -29,6 +29,25 @@ def stick(c,name,M,paint,at=None,dens=1.,crease=70,bump=None):
     h=c._hum; b=np.unique(h['F']); q=V if at is None else A(at); W=h['W'][b[cKDTree(h['X'][b]).query(q)[1]]]; W=W/(W.sum(1)[:,None]+1e-9)
     c.parts.append(dict(name=name,V=V,F=np.vstack(F),WW=W,paint=paint,bones=None,focus=(),dens=dens,bump=bump,crease=crease,flesh=False,p=6,rigid=None,jaw=False,shade=1.)); return c
 def lay(c,P,off=.0): s=c.pts['surf'](P); return s+c.pts['N'](P)*off          # pull points on to the skin, then lift them
+def face_skin(c,p,k,r,g,s=1.,seed=0,stubble=.7,lines=1.):
+    """what makes a cheek a cheek: pores, liver spots, broken veins, forehead lines, crow's feet, stubble, grime in the folds. s = head size against a man's"""
+    pt=c.pts; eL,eR=pt['eye_l'],pt['eye_r']; ey=(eL+eR)/2; h=c.h('head'); a=(p-ey)/s; R=pt['eye_r_']/s; f=step(.21,.13,np.linalg.norm((p-(ey-[0,.02*s,.08*s]))/s,axis=1))*(p[:,1]>pt['chin'][1]-.05*s)
+    m=f>0; 
+    if not m.any(): return r,g
+    q=(p[m]-ey)/s; F=f[m]; x=r[m].copy(); G=g[m].copy(); cv=k.cav[m]; ax=np.abs(q[:,0])
+    b=nz(q,30,seed); b2=nz(q,17,seed+3); x=mix(x,'#7c3c34',step(.08,.34,b2)*.42*F); x=mix(x,'#5f6a48',step(.10,.36,-b2+.1*b)*.34*F); x=mix(x,'#6b4a2c',step(.24,.34,nz(q,58,seed+5))*.45*F); x=mix(x,'#d0b894',step(.16,.4,nz(q,44,seed+8))*.22*F)
+    w1=worley(q*360)[0]; x=x*(1-.34*step(.42,.12,w1)*F)[:,None]; x=x*(1+.20*noise3(q*230+seed)*F)[:,None]                                                                            # pores, grain
+    chk=np.exp(-((ax-.036)/.024)**2-((q[:,1]+.040)/.026)**2)+np.exp(-(ax/.020)**2-((q[:,1]+.035)/.022)**2); x=mix(x,'#8c2f34',np.clip(chk,0,1)*F*(.30+.55*vein(q,46,.10,seed+2)))              # broken veins on cheeks and nose
+    y=q[:,1]-R*1.9; wv=np.abs(np.sin(np.pi*(y/.0125+.9*noise3(q*[30,14,30]+seed)+.35*np.cos(q[:,0]*46)))); fh=step(0,.008,y)*step(.078,.050,y)*step(.070,.045,ax)*(q[:,2]>-.06); x=mix(x,x*.42,step(.30,.04,wv)*fh*F*.75*lines); x=mix(x,'#c8ae88',step(.62,.95,wv)*fh*F*.14*lines)
+    cf=np.hypot(ax-abs(eL[0]-ey[0])/s,q[:,1]); an=np.arctan2(q[:,1],ax-abs(eL[0]-ey[0])/s); x=mix(x,x*.45,step(.35,.05,np.abs(np.sin(an*7.5+2*noise3(q*40))))*step(R*1.35,R*1.7,cf)*step(R*3.6,R*2.2,cf)*F*.62*lines)     # crow's feet and bags
+    st=step(pt['mouth'][1]+.028*s,pt['mouth'][1]-.004*s,p[m][:,1])*step(.03,.08,np.linalg.norm((p[m]-pt['mouth'])/s*[.62,1.6,1],axis=1)+.03); x=mix(x,'#1e1814',np.clip(st*stubble*(.25+.75*step(.30,.62,noise3(q*[420,300,420]+seed+4))),0,1)*F*.62)
+    x=mix(x,'#2a2016',np.clip(-cv*1.7,0,.65)*F); x=mix(x,'#33291a',step(.05,.42,nz(q*[1,.45,1],21,seed+9)-.4*cv)*.42*F); r=r.copy(); g=g.copy(); r[m]=x; g[m]=np.where(F>.3,np.minimum(G,.17),G); return r,g
+def relax(c,centres,rad,it=8):
+    """smooths the body mesh round some points (hard edges that strong morphs leave)"""
+    from scipy.spatial import cKDTree; from scipy.sparse import coo_matrix; from creatures.human import _vnorm
+    h=c._hum; X=h['X']; F=h['F']; V=c.parts[0]['V']; ix=cKDTree(X).query(V)[1]; e=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); L=coo_matrix((np.ones(2*len(e)),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(len(X),)*2).tocsr(); L.data[:]=1; d=np.asarray(L.sum(1)).ravel()[:,None]+1e-9; w=np.max([step(r,r*.45,np.linalg.norm(X-A(o),axis=1)) for o,r in zip(centres,rad)],0)[:,None]*(np.asarray(L.sum(1))>0)
+    for _ in range(it): X+=w*.6*((L@X)/d-X)
+    c.parts[0]['V']=X[ix]; c.parts[0]['N']=_vnorm(X,F)[ix]
 # ------------------------------------------------------------- disease
 def pusts(c,groups,skincol,seed=1,avoid=(),burst=.18):
     """weeping pustules that rise out of the skin with a wide foot in the colour of the skin. groups=[(point,spread,count,rmin,rmax)] -> list (centre,normal,r,burst) for the skin paint"""
@@ -50,7 +69,7 @@ def pusts(c,groups,skincol,seed=1,avoid=(),burst=.18):
     C=A([x[0] for x in L]); NN=A([x[1] for x in L]); R=A([x[2] for x in L]); B=A([x[3] for x in L]); f_=1.75/c.H
     def paint(p,n,k):
         i=np.argmin(np.linalg.norm(p[:,None]-C[None],axis=2)-R*.5,1); q=p-C[i]; t=(q*NN[i]).sum(1)/R[i]; rad=np.linalg.norm(q-NN[i]*(t*R[i])[:,None],axis=1)/R[i]; x=step(.98,.30,rad+.12*nz(p*f_,40)); r=mix(mix(skincol,'#8e2f33',.72),'#a8583c',step(0,.45,x)); r=mix(r,mix('#d2c27c','#a89242',.5+nz(p,18,3)),step(.45,.9,x)); r=mix(r,'#6e2030',vein(p*f_,34,.05,4)*step(1.3,.5,rad)*.6)
-        r=np.where((B[i]&(rad<.48))[:,None],mix('#480c12','#8a6a30',step(-.1,.3,nz(p*f_,50))),r); return r,.18+.42*x
+        r=np.where((B[i]&(rad<.48))[:,None],mix('#480c12','#8a6a30',step(-.1,.3,nz(p*f_,50))),r); return r*(1+.18*nz(p*f_,60))[:,None],.12+.40*step(.8,1.,x)
     stick(c,'pustules',M,paint,at,dens=1.2,crease=180); return L
 def pust_skin(L,p,r,g,drip=7.,seed=0):
     """inflamed skin round each pustule, and the pus that runs down from the big ones"""
@@ -58,8 +77,8 @@ def pust_skin(L,p,r,g,drip=7.,seed=0):
     for s,N,R,b in L:
         q=p-s; d=np.linalg.norm(q,axis=1); red=np.maximum(red,step(R*3.,R*1.3,d)); m=(q[:,1]<0)&(q[:,1]>-R*drip)
         if R>.012: w=np.abs(q@unit(np.cross(N,[0,1,.01]))+.25*R*np.sin(q[:,1]/R*1.7+s[0]*90)); dn=np.abs(q@unit(N*[1,0,1]+1e-6)); wet=np.maximum(wet,m*step(R*.38,R*.10,w)*step(R*2.8,R*1.2,dn)*step(-R*drip,-R*drip*.6,q[:,1]))
-    r=mix(r,'#8e2f33',red*.72*np.clip(.85+.6*nz(p,14,seed),0,1)); r=mix(r,'#b8a452',wet*.7); return r,np.clip(g+.08*red+.4*wet,0,.65)
-def sick(c,base,second,dark,L=(),k0=.62,seed=0,extra=None,hair=None,dirt=1.):
+    r=mix(r,'#8e2f33',red*.72*np.clip(.85+.6*nz(p,14,seed),0,1)); r=mix(r,'#b8a452',wet*.7); return r,np.clip(g+.03*red+.32*wet,0,.55)
+def sick(c,base,second,dark,L=(),k0=.62,seed=0,extra=None,hair=None,dirt=1.,fs=1.,stub=.7,lines=1.):
     """diseased living skin over the photo skin: sallow base, second tone in patches, livid marbling, blood in hands, feet, knees and elbows, dirt low down, coarse hair where hair(p,n) says"""
     f=1.75/c.H; ex=[c.t('hand_l'),c.t('hand_r'),c.t('foot_l'),c.t('foot_r')]; jt=[c.h(b+s) for b in ('forearm_','shin_','hand_') for s in 'lr']
     def fn(p,n,k):
@@ -68,6 +87,7 @@ def sick(c,base,second,dark,L=(),k0=.62,seed=0,extra=None,hair=None,dirt=1.):
         r=mix(r,'#5c3f58',vein(q,3.4,.045,seed+3)*.30); r=mix(r,'#46585a',vein(q,8.,.05,seed+4)*.28*step(-.1,.3,nz(q,4,seed+9))); r=mix(r,dark,np.clip(-k.cav*1.2,0,.55)); r=r*(1+.14*nz(q,34,seed+4))[:,None]
         r=mix(r,'#2e2618',step(.0,.5,nz(q*[1,.5,1],7,seed+6)+.45*step(.55,.05,q[:,1])-.35*k.cav)*.55*dirt); g=.13+.12*step(.1,.5,nz(q,6,seed+7))
         if hair is not None: r=mix(r,'#1c140e',np.clip(hair(p,n),0,1)*step(.12,.42,noise3(q*[260,34,150]+seed))*.75)
+        if ph is not None and getattr(k,'skin',None) is not None: r,g=face_skin(c,p,k,r,g,fs,seed,stub,lines)
         if len(L): r,g=pust_skin(L,p,r,g,seed=seed)
         if extra: r,g=extra(p,n,k,r,g)
         return r,g
@@ -86,20 +106,21 @@ def ogre():
     P_=lambda p,n,k:SH['paint'](p,n,k)
     pt=human(c,H=2.75,age=.72,muscle=.85,weight=1.15,hunch=27,neckf=20,armdown=54,elbow=20,stance=8,toeout=20,curl_l=.32,curl_r=1.,skin='middleage_lightskinned_male_diffuse',prop={'head':1.42,'hand':1.30,'finger':(.95,1.25),'forearm':(1.05,1.28),'uparm':(1.10,1.15),'thigh':(.76,1.22),'shin':(.76,1.25),'foot':1.25,'torso':(1.04,1.18),'neck':(.7,1.35)},face=OGF,disp=disp,hide=lambda X:(X[:,1]<1.30)&(X[:,1]>1.02)&(np.abs(X[:,0])<.62),paint=P_,skindetail=1.6,mouth=.35)
     hd=c.h('head'); eL,eR=pt['eye_l'],pt['eye_r']; hx=c._hum['X']; hb=c._hum['b']; print('eyes',eL.round(3),eR.round(3),pt['eye_r_'],'nose',A(pt['nose']).round(3),'chin',A(pt['chin']).round(3),'mouth',A(pt['mouth']).round(3),'ear',pt['ear_l'].round(3),'head',hd.round(3))
+    relax(c,[pt['mouth']+A([m*x,y,z]) for m in (1,-1) for x,y,z in ((.135,-.03,-.07),(.115,-.085,-.05),(.15,.03,-.09))],[.075,.06,.07]*2,10)
     RL,RR=.080,pt['eye_r_']*1.06; eL=eL+[.022,-.010,-.004]; NS=A([.012,eR[1]-.095,eR[2]+.115])
     c.eye('l',RL,pos=eL,iris='#b8a02c',white='#c8b880',psize=.26,isize=.52,look=(-.05,.05,1),veins=1.1,tris=200); c.eye('r',RR,pos=eR+[0,0,.004],iris='#8a7a34',white='#bdac80',psize=.36,isize=.62,look=(.06,.02,1),veins=.8)
     ch,hp_=c.h('chest'),c.h('hips'); av=[(eL,.105),(eR,.055),(pt['mouth'],.12),(NS,.06)]
     PL=pusts(c,[(eL+[.07,.17,-.10],.055,9,.010,.034),(eL+[.09,-.12,-.05],.045,6,.007,.020),(eR+[-.05,.11,-.02],.035,3,.007,.014),(pt['chin']+[-.08,.02,.0],.05,4,.007,.016),(c.h('uparm_l')+[.02,.10,.06],.10,8,.014,.050),(c.at('uparm_l',.7),.08,5,.010,.028),(c.at('chest',.35)+[-.16,0,.45],.11,9,.012,.042),(c.at('spine',.4)+[.18,0,.5],.10,8,.012,.040),(c.at('forearm_l',.5)+[0,.05,.1],.07,6,.010,.026),(c.h('hand_r')+[-.03,.03,.02],.05,4,.008,.016),(c.at('shin_r',.35)+[-.05,0,.15],.07,6,.010,.030),(c.at('shin_l',.45)+[.05,0,.15],.07,5,.010,.028),(c.at('chest',.7)+[-.14,.05,-.35],.12,8,.014,.050)],'#948a68',3,avoid=av)
     ha=lambda p,n:np.maximum(step(.50,.28,np.linalg.norm(p-c.at('forearm_r',.5),axis=1)),np.maximum(step(.40,.2,np.linalg.norm(p-c.at('forearm_l',.6),axis=1)),np.maximum(step(.34,.10,np.linalg.norm(p-(c.at('chest',.55)+[0,0,.42]),axis=1)),step(.95,.6,p[:,1])*.8)))*step(-.3,.2,nz(p,3,8))
     def ex(p,n,k,r,g):
-        q=p-hd; e1=np.linalg.norm(p-eL,axis=1); e2=np.linalg.norm(p-eR,axis=1); r=mix(r,'#8a3238',step(.150,.078,e1)*.72); r=mix(r,'#5e3440',step(.075,.036,e2)*.65); no=np.linalg.norm((p-NS)*[1,1,.7],axis=1); r=mix(r,'#8c4648',step(.085,.03,no+.02*nz(p,20))*.6); g=np.clip(g+.25*step(.12,.08,e1)+.12*step(.08,.03,no),0,1)
+        q=p-hd; e1=np.linalg.norm(p-eL,axis=1); e2=np.linalg.norm(p-eR,axis=1); r=mix(r,'#8a3238',step(.150,.078,e1)*.72); r=mix(r,'#5e3440',step(.075,.036,e2)*.65); no=np.linalg.norm((p-NS)*[1,1,.7],axis=1); r=mix(r,'#8c4648',step(.085,.03,no+.02*nz(p,20))*.6); g=np.where(e1<.13,np.minimum(g,.18),g)
         mo=np.linalg.norm((p-pt['mouth'])*[.62,1.2,1],axis=1); r=mix(r,'#4e2028',step(.075,.045,mo)*.55); r=mix(r,'#6a1614',step(.10,.05,mo+.03*nz(p*[1,.4,1],22,2))*(p[:,1]<pt['mouth'][1]+.02)*.55); r=mix(r,'#7a7a34',step(-.02,.25,nz(p*[1,.35,1],12,6))*step(.18,.06,np.linalg.norm((p-pt['chin'])*[1,.6,1],axis=1))*.4)
         br=np.exp(-((p[:,1]-(eR[1]+.055))/.018)**2)*(p[:,2]>eR[2]-.03)*step(.0,.35,noise3(p*[210,30,60])); r=mix(r,'#241a12',br*.6); o=ch+[-.10,.10,0]; sc=step(.020,.008,np.abs((p-o)@unit([.8,.55,0])))*(p[:,2]>ch[2]+.2)*(np.abs((p-o)@unit([-.55,.8,0]))<.20); return mix(r,'#c09a86',sc*.8),g
-    SH['paint']=sick(c,'#a0946c','#8a8a66','#5a4048',PL,.70,2,ex,ha)
+    SH['paint']=sick(c,'#a0946c','#8a8a66','#5a4048',PL,.70,2,ex,ha,fs=2.05,stub=.8)
     # a hot swollen rim round the big eye
     a_=np.linspace(0,2*np.pi,25); rim=[]
     for t in a_: a=A([math.cos(t)*RL*1.04,math.sin(t)*RL*(.80 if math.sin(t)>0 else .86)-.002,0]); rim.append(eL+[a[0],a[1],math.sqrt(max(0,(RL*1.06)**2-a[0]**2-a[1]**2))+.002+.010*abs(math.sin(t))])
-    c.mesh('lids_l',tube('x',rim,.0165+.006*np.abs(np.sin(a_)),8,cap=False),lambda p,n,k:(mix(mix('#84403e','#7a6a50',.4+nz(p,24)),'#b8a058',step(.15,.5,nz(p,34,2))*.6),.4),rigid='head',dens=1.4,crease=180)
+    c.mesh('lids_l',tube('x',rim,.0165+.006*np.abs(np.sin(a_)),8,cap=False),lambda p,n,k:(mix(mix(mix('#7a3a38','#7a6a50',.4+nz(p,24)),'#a89250',step(.15,.5,nz(p,34,2))*.6),'#4a1a20',vein(p,17,.07,3)*.6)*(1+.30*nz(p,75)-.25*step(.4,.1,worley(p*170)[0]))[:,None],.15),rigid='head',dens=1.4,crease=180)
     # teeth and tusks, drool
     lt=hx[np.unique(hb['f_helper-lower-teeth'])]; ut=hx[np.unique(hb['f_helper-upper-teeth'])]; T,T2=Mesh(),Mesh(); zf=lambda V,x:V[np.abs(V[:,0]-x)<.018][:,2].max() if (np.abs(V[:,0]-x)<.018).any() else V[:,2].max()-.03
     ly,uy=lt[:,1].max(),ut[:,1].min(); w=np.abs(lt[:,0]).max()
@@ -206,7 +227,7 @@ def locks(c,name,V,F,ok,n,L,r,paint,seed=1,down=(0,-1,0),lift=.5,dens=.6):
     """n hair locks on the faces of a mesh for which ok(centres,normals) holds"""
     g=np.random.default_rng(seed); nn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); ar=np.linalg.norm(nn,axis=1); nn/=ar[:,None]+1e-12; ce=V[F].mean(1); w=ar*np.clip(ok(ce,nn),0,None); M=Mesh(); at=[]
     for i in g.choice(len(F),n,p=w/w.sum()):
-        o=(g.dirichlet([1,1,1])[:,None]*V[F[i]]).sum(0); N=nn[i]; d=unit(N*lift+A(down,float)*.8+g.normal(0,.28,3)); l=L*(.6+.8*g.random()); s=unit(np.cross(d,N))*g.choice([-1,1]); m=tube('x',[o-N*r,o+d*l*.45+N*l*.10+s*l*.08,o+d*l+A(down)*l*.25],[r,r*.8,r*.08],3,cap=False); M+=m; at+=[o]*sum(len(v) for v,_,_ in m.parts.values())
+        o=(g.dirichlet([1,1,1])[:,None]*V[F[i]]).sum(0); N=nn[i]; d=unit(N*lift+A(down,float)*.8+g.normal(0,.28,3)); l=L*(.6+.8*g.random()); s=unit(np.cross(d,N))*g.choice([-1,1]); D=A(down); m=tube('x',[o-N*r,o+d*l*.35+N*l*.06,o+d*l*.62+D*l*.20+s*l*.05,o+d*l*.72+D*l*.55+s*l*.03],[r,r*.92,r*.62,r*.06],3,cap=False); M+=m; at+=[o]*sum(len(v) for v,_,_ in m.parts.values())
     stick(c,name,M,paint,at,dens=dens,crease=180)
 FUR=lambda c1,c2,seed=0:(lambda p,n,k:(mix(tint(photo(p,n,'fur_wool',.25),c1,.8),c2,step(-.3,.5,nz(p,9,seed)-.5*k.cav))*(.85+.5*noise3(p*[190,40,190]+seed))[:,None],.06))
 SACK=lambda p,n,k:(mix(mix(tint(photo(p,n,'cloth_sack',.30),'#75664a',.5),'#2e2414',step(-.1,.4,nz(p*[1,.5,1],8,2)-.3*k.cav)*.8),'#5a1a14',step(.2,.4,nz(p,11,5))*.6),.06)
@@ -222,8 +243,8 @@ def collar(c,chain=.16):
     o=c.at('neck',.30); ax=unit(c.t('neck')-c.h('neck')); F=c_frame(ax,[0,0,1]); a=np.linspace(0,2*np.pi,25); D=[F@A([math.sin(t),0,math.cos(t)]) for t in a]; r=A([(c.pts['surf']((o+d*.075)[None])[0]-o)@d for d in D]); r=np.maximum(r,np.median(r)*.9); r=(np.roll(r[:-1],1)+2*r[:-1]+np.roll(r[:-1],-1))/4; r=np.append(r,r[0])+.008; P=A([o+d*q for d,q in zip(D,r)]); M=Mesh()
     for h in (-.012,0,.012): M+=tube('x',P+ax*h,.0085,6,cap=False)
     e=P[1]+D[1]*.012; c.mesh('collar',M+tube('x',[P[1]-D[1]*.004,e],[.014,.014],6),IRON,rigid='neck'); c.bone('chain','neck',e,e-[0,chain,-.01],.02,spring=(.12,.15,1.),skin=False); c.mesh('leash',links([e,e-[0,chain,-.012]],.021,.0050),IRON,rigid='chain')
-def mutant(id,name,hp,note,weapon,mass,H,skin,cols,face={},prop={},PL=(),extra=None,hair=None,disp=None,sores=(),av=(),k0=.62,eyes=dict(iris='#7a5a2c'),mouth=.32,cl=.4,cr=.4,rag=(.05,.16),share=.75,**kw):
-    c=Creature(id,name,'trogs','a25',hp,note=note,weapon=weapon,mass=mass,tex=1024); c.uvshare=share; SH={}
+def mutant(id,name,hp,note,weapon,mass,H,skin,cols,face={},prop={},PL=(),extra=None,hair=None,disp=None,sores=(),av=(),k0=.62,eyes=dict(iris='#7a5a2c'),mouth=.32,cl=.4,cr=.4,rag=(.05,.16),share=.75,stub=.6,lines=1.,**kw):
+    c=Creature(id,name,'trogs','a25',hp,note=note,weapon=weapon,mass=mass,tex=2048); c.uvshare=share; SH={}
     fc={'forehead/forehead-trans-backward':.6,'forehead/forehead-nubian-incr':.8,'eyebrows/eyebrows-trans-forward':1.6,'eyebrows/eyebrows-trans-down':.5,'mouth/mouth-trans-forward':1.6,'mouth/mouth-scale-horiz-incr':1.2,'mouth/mouth-philtrum-volume-incr':1.2,'chin/chin-prognathism-incr':1.,'chin/chin-height-decr':.6,'nose/nose-scale-vert-decr':.8,'nose/nose-flaring-incr':1.5,'nose/nose-width3-incr':1.2,'nose/nose-base-up':.8,'stomach/stomach-navel-in':.8,**face}
     pr={'head':1.28,'hand':1.30,'finger':(1.1,1.),'uparm':(1.25,1.1),'forearm':(1.28,1.12),'thigh':(.66,1.02),'shin':(.64,1.02),'foot':1.25,'neck':(.75,1.05),**prop}
     pt=human(c,H=H,skin=skin,prop=pr,face=fc,disp=disp,paint=lambda p,n,k:SH['p'](p,n,k),mouth=mouth,curl_l=cl,curl_r=cr,stance=11,toeout=22,armdown=56,elbow=20,skindetail=1.5,**kw); eL,eR=pt['eye_l'],pt['eye_r']; R=pt['eye_r_']; NS=A([0,eR[1]-R*2.2,(eL[2]+eR[2])/2+R*2.4]); c.NS=NS
@@ -233,7 +254,7 @@ def mutant(id,name,hp,note,weapon,mass,H,skin,cols,face={},prop={},PL=(),extra=N
         e=np.minimum(np.linalg.norm(p-eL,axis=1),np.linalg.norm(p-eR,axis=1)); r=mix(r,'#5a2430',step(R*2.3,R*1.05,e)*.70); r=mix(r,'#92443f',step(.032,.010,np.linalg.norm((p-NS)*[1,1,.6],axis=1)+.006*nz(p,60))*.6); m=np.linalg.norm((p-pt['mouth'])*[.6,1.3,1],axis=1); r=mix(r,'#5a1e24',step(.032,.018,m+.004*nz(p,60))*.55); r=mix(r,'#5a5a28',step(-.02,.3,nz(p*[1,.4,1],26,6))*step(.075,.03,np.linalg.norm((p-pt['chin'])*[1,.6,1],axis=1))*.45)
         br=np.exp(-((p[:,1]-(eR[1]+R*1.75))/(R*.5))**2)*(p[:,2]>eR[2]-R)*step(.0,.35,noise3(p*[330,60,90])); r=mix(r,'#221810',br*.6); r=mix(r,'#7a2c28',step(.075,.055,np.linalg.norm(p-c.at('neck',.3),axis=1))*step(-.3,.3,nz(p,24))*.6)
         return extra(c,pt,p,n,k,r,g) if extra else (r,g)
-    SH['p']=sick(c,cols[0],cols[1],cols[2],PL,k0,hp,ex,hair); c.pf=SH['p']; claws(c,.014,.0040,col=('#2a2018','#6a5636'))
+    SH['p']=sick(c,cols[0],cols[1],cols[2],PL,k0,hp,ex,hair,fs=np.linalg.norm(eL-eR)/.064,stub=stub,lines=lines); c.pf=SH['p']; claws(c,.014,.0040,col=('#2a2018','#6a5636'))
     if rag: hy=c.h('hips')[1]; dress(c,'rag',lambda p,n,w:np.minimum(np.minimum(hy+rag[0]+.012*np.sin(p[:,0]*31)-p[:,1],p[:,1]-(hy-rag[1]+.05*noise3(p*26))),(w(['hips','thigh_l','thigh_r','spine'])-.5)*.1),off=.014,push=lambda p,n:.010*np.clip(hy-p[:,1],0,1)*6,paint=SACK,smooth=3)
     collar(c); c.std_cuts(hands=True); return c,pt
 def ape_clips(c,st,wild=1.):
@@ -253,7 +274,7 @@ def mutant_boil():
     def ex(c,pt,p,n,k,r,g): d=step(.20,.02,np.linalg.norm(p-c.at('hand_l',.6),axis=1)); return mix(r,mix('#1e1614','#5a4a34',.5+nz(p*[1,.3,1],40)),d*.92),g
     c,pt=mutant('mutant_boil','Boil',1,'Too full of pus to live long. One hand withered to a twig. Will not hit first.','his one good hand',24,1.12,'old_lightskinned_male_diffuse',('#aa9c68','#90805a','#6a3c3c'),face={'cheek/*-cheek-inner-decr':1.5,'eyes/*-eye-bag-incr':1.5,'eyes/*-eye-scale-incr':1.2,'mouth/mouth-angles-down':1.5,'chin/chin-prognathism-incr':0,'chin/chin-prominent-decr':1.,'ears/*-ear-scale-incr':.8},prop={'hand_l':.72,'finger_l':(1.1,.55),'forearm_l':(1.05,.55),'uparm_l':(1.05,.75)},sores=so,extra=ex,eyes=dict(iris='#6f8a92'),cl=1.05,cr=.45,age=.95,muscle=.28,weight=.30,hunch=48,neckf=26)
     a,b=c.h('forearm_l'),c.h('hand_l'); d=unit(b-a); F=c_frame(d,[0,.3,1]); P=lay(c,A([a+(b-a)*(.20+.72*i/44)+F@A([math.sin(i*1.05),0,math.cos(i*1.05)])*.04 for i in range(45)]),.004); stick(c,'bandage',Mesh()+tube('x',np.vstack([P,b+[.02,-.05,.03],b+[.03,-.12,.03]]),[.0085]*45+[.007,.002],5),lambda p,n,k:(mix(tint(photo(p,n,'cloth_linen',.12),'#9a8c68',.5),'#7a4a1a',step(-.05,.35,nz(p,16))*.75),.06))
-    h=c.h('head'); B=c.parts[0]; locks(c,'hair',B['V'],B['F'],lambda q,n:((q[:,1]>h[1]+.10)&(q[:,2]<h[2]+.05))*step(-.1,.3,noise3(q*22)),110,.085,.0042,FUR('#8a8068','#3a3022'),3,lift=.25)
+    h=c.h('head'); B=c.parts[0]; locks(c,'hair',B['V'],B['F'],lambda q,n:((q[:,1]>h[1]+.10)&(q[:,2]<h[2]+.05))*step(-.1,.3,noise3(q*22)),230,.10,.0036,FUR('#8a8068','#3a3022'),3,lift=.30)
     st=dict(pose={'hips@':(0,-.05,0),'head':(-22,0,14)},arm_l=(38,2,112),arm_r=(16,6,46),breath=2.4,sway=3,twitch=.6,stride=.26,step=1.05,lift=.03,limp=.7,waddle=8,swing=6,lean=10); X=ape_clips(c,st,.6); rake(X); bite(X)
     cw={'hips@':(0,-.20,-.03),'spine':(26,-14,0),'head':(-8,22,10),'uparm_r':(-112,0,30),'forearm_r':(-86,0,0),'uparm_l':(-30,0,-10)}; X('sig_cower',3.,None,[(.35,cw,'snap'),(1.2,{**cw,'spine':(30,-14,4)}),(1.8,{**cw,'head':(-20,-6,-6),'uparm_r':(-96,0,24)}),(2.4,cw)],ev={'voice':.3}); return c
 def mutant_paw():
@@ -262,7 +283,7 @@ def mutant_paw():
     G={}
     def ex(c,pt,p,n,k,r,g): G.setdefault('f',fr(c)); f=G['f'](p); d=step(.15,.02,np.linalg.norm(p-c.at('hand_l',.6),axis=1)); r=mix(r,mix('#1e1614','#5a4a34',.5+nz(p*[1,.3,1],40)),d*.9); return mix(r,FUR('#3e2c20','#140e0a')(p,n,k)[0],f*.92),g*(1-.6*f)
     c,pt=mutant('mutant_paw','Paw',3,'All his growth went into one furry arm. The other hand died of envy.','one enormous arm',46,1.20,'middleage_lightskinned_male_diffuse',('#a08670','#7c6a5e','#5a3038'),face={'head/head-back-scale-depth-incr':1.,'eyebrows/eyebrows-trans-forward':2.4,'chin/chin-width-incr':1.6,'chin/chin-prognathism-incr':2.,'nose/nose-compression-compress':1.,'mouth/mouth-scale-horiz-incr':1.8,'cheek/*-cheek-bones-incr':1.5,'torso/torso-muscle-dorsi-incr':1.},prop={'head':1.15,'uparm_r':(1.42,1.75),'forearm_r':(1.45,1.95),'hand_r':1.95,'finger_r':(.9,1.3),'uparm_l':(1.0,.8),'forearm_l':(1.0,.65),'hand_l':.75,'finger_l':(1.,.6)},extra=ex,eyes=dict(iris='#8a4a1c'),cl=1.,cr=.5,age=.6,muscle=.95,weight=.65,hunch=44,neckf=24)
-    f=fr(c); B=c.parts[0]; P=FUR('#46321f','#130d09'); locks(c,'fur',B['V'],B['F'],lambda q,n:f(q)**2,620,.075,.0085,P,5,lift=.38); h=c.h('head'); locks(c,'mane',B['V'],B['F'],lambda q,n:((q[:,1]>h[1]+.07)&(q[:,2]<h[2]+.045)).astype(float),170,.075,.0065,P,6,lift=.5); snags(c,((-.7,.020,.0055),(.65,.026,.006)),((.35,.014,.0045),))
+    f=fr(c); B=c.parts[0]; P=FUR('#46321f','#130d09'); locks(c,'fur',B['V'],B['F'],lambda q,n:f(q)**2,560,.075,.0085,P,5,lift=.38); h=c.h('head'); locks(c,'mane',B['V'],B['F'],lambda q,n:((q[:,1]>h[1]+.07)&(q[:,2]<h[2]+.045)).astype(float),300,.080,.0052,P,6,lift=.45); snags(c,((-.7,.020,.0055),(.65,.026,.006)),((.35,.014,.0045),))
     st=dict(pose={'hips@':(0,-.06,0),'spine':(4,0,-9),'head':(-22,0,8)},arm_l=(14,20,30),arm_r=(12,14,8),breath=1.8,sway=4,twitch=.3,stride=.34,step=1.10,lift=.05,limp=.35,waddle=14,swing=10,lean=8,gal=(0.,.12)); X=ape_clips(c,st); bite(X)
     sl=[(.45,{'hips@':(0,.03,-.08),'spine':(-22,-20,0),'head':(0,14,0),'jaw':(20,0,0),'uparm_r':(-152,0,-20),'forearm_r':(-34,0,0),'uparm_l':(-90,0,30)}),(.60,{'hips@':(0,-.14,.14),'spine':(38,12,0),'head':(-34,-8,0),'jaw':(30,0,0),'uparm_r':(-44,0,14),'forearm_r':(6,0,0),'uparm_l':(20,0,30),'leg_l>':(0,0,.22)},'snap'),(.82,{'hips@':(0,-.14,.12),'spine':(40,14,0),'head':(-34,-8,0),'uparm_r':(-40,0,16),'leg_l>':(0,0,.22)})]; X('atk1',1.2,.58,sl)
     X('sig_pound',2.2,None,sl[:2]+[(.95,{**sl[0][1],'leg_l>':(0,0,.22)}),(1.10,sl[1][1],'snap'),(1.45,{**sl[0][1],'leg_l>':(0,0,.22)}),(1.60,sl[1][1],'snap'),(1.85,sl[2][1])],ev={'thud':.58,'thud2':1.08,'thud3':1.58}); return c
@@ -274,7 +295,7 @@ def mutant_eyes():
         q=nz(p,7.5,3); r=mix(r,'#a83e44',step(.04,.16,q)*.62); r=mix(r,'#cf8480',step(.05,.0,np.abs(q-.05))*.4)
         for o,R in S.get('e',()): r=mix(r,'#6e2230',step(R*2.1,R*1.05,np.linalg.norm(p-o,axis=1))*.75)
         return r,g
-    c,pt=mutant('mutant_eyes','Peeper',5,'Eleven eyes and he only sees with two. Stares back harder.','teeth and nails',58,1.20,'young_lightskinned_female_diffuse',('#b08e80','#a48a78','#7a3440'),face={'head/head-fat-incr':1.2,'head/head-round':1.,'eyes/*-eye-scale-incr':2.2,'neck/neck-double-incr':1.5,'mouth/mouth-lowerlip-volume-incr':1.5,'cheek/*-cheek-volume-incr':1.5,'stomach/stomach-pregnant-incr':.8,'forehead/forehead-trans-backward':.1,'chin/chin-prognathism-incr':0,'nose/nose-scale-horiz-incr':1.,'eyebrows/eyebrows-trans-forward':.4,'forehead/forehead-scale-vert-incr':1.},prop={'head':1.45,'uparm':(1.12,1.1),'forearm':(1.15,1.05)},extra=bl,eyes=dict(iris='#4c7a5a'),gender=.6,age=.5,muscle=.35,weight=1.25,hunch=30,neckf=18,rag=None)
+    c,pt=mutant('mutant_eyes','Peeper',5,'Eleven eyes and he only sees with two. Stares back harder.','teeth and nails',58,1.20,'young_lightskinned_female_diffuse',('#b08e80','#a48a78','#7a3440'),face={'head/head-fat-incr':1.2,'head/head-round':1.,'eyes/*-eye-scale-incr':2.2,'neck/neck-double-incr':1.5,'mouth/mouth-lowerlip-volume-incr':1.5,'cheek/*-cheek-volume-incr':1.5,'stomach/stomach-pregnant-incr':.8,'forehead/forehead-trans-backward':.1,'chin/chin-prognathism-incr':0,'nose/nose-scale-horiz-incr':1.,'eyebrows/eyebrows-trans-forward':.4,'forehead/forehead-scale-vert-incr':1.},prop={'head':1.45,'uparm':(1.12,1.1),'forearm':(1.15,1.05)},extra=bl,stub=0.,lines=.4,eyes=dict(iris='#4c7a5a'),gender=.6,age=.5,muscle=.35,weight=1.25,hunch=30,neckf=18,rag=None)
     h=c.h('head'); E=[]; M=Mesh()
     pts_=[(n,pt['crown']*0+h+A(v)*1.0,r) for n,v,r in EY]+[('e6',c.h('uparm_l')+[.03,.07,.04],.022),('e7',c.at('chest',.75)+[-.10,.0,.14],.017),('e8',c.at('forearm_r',.45)+[-.04,.03,.04],.015),('e9',c.at('hand_l',.75)+[.03,.02,.03],.014)]
     for i,(nm,o,r) in enumerate(pts_):
@@ -283,7 +304,7 @@ def mutant_eyes():
         M+=tube('x',[e+F@A([math.cos(a)*r*1.10,r*(.42-.30*abs(math.sin(a))**2+.14),math.sin(a)*r*.86]) for a in t],r*.30,6,cap=False)
     S['e']=E; stick(c,'lids',M,lambda p,n,k:(mix(c.pf(p,n,k)[0],'#86404a',.45),.22),dens=1.2,crease=180)
     hy=c.h('hips')[1]; top=c.at('chest',.95)[1]; dress(c,'smock',lambda p,n,w:np.minimum(np.minimum(p[:,1]-(c.h('shin_l')[1]+.05+.05*noise3(p*22)),top-.02-p[:,1]-.55*np.clip(-p[:,0],-.12,9)-.02*noise3(p*18)),(.5-w(['uparm_l','uparm_r','neck','head','forearm_l','forearm_r','hand_l','hand_r']))*.12),off=.022,group='f_helper-tights',paint=SACK,push=lambda p,n:.012*np.sin(np.arctan2(p[:,0],p[:,2])*9+3*noise3(p*4))*step(top,hy,p[:,1]),smooth=4)
-    B=c.parts[0]; locks(c,'hair',B['V'],B['F'],lambda q,n:((q[:,1]>h[1]+.15)&(q[:,2]<h[2]+.03)).astype(float),70,.10,.0050,FUR('#7a4a24','#2a160c'),8,lift=.35)
+    B=c.parts[0]; locks(c,'hair',B['V'],B['F'],lambda q,n:((q[:,1]>h[1]+.15)&(q[:,2]<h[2]+.03)).astype(float),150,.11,.0040,FUR('#7a4a24','#2a160c'),8,lift=.35)
     st=dict(pose={'hips@':(0,-.04,0),'head':(-14,0,-8)},arm_l=(62,10,34),arm_r=(48,18,52),breath=1.4,sway=4,twitch=.9,stride=.30,step=.95,lift=.10,waddle=4,swing=8,lean=2,look=3.2); X=ape_clips(c,st); rake(X,'atk1','l'); bite(X)
     X('sig_stare',3.,None,[(.5,{'head':(6,-34,-14)}),(1.1,{'head':(-4,34,16),'spine':(0,14,0)}),(1.35,{'head':(-6,0,0),'spine':(12,0,0),'hips@':(0,-.03,.05),'uparm_l':(20,0,10),'uparm_r':(20,0,-10)},'snap'),(2.5,{'head':(-10,0,4),'spine':(14,0,0),'hips@':(0,-.03,.05),'jaw':(16,0,0),'uparm_l':(20,0,14),'uparm_r':(20,0,-14)})],ev={'voice':1.4})
     for k in c.clips:
