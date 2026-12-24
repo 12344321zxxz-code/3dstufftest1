@@ -324,5 +324,5 @@ def a9(z):
     z.put(KT.scatter_bones(.45,9,4,.1,.3),*az(cx,cz,176,1.85)[:1],0,az(cx,cz,176,1.85)[1],area=A); fdecal(z,'decal_blood_drag',-25.95,15.55,.5,1.5,80,3,A); scat(z,A,['tr_bone_b','tr_bone_c','bone_none'][:2],4,6)
     z.fx('dust',cx,1.2,cz,(3,1.8,3),(1,.35,.25),.9); z.sound('stone_murmur',cx-1,1.5,cz-.8,.4,1.4); z.sound('candle_flutter',qx,.8,qz,.3,1.)
     # overlit in the first look: calmer flames, so the glowing moss and the shadows get their say
-    K={'a6':.55,'a7':.6,'a8':.42,'a9':.7,'c67':.7,'c78':.7,'c89':.75}
+    K={'a6':1.0,'a7':1.0,'a8':.8,'a9':1.0}
     for l in z.lights: l['i']*=K.get(area_at(l['p'][0],l['p'][2]),1) if l['g']=='F' else 1

@@ -25,7 +25,7 @@ export class Props {
   add(r) {
     const d = this.defs.get(r.n); if (!d) { warn(`prop "${r.n}" is not in props.json`); return null; }
     const s = r.s || 1, w = this.g.phys.world, q = r.q || [0, 0, 0, 1], mass = d.mass * s * s * s, light = mass < 2.5 && d.radius * s < .45;
-    const p = { def: d, kind: 'prop', s, mass, area: r.area || this.g.areaAt(...r.p)?.id, row: this.rows++, pos: V().set(...r.p), rot: new THREE.Quaternion(...q), pp: V().set(...r.p), pr: new THREE.Quaternion(...q), mat: new THREE.Matrix4(), vis: false, light, speed: 0, snd: 0, hang: !!r.hang, float: d.float, fixed: r.fixed, home: r.p };
+    const p = { def: d, n: r.n, kind: 'prop', s, mass, area: r.area || this.g.areaAt(...r.p)?.id, row: this.rows++, pos: V().set(...r.p), rot: new THREE.Quaternion(...q), pp: V().set(...r.p), pr: new THREE.Quaternion(...q), mat: new THREE.Matrix4(), vis: false, light, speed: 0, snd: 0, hang: !!r.hang, float: d.float, fixed: r.fixed, home: r.p };
     p.mat.compose(p.pos, p.rot, S3.setScalar(s)); const big = Math.max(...d.bb.getSize(T3).toArray()) * s;
     const bd = (r.fixed ? RAPIER.RigidBodyDesc.fixed() : RAPIER.RigidBodyDesc.dynamic()).setTranslation(...r.p).setRotation({ x: q[0], y: q[1], z: q[2], w: q[3] }).setSleeping(true).setLinearDamping(p.hang ? .35 : .12).setAngularDamping(p.hang ? .7 : .5).setCcdEnabled(big < .12);
     p.body = w.createRigidBody(bd); p.col = w.createCollider(this.g.phys.shape(d.col, s, d.bb).setMass(mass).setFriction(.7).setRestitution(d.sound === 'metal' ? .22 : .1).setCollisionGroups(p.group = p.hang ? G_HANG : light ? G_LIGHT : G_PROP).setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(mass * 42), p.body);
