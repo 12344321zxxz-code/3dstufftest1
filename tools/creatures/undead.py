@@ -69,7 +69,7 @@ def lunge(c,st,T=1.25,w=.45,name='atk2',far=.50,jaw=44,shake=22,hop=.05):
         stand(P,st); seq(P,t,[(0,{'leg_l>':(0,0,0),'leg_r>':(0,0,0)}),(w,{'hips@':(0,-.20,-.14),'spine':(26,0,0),'head':(-34,0,12),'uparm_l':(38,0,22),'uparm_r':(38,0,-22),'forearm_l':(-50,0,0),'forearm_r':(-50,0,0),'jaw':(8,0,0),'leg_l>':(0,0,.02),'leg_r>':(0,0,-.10,14)}),(w+.18,{'hips@':(0,-.10+hop,far*.72),'spine':(26,0,0),'head':(-38,0,0),'uparm_l':(-88,0,-10),'uparm_r':(-88,0,10),'forearm_l':(-10,0,0),'forearm_r':(-10,0,0),'jaw':(jaw,0,0),'leg_l>':(0,0,far),'leg_r>':(0,.04,.06,34)},'snap'),(w+.26,{'hips@':(0,-.14,far*.75),'spine':(32,0,0),'head':(-18,0,0),'uparm_l':(-74,0,-24),'uparm_r':(-74,0,24),'forearm_l':(-62,0,0),'forearm_r':(-62,0,0),'jaw':(-4,0,0),'leg_l>':(0,0,far),'leg_r>':(0,.02,.05,34)},'snap'),(w+.55,{'hips@':(0,-.14,far*.70),'spine':(30,0,0),'head':(-14,0,0),'uparm_l':(-70,0,-24),'uparm_r':(-70,0,24),'forearm_l':(-70,0,0),'forearm_r':(-70,0,0),'jaw':(-2,0,0),'leg_l>':(0,0,far),'leg_r>':(0,.02,.05,34)}),(T,{'leg_l>':(0,0,0),'leg_r>':(0,0,0)})]); 
         if w+.24<t<w+.6: k=math.sin((t-w-.24)/.36*math.pi); P.rot('head',0,shake*k*wave((t-w)*5.5),12*k*wave((t-w)*5.5,.2))
     clip(c,name,T,f,events={'hit':w+.18})
-def dead(c,st,face=0,T=1.6,**kw):
+def playdead(c,st,face=0,T=1.6,**kw):
     clip(c,'sig_playdead',3.,lambda P,t,u:(lie(P,st,1.,face,**kw),P.rot('hand_l',-26*max(0,wave(u,.1))**10),P.rot('jaw',6+3*wave(u))),True)
     def f(P,t,u):
         s=snap((u-.06)/.16)*(1-ease((u-.40)/.35)); k=1-ease((u-.30)/.52); a=ease((u-.30)/.2)*(1-ease((u-.70)/.28)); lie(P,st,k,face,sit=s*(1 if not face else -.8),**kw); P.rot('spine',26*a); P.rot('head',-30*s*(1-k)-16*a,24*wave(u*3)*a*.6,18*a); P.rot('jaw',34*max(s*.5,a))
@@ -80,7 +80,7 @@ def ghoul_clips(c,st,face=0,run='reach',dk={},rk={},lk={},ck={},runst={}):
     if run=='quad': biped_clips(c,**st); gallop(c,st,**runst)
     else:
         a={'reach':(74,10,14),'trail':(-58,20,8),'low':(30,36,40)}[run]; z=dict(st); z.update(arm=a,runlean=26); [z.pop(q,None) for q in('arm_l','arm_r')]; z.update(runst); biped_clips(c,**z); r=next(k for k in c.clips if k['name']=='run'); biped_clips(c,**st); c.clips=[r if k['name']=='run' else k for k in c.clips]
-    crawl(c,st,**ck); dead(c,st,face,**dk); rake(c,st,**rk); lunge(c,st,**lk)
+    crawl(c,st,**ck); playdead(c,st,face,**dk); rake(c,st,**rk); lunge(c,st,**lk)
 def twohand(P,st,t,K): stand(P,st); seq(P,t,K)
 F0={'leg_l>':(0,0,0),'leg_r>':(0,0,0)}
 def nolegs(c):
@@ -136,19 +136,22 @@ class Hole:
                     y=i*.031+.004; dd=np.hypot(v-y-.30*u-.8*u*u,(w+.013+.008*(i%2))*1.25)-.0068; dd=np.maximum(dd,(r-1.05)*min(s.a,s.b)); 
                     if i in(1,-2): dd=np.maximum(dd,-(np.abs(u-.012*i)-.014-.004*noise3(p*70)))
                     d=np.minimum(d,dd)
+            if s.kind=='teeth':
+                for i in range(-3,4): q=np.stack([u,v,w],1); x=i*.0078; d=np.minimum(d,np.minimum(cap(q,A([x,.017,-.006]),A([x+.001*(i%2),.0015,-.0045]),.0044,.0024),cap(q,A([x+.003,-.016,-.007]),A([x+.003,-.0015-.002*(i%2),-.005]),.0042,.0022)))
             if s.kind=='bone': dd=np.maximum(np.hypot(u,w+s.D*.55)-.0105-.003*np.abs(v/s.b)**2,(r-1.0)*min(s.a,s.b)); d=smin(d,dd,.003)
             return d*.8
         F=P_flesh(s.seed)
         def pf(p,n,k):
-            u,v,w=s.uvw(p); r,_=s.rr(p); q,g=F(p,n,k); q=mix(q,'#0e0606',step(.45,1.,-w/s.D)*.75); q=mix(q,'#5c4a44',step(.98,1.10,r)*.55)
+            q_=k; u,v,w=s.uvw(p); r,_=s.rr(p); q,g=F(p,n,k); q=mix(q,'#0e0606',step(.45,1.,-w/s.D)*.75); q=mix(q,'#5c4a44',step(.98,1.10,r)*.55)
             if s.kind=='ribs':
                 m=np.zeros(len(p),bool)
                 for i in range(-2,3): m|=np.hypot(v-i*.031-.004-.30*u-.8*u*u,(w+.013+.008*(i%2))*1.25)<.0088
                 q=np.where((m&(r<1.02))[:,None],mix(c_bone(p,n,s.seed,'#cdbd92','#7a4a30'),'#5a1a14',step(.1,.5,nz(p,30,s.seed))*.6),q)
+            if s.kind=='teeth': m=(np.abs(v)<.017)&(w>-.0115)&(w<.0)&(np.abs(u)<.030)&(r<1.0); q=np.where(m[:,None],mix(mix('#b8a670','#4e3414',np.clip(.35+nz(p,70,s.seed)-q_.cav,0,1)),'#4a1210',step(.008,.017,np.abs(v))*.8),q)
             if s.kind=='bone': q=np.where(((np.hypot(u,w+s.D*.55)<.0135)&(r<.97))[:,None],mix(c_bone(p,n,s.seed,'#cdbd92','#7a4a30'),'#5a1a14',step(.2,.6,nz(p,30,s.seed))*.5),q)
             return q,g
         near=[b for b in (s.bone,)+{'chest':('spine',),'spine':('chest','hips'),'hips':('spine','thigh_l','thigh_r'),'neck':('chest','head'),'thigh_l':('hips',),'thigh_r':('hips',),'uparm_l':('chest',),'uparm_r':('chest',)}.get(s.bone,())]
-        c.part(name,f,s.o-R,s.o+R,.0052,1700 if s.kind=='ribs' else 1100,fl or pf,bones=near,p=5,dens=1.4)
+        c.part(name,f,s.o-R,s.o+R,.0052,1500 if s.kind=='ribs' else 750,fl or pf,bones=near,p=5,dens=1.4)
 def ribs_h(c,p):
     """height of rib relief on the rib cage"""
     o=c.at('chest',.35); q=p-o; f=A([0,0,1.]); y=q[:,1]+.32*np.abs(q[:,0])-.25*q[:,2]; m=step(-.17,-.12,q[:,1])*step(.14,.06,q[:,1])*step(.30,.22,np.abs(q[:,0]))*step(.012,.05,np.abs(q[:,0])); return np.sin(y*2*np.pi/.036)*m
@@ -215,14 +218,16 @@ def wethair(c,pt,L=.25,n=26,cols=('#2a2418','#0c0a07'),seed=0,a0=-170,a1=170,top
         if m.parts: c.mesh('hair_'+sd,m,pa,bones=['head','hair_'+sd],p=4,dens=.8)
     def scalp(p,n_,q,r):
         v=(p-C)/k; hy=np.where(v[:,2]>.045,.050+.15*np.clip(v[:,2]-.045,0,1),np.where(v[:,2]>-.02,.005,-.055)); m=step(-.012,.016,v[:,1]-hy+.010*nz(p,40,seed))*(np.linalg.norm(v,axis=1)<.22); 
-        if skip is not None: m=m*~np.vectorize(skip)(np.degrees(np.arctan2(v[:,0],v[:,2])))
+        if skip is not None: m=m*~skip(np.degrees(np.arctan2(v[:,0],v[:,2])))
+        if top<.12: e=np.degrees(np.arccos(np.clip(v[:,1]/(np.linalg.norm(v,axis=1)+1e-9),-1,1))); e1=math.degrees(math.acos(top/.12)); m=m*step(e1*.80,e1*.98,e+5*nz(p,40,seed))
         return mix(r,mix(cols[0],cols[1],.5+.8*nz(p*[1,.25,1],70,seed)),m*step(-.25,.25,nz(p*[1,.3,1],45,seed+2)+.15)*.72)
     return scalp
-def weed_wrap(c,bone,f0,f1,turns,ph=0.,w=.016,n=26,R=.10,off=.005,seed=0,name=None,P=None,bones=None,drop=.0):
-    """a strand wound round a limb or the trunk, lying on the skin"""
+def wpath(c,bone,f0,f1,turns,ph=0.,n=26,R=.12,off=.005,seed=0):
+    """a line wound round a limb or the trunk, lying on the skin: points, normals"""
     a,b=c.h(bone),c.t(bone); d=unit(b-a); x=unit(np.cross(d,[.13,.2,1.])); y=np.cross(d,x); L=np.linalg.norm(b-a); Q,N=[],[]
     for i in range(n): u=i/(n-1); t=ph+u*2*np.pi*turns; dv=x*math.cos(t)+y*math.sin(t); q,nn=ray(c,a+d*L*(f0+(f1-f0)*u),dv,R,.035,off+.003*math.sin(i*1.9+seed)); Q.append(q); N.append(unit(nn+dv))
-    Q=A(Q); Q[1:-1]=(Q[:-2]+2*Q[1:-1]+Q[2:])/4+A(N)[1:-1]*.002; return strip(Q,N,[w*.3,w,w*.8,w*1.1,w*.9,w*.2],ph=seed)
+    Q=A(Q); Q[1:-1]=(Q[:-2]+2*Q[1:-1]+Q[2:])/4+A(N)[1:-1]*.002; return Q,A(N)
+def weed_wrap(c,bone,f0,f1,turns,ph=0.,w=.016,seed=0,**k): Q,N=wpath(c,bone,f0,f1,turns,ph,seed=seed,**k); return strip(Q,N,[w*.3,w,w*.8,w*1.1,w*.9,w*.2],ph=seed)
 def weed_hang(c,name,parent,a,L,w=.012,n=3,seed=0,out=(0,0,1),P=None,spring=(.14,.14,1.)):
     g=np.random.default_rng(seed+77); a=A(a,float); out=unit(out); c.bone(name,parent,a,a-[0,L,0],.02,spring=spring,skin=False); m=Mesh(); s=unit(np.cross([0,1,0],out))
     for i in range(n): x=s*(i-(n-1)/2)*w*1.5; l=L*g.uniform(.55,1.05); q=[a+x+A([0,.01,0]),a+x*1.1+out*.008-[0,l*.3,0],a+x*1.3+out*.004+s*g.normal()*.01-[0,l*.65,0],a+x*1.2+s*g.normal()*.02-[0,l,0]]; m+=strip(spline(q,9),[unit(out+s*.5*g.normal())]*9,[w*.7,w,w*1.1,w*.7,w*.1],ph=i*2.1+seed)
@@ -251,28 +256,28 @@ def jorg():
         face={'head/head-invertedtriangular':.6,'head/head-fat-decr':1.,'cheek/*-cheek-volume-decr':1.5,'cheek/*-cheek-bones-incr':1.2,'cheek/*-cheek-inner-decr':1.,'nose/nose-hump-incr':1.2,'nose/nose-scale-vert-incr':.5,'nose/nose-volume-decr':.7,'chin/chin-prominent-incr':.8,'chin/chin-width-incr':.6,'mouth/mouth-upperlip-volume-decr':1.,'mouth/mouth-lowerlip-volume-decr':1.,'mouth/mouth-angles-down':.7,'eyes/*-eye-push1-in':.6,**exprs(eyebrows_left_down=1.,eyebrows_right_down=1.,mouth_retraction=.5,mouth_depression_retraction=.4)},skin='old_lightskinned_male_diffuse')
     pr=Creature('jorg_','j','undead','a',5,tex=2048); p0=human(pr,**kw); ey=(p0['eye_l']+p0['eye_r'])/2; k=(2.0-ey[1])/.119; C=A([0,ey[1]+.030*k,ey[2]-.083*k])
     def hole(p): u=(p-C)/k; a=np.arctan2(u[:,0],u[:,2]); return u@unit(A([-.34,1.,.16]))-.036-.012*np.sin(a*4+.6)-.007*np.sin(a*9+2)+.040*np.exp(-((a+.42)/.20)**2)-.030*np.exp(-((a-1.7)/.35)**2)-.008*nz(u,40,3)          # >0 is gone: a notch over the right eye, a horn of bone left on the left temple
-    W=[Hole(pr,'chest',.38,(.55,-.05,.8),.062,.085,-28,'ribs',.040,3,off=(.05,0,0)),Hole(pr,'uparm_l',.42,(.8,.2,.5),.022,.050,14,'bone',.022,5),Hole(pr,'thigh_l',.45,(.5,0,1),.026,.060,-20,'meat',.018,7)]
+    W=[Hole(pr,'chest',.36,(.42,-.05,.9),.056,.088,-24,'ribs',.040,3,off=(.030,0,0)),Hole(pr,'uparm_l',.42,(.8,.2,.5),.022,.050,14,'bone',.022,5),Hole(pr,'thigh_l',.45,(.5,0,1),.026,.060,-20,'meat',.018,7)]
     c=Creature('jorg','Jorg the Defiler','undead','a32',13,gore='ghoul',mass=95,tex=2048,weapon='azure serpent sword',note='Champion of the White League in life; in death he serves. Somebody emptied his skull. What moved in kept his manners and his sword.')
-    pt=human(c,hide=lambda p:(p[:,1]<.24)|((p[:,1]<1.0)&(p[:,1]>.86)&(np.abs(p[:,0])<.24))|((hole(p)>.004*k)&(p[:,1]>ey[1]+.012*k)&(np.linalg.norm(p-C,axis=1)<.2))|np.any([w.hide(p) for w in W],axis=0),**kw); at=lambda x,y,z:C+A([x,y,z])*k
+    pt=human(c,hide=lambda p:(p[:,1]<.24)|((p[:,1]<1.0)&(p[:,1]>.86)&(np.abs(p[:,0])<.24))|((hole(p)>-.004*k)&(p[:,1]>ey[1]+.012*k)&(np.linalg.norm(p-C,axis=1)<.2))|np.any([w.hide(p) for w in W],axis=0),**kw); at=lambda x,y,z:C+A([x,y,z])*k
     skh=wethair(c,pt,.36,46,('#a9aaa0','#4e504a'),4,48,312,top=.045,w=.0042,k=k,fall=1.)
-    bn=lambda p,n,q:c_bone(p,n,7,'#d8cda8','#5a4a34')
+    bn=lambda p,n,q:c_bone(p,n,7,'#b3a684','#4a3a28')
     def ex(p,n,q,r,g):
         h=hole(p)/k; near=(np.linalg.norm(p-C,axis=1)<.17*k)&(p[:,1]>ey[1]); m=step(-.030,-.006,h+.010*nz(p,45,2))*near; r=mix(r,'#5a2620',m*.8); r=mix(r,'#1c0a0a',step(-.010,.0,h)*near*.85); dr=near*step(.35,.7,noise3(p*[70,6,70]+3))*step(-.075,-.01,h); r=mix(r,'#2a0f0c',dr*.7)
         d=chain(p+.0025*np.stack([nz(p,60,1),nz(p,60,2),p[:,0]*0],1),[at(-.034,.05,.09),at(-.022,.022,.105),at(-.030,.004,.10),at(-.040,-.022,.085),at(-.046,-.050,.07)],[.0042,.0034,.0024,.0018,.0006],.002); r=mix(r,'#5a2a2a',step(.008,.001,d)*.45); r=mix(r,'#1a0708',step(.0022,-.0004,d)*.95); return r,g      # the split runs down through the brow
     P,B=dead(c,pt,'#76838e',.82,'#3e4256','#2b2a26','#2c2824','#26405e',W=W,gash=[(c.at('forearm_l',.2)+A([.03,0,.04]),c.at('forearm_l',.7)+A([.02,-.01,.04]),.006)],blood=.35,wet=.22,ribs=1.2,hands='#474a50',seed=11,scalp=skh,extra=ex,mudy=.12,k=k,lids='#121622',rotk=.55,glow='#2f7fe0'); flesh_part(c,P,B)
     for i,w in enumerate(W): w.build(c,f'wound{i}')
-    RO=A([.0805,.094,.1085])                                                                    # the empty skull
+    RO=A([.0815,.095,.1125])                                                                    # the empty skull
     def sk(p):
         u=(p-C)/k; n=.0020*nz(u,45,2); o=ell(u,(0,.0,.0),RO*.985)+n; i=smax(ell(u,(0,.002,0),RO-.0125),(-.004+.004*nz(u,30,6))-u[:,1],.012); d=smax(o,-i,.002); h=hole(p)/k; jag=.005*nz(u,70,5)+.004; d=smax(d,(h-jag)*.7,.0012); fl=-.030+.034*step(.045,.075,u[:,2]); d=smax(d,fl-u[:,1],.002)
         rid=np.minimum(chain(u,[(0,.006,-.085),(0,.004,0),(0,.010,.080)],[.006,.004,.006],.004),chain(np.abs(u)*[1,0,0]+u*[0,1,1],[(.06,.006,-.01),(.03,.003,.02),(.006,.004,.03)],[.007,.005,.003],.004)); return smin(d,rid,.006)*k
     def skp(p,n,q):
         u=(p-C)/k; h=hole(p)/k; ins=ell(u,(0,.002,0),RO-.010)<0; r=mix(bn(p,n,q),'#6a3a2a',step(-.004,-.030,h)*.5); r=mix(r,'#2a1410',step(-.1,.5,nz(p,26,4))*.55); deep=step(.0,-.055,h)*ins; r=np.where(ins[:,None],mix(mix('#6a4438','#241012',np.clip(.4+nz(p,22,3)-q.cav,0,1)),'#0a0508',deep*.55),r); b=ins*step(.0,.06,u[:,2])*step(.030,-.004,u[:,1]); r=mix(r,'#2a62b0',b*.55); return r,np.where(ins,.35,.15),b*.30
-    c.part('skull',sk,at(-.10,-.045,-.13),at(.10,.12,.13),.0036,5200,skp,rigid='head',flesh=False,dens=1.8,bump=lambda p:.0012*nz(p,90,2))
+    c.part('skull',sk,at(-.10,-.045,-.13),at(.10,.12,.13),.0040,3800,skp,rigid='head',flesh=False,dens=1.8,bump=lambda p:.0012*nz(p,90,2))
     for s,m in (('l',1),('r',-1)):                                                              # burning eyes: an ember in each socket, a lick of fire over the brow
         c.eye(s,pt['eye_r_'],pos=pt['eye_'+s],iris='#3aa0ff',white='#123a74',pupil='round',psize=.17,isize=.80,glow=1.,veins=0)
     crooked(c,pt,11,.007,3,.2,('#b8ab84','#4a3a20'),.8,70)
     hy=c.h('hips')[1]; ny=c.t('chest')[1]; ua=c.at('uparm_r',.78)                               # mail: from the right shoulder, falls to a fringe on the hips
-    def reg(p,n,w): x=p[:,0]; y=p[:,1]; hem=y-(hy+.02+.05*rag(p,13,2)); diag=-.045+.42*np.clip(ny-.02-y,0,.5)-x*np.where(n[:,2]>-.2,1,.75)+.040*rag(p,15,8); low=step(hy+.13,hy+.06,y)*.2; arm=(w(['chest','spine','hips','uparm_r','neck'])-.5)*.12; sl=(p-ua)@unit(c.h('uparm_r')-ua)+.02*rag(p,18,1); return np.minimum.reduce([ny-.035-y,hem,np.maximum(diag,low),arm,np.where(w(['uparm_r'])>.4,sl,9.),.020+.085*rag(p,8.,21)+.06*step(.05,.12,-x-.02)*step(hy+.35,ny-.1,y)])
+    def reg(p,n,w): x=p[:,0]; y=p[:,1]; hem=y-(hy+.02+.05*rag(p,13,2)); diag=-.125+.42*np.clip(ny-.02-y,0,.5)-x*np.where(n[:,2]>-.2,1,.75)+.040*rag(p,15,8); low=step(hy+.13,hy+.06,y)*.2; arm=(w(['chest','spine','hips','uparm_r','neck'])-.5)*.12; sl=(p-ua)@unit(c.h('uparm_r')-ua)+.02*rag(p,18,1); return np.minimum.reduce([ny-.035-y,hem,np.maximum(diag,low),arm,np.where(w(['uparm_r'])>.4,sl,9.),.020+.085*rag(p,8.,21)+.06*step(.05,.12,-x-.02)*step(hy+.35,ny-.1,y)])
     mp=lambda p,n,q:mail(p,n,.0135,3,.5); mb=lambda p:.0032*(np.sin(p[:,0]*2*np.pi/.0135)*np.sin(p[:,1]*2*np.pi/.0135))+b_folds(p,.010,7)
     dress(c,'mail',reg,off=.013,paint=mp,bump=mb,thick=.006,smooth=2)
     dress(c,'mailskirt',lambda p,n,w:np.minimum.reduce([hy+.075-p[:,1],p[:,1]-(hy-.28+.16*rag(p,9,4)+.05*np.sin(p[:,0]*50)),.014+.11*rag(p,9,31)]),off=.004,push=lambda p,n:-.030*step(hy-.05,hy-.35,p[:,1]),paint=mp,bump=mb,group='f_helper-skirt',thick=.006)
@@ -315,4 +320,71 @@ def jorg():
     play('sig_salute',3.4,[(0,F0),(.75,U),(1.25,dict(U,**{'spine':(10,-10,0),'head':(16,0,0)})),(1.75,dict(U,**{'spine':(-4,-10,0),'head':(-8,0,0)})),(2.05,dict(U,**{'spine':(-2,-24,0),'head':(-6,14,0)}),'snap'),(2.7,dict(F0,**{'spine':(-2,-24,0),'head':(-6,14,0)})),(3.4,F0)],[(0,None,None),(.75,(.17,-.06,.34),(0,1,.0)),(1.75,(.17,-.05,.34),(0,1,.0)),(2.05,(-.24,-.34,.30),(-.62,-.62,.48),'snap'),(2.7,(-.24,-.34,.30),(-.62,-.62,.48)),(3.4,None,None)],{'voice':1.7})
     play('block',.4,[(0,F0),(.25,B1),(.4,B1)],[(0,None,None),(.25,(.06,-.02,.40),(.80,.60,.10)),(.4,(.06,-.02,.40),(.80,.60,.10))],{})
     clip(c,'sig_listen',3.,lambda P,t,u:(lambda k_:(stand(P,st),P.rot('spine',0,-8*k_,0),P.rot('head',(-4+3*wave(t*1.3))*k_,-30*k_,-26*k_),P.rot('jaw',7*max(0,wave(t*2.4))*k_),P.ik('arm_l',lerp(P.world('hand_l')[1],P.point('head',at(.13,.02,.06)),k_),pole=(1,-.4,.2),end=(-30*k_,0,60*k_)),sword(P,P.world('uparm_r')[1]+A(REST[0]),REST[1]),P.foot('leg_l'),P.foot('leg_r')))(ease(t/.6)*(1-ease((t-2.4)/.6))),events={'voice':.9}); return c
-ALL=[jorg]
+# ============================================================ a18: the seven sodden corpses
+GF={'cheek/*-cheek-volume-decr':1.2,'cheek/*-cheek-bones-incr':.8,'nose/nose-volume-decr':.8,'nose/nose-scale-vert-decr':.5,'nose/nose-base-up':.7,'mouth/mouth-scale-horiz-incr':1.0,'mouth/mouth-upperlip-volume-decr':1.,'mouth/mouth-lowerlip-volume-decr':1.,'eyes/*-eye-bag-incr':1.,'eyes/*-eye-push1-in':.8,**exprs(mouth_retraction=.8,mouth_upward_retraction=.9,mouth_depression_retraction=.8,eyebrows_left_inner_up=.6,eyebrows_right_inner_up=.6,nose_compression=.6)}
+def beard(c,pt,L=.2,n=16,cols=('#5c5a4e','#1c1a14'),seed=0,w=.005,a=70,lip=True):
+    g=np.random.default_rng(seed); m=Mesh(); C=pt['mouth']+A([0,-.035,-.055]); b0=pt['chin']; c.bone('beard','jaw',b0,b0-[0,L,-.01],.02,spring=(.16,.2,1.),skin=False)
+    for i in range(n):
+        t=math.radians(-a+2*a*(i+.6*g.random())/n); P=[];N=[]
+        for e in (.25,-.25,-.8): d=unit(A([math.sin(t),e,math.cos(t)])); q,nn=ray(c,C,d,.12,.022,.003); P.append(q); N.append(unit(nn+d))
+        l=L*g.uniform(.5,1.1)*(1-.4*abs(t)); q=P[-1]; P+=[q-[0,l*.5,-.004],q+A([g.normal()*.008,-l,.004])]; N+=[N[-1]]*2; m+=strip(spline(P,10),A(spline(N,10)),[w*.4,w,w,w*.7,w*.1],ph=i)
+    c.mesh('beard',m,lambda p,n_,k:(mix(cols[0],cols[1],np.clip(.4+.9*nz(p*[1,.15,1],95,seed),0,1)),.2),bones=['jaw','beard'],p=4,dens=.8)
+def ghoul(id,name,area,hp,note,hum,wounds=(),gash=(),pal={},hair=None,eye={},teeth={},loin=(-.17,.07,.05),wraps=(),hangs=9,hangL=.30,claw=.034,seed=0,chest=False,wcol={},disp=None,hide=None,pre=None,mass=70,ex=None,bdy=None,**ck):
+    """a river corpse on the anatomical body: wounds, too many teeth, claws, wet hair, matted weed"""
+    k=dict(gender=1,age=.6,muscle=.45,weight=.35,hunch=22,neckf=16,armdown=58,elbow=26,stance=5,toeout=12,mouth=.42,curl=.30,skin='middleage_lightskinned_male_diffuse',disp=disp); k.update(hum); k['prop']={**{'finger':(1.32,.92),'hand':1.10,'forearm':(1.10,.98)},**hum.get('prop',{})}; k['face']={**GF,**hum.get('face',{})}; pr=Creature(id+'_',name,'undead',area,5,tex=2048); human(pr,**k); pr.pts=pr.pts; ray(pr,pr.at('chest',.5),(0,0,1))
+    W=[Hole(pr,*a[:6],**{**dict(seed=seed+i*3),**a[6]}) for i,a in enumerate(wounds)]; hs=[w.hide for w in W]+([hide] if hide else [])
+    c=Creature(id,name,'undead',area,hp,gore='ghoul',mass=mass,tex=2048,weapon='claws and teeth',note=note); pt=human(c,hide=(lambda p:np.any([h(p) for h in hs],axis=0)) if hs else None,**k); c.W=W; ey=(pt['eye_l']+pt['eye_r'])/2; hk=(pt['crown'][1]-ey[1])/.119; c.hk=hk
+    sc=wethair(c,pt,seed=seed,k=hk,**hair) if hair else None; G=[(c.at(b,t)+A(o),c.at(b,t2)+A(o2),w) for b,t,o,t2,o2,w in gash]
+    pl=dict(seed=seed,W=W,gash=G,scalp=sc,k=hk,wet=.5); pl.update(pal); P,B=dead(c,pt,extra=ex(c,pt) if ex else None,**pl); flesh_part(c,P,B); c.P_=P
+    for i,w in enumerate(W): w.build(c,f'wound{i}')
+    if eye is not None: eyes(c,pt,**eye)
+    crooked(c,pt,**{**dict(n=19,L=.017,seed=seed),**teeth}); drool(c,pt,4,seed,.075); claws(c,claw,.0052,col=('#1c1814','#5c4c34'),hook=.55); hy,hz=c.h('hips')[1:]; Pw=P_weed(seed,**wcol)
+    if loin: weed_cloth(c,hy+loin[0],hy+loin[1],Pw,seed=seed,frag=loin[2])
+    if chest: weed_cloth(c,c.at('chest',.02)[1]-.02,c.at('chest',.66)[1],Pw,'weedchest',('chest','spine'),.012,seed+4,.05)
+    M={}
+    for i,(b,f0,f1,tn,ph,w) in enumerate(wraps): M.setdefault(b,Mesh()); M[b]+=weed_wrap(c,b,f0,f1,tn,ph,w,seed+i,R=.24 if b in('chest','spine','hips') else .13)
+    ch={'chest':['chest','spine','neck'],'spine':['spine','hips','chest'],'hips':['hips','thigh_l','thigh_r'],'neck':['neck','head','chest']}
+    for b,m in M.items(): q=b[-2:]; c.mesh('wrap_'+b,m,Pw,bones=ch.get(b) or [b]+[x+q for x in(('hand','uparm') if 'forearm' in b else ('forearm','chest') if 'uparm' in b else ('shin','hips') if 'thigh' in b else ('thigh','foot')) if x+q in c.bi],p=4,dens=.8)
+    g=np.random.default_rng(seed)
+    for i in range(hangs): t=2*np.pi*(i+.5*g.random())/hangs; d=A([math.sin(t),0,math.cos(t)]); q,nn=ray(c,A([0,hy+loin[1]-.045,hz]),d,.32,.05,.012); weed_hang(c,f'weed{i}','hips',q,hangL*g.uniform(.55,1.25),.0125,3,seed+i,nn,Pw)
+    c.std_cuts(waist=True,hands=True); st=dict(pose={'hips@':(0,-.10,-.02),'spine':(12,0,0),'head':(-16,0,0)},arm=(26,12,30),breath=.3,sway=3,twitch=.7,stride=.62,step=1.15,waddle=6,bob=.03,swing=14,lean=8); st.update(ck.pop('st',{})); c.Pw=Pw
+    if pre: pre(c,pt,st)
+    ghoul_clips(c,st,**ck); return c,pt,st
+def lily(c,pts,nrm,rigid,r=.022,seed=0,cols=('#cfcbb4','#6a5a38')):
+    m=Mesh(); g=np.random.default_rng(seed)
+    for q,n in zip(pts,nrm):
+        n=unit(n); x=unit(np.cross(n,[.3,1,.2])); y=np.cross(n,x)
+        for ring_,l in ((7,1.),(5,.62)):
+            for i in range(ring_): t=2*np.pi*(i+.3*g.random())/ring_; d=x*math.cos(t)+y*math.sin(t); s=np.cross(n,d); m+=strip([q,q+d*r*l*.5+n*r*.30,q+d*r*l+n*r*(.25+.5*(1-l))],[unit(n-d*.4)]*3,[r*.12,r*.30,r*.04],ripple=0)
+    c.mesh('lily',m,lambda p,n_,k:(mix(cols[0],cols[1],step(-.1,.5,nz(p,40,seed)-k.cav)*.8),.12),rigid=rigid,dens=1.)
+def ghoul_bride():
+    """OURS: went into the river in her wedding week. Small and light, throat torn, hair to the waist, weed for a gown and a wreath of dead water lilies; still dances"""
+    def pre(c,pt,st):
+        Q,N=[],[]; C=A([0,pt['eye_l'][1]+.030,-.026+pt['eye_l'][2]-.056])
+        for i in range(17): t=2*np.pi*i/16; d=A([math.sin(t),.62+.12*math.cos(t),math.cos(t)]); q,n=ray(c,C,d,.2,.03,.010); Q.append(q); N.append(unit(n+unit(d)))
+        m=strip(spline(Q,48),A(spline(N,48)),[.013]*9,ripple=.6)+tube('x',spline(A(Q)+[0,.004,0],40),[.0055]*40,5); c.mesh('wreath',m,c.Pw,rigid='head',dens=1.); lily(c,[Q[i]+N[i]*.004 for i in (1,2,5,9,12,15)],[N[i] for i in (1,2,5,9,12,15)],'head',.026,2)
+    c,pt,st=ghoul('ghoul_bride','The Drowned Bride','a18',4,'Went into the river in her wedding week. Still practises the first dance.',dict(H=1.62,gender=0,age=.42,muscle=.30,weight=.12,hunch=12,neckf=12,skin='young_lightskinned_female_diffuse',mouth=.36,face={'breast/breast-volume-vert-down':.2,'head/head-oval':.6},prop={'neck':(1.12,.90)}),
+        wounds=[('neck',.35,(.35,0,1),.026,.034,12,dict(kind='meat',depth=.016)),('spine',.5,(-.75,0,.6),.034,.060,-24,dict(kind='ribs',depth=.028)),('thigh_r',.45,(-.4,0,1),.022,.060,16,dict(kind='meat',depth=.016))],
+        gash=[('uparm_l',.25,(.02,0,.045),.75,(.04,0,.035),.005),('uparm_l',.32,(.0,0,.05),.80,(.02,0,.045),.004)],pal=dict(drain='#aab5a4',livid='#5a4c66',rot='#39402a',veins='#28444a',k1=.62,hands='#8c8f80',mudy=.2,lids='#1c1218'),
+        hair=dict(L=.62,n=64,cols=('#241d18','#070605'),w=.0055,fall=.95),eye=dict(iris='#cdd6cc',white='#b9bba8',psize=.10,isize=.55),teeth=dict(L=.014),chest=True,loin=(-.30,.10,.10),hangs=15,hangL=.62,
+        wraps=[('chest',.0,.9,1.4,.3,.016),('forearm_r',.1,.95,2.2,0,.010),('uparm_l',.1,.7,1.2,1,.010),('thigh_l',.2,.9,1.6,2,.014),('shin_r',.1,.8,1.6,0,.012)],seed=21,mass=45,pre=pre,wcol=dict(a='#5a6a3a',b='#1c2412'),
+        st=dict(pose={'hips@':(0,-.04,0),'spine':(4,0,5),'head':(4,0,-16)},arm_l=(30,20,34),arm_r=(18,8,44),stride=.46,step=1.2,sway=5,waddle=5,twitch=.5),run='trail')
+    F1={'uparm_l':(-34,0,44),'uparm_r':(-66,0,-8),'forearm_r':(-46,0,0)}
+    def waltz(P,t,u): stand(P,st); seq(P,t,[(0,F0),(.5,dict(F0,**F1,**{'head':(-4,0,-14)})),(3.5,dict(F0,**F1,**{'head':(-4,0,-14)})),(4.,F0)]); k=ease(t/.5)*(1-ease((t-3.5)/.5)); w=wave(t*.75); P.move('hips',.10*w*k,.02*wave(t*2.25)*k,.06*wave(t*.75,.25)*k); P.rot('hips',0,26*w*k,4*w*k); P.rot('spine',0,8*w*k,7*w*k); P.foot('leg_l',.06*w*k,.03*max(0,w)*k,.05*k*w); P.foot('leg_r',.06*w*k,.03*max(0,-w)*k,-.05*k*w)
+    clip(c,'sig_waltz',4.,waltz,events={'voice':.6}); return c
+def eel(c,parent,a,d,L=.42,seed=0):
+    b=A(a,float); dirs=[unit(d),unit(unit(d)*.5+A([.1,-1,0])),A([.05,-1,.0]),unit(A([-.25,-1,.2]))]; P=[b-unit(d)*.05,b]; par=parent
+    for i,q in enumerate(dirs): e=P[-1]+q*L/4*(.7 if i==0 else 1.1); c.bone(f'eel{i}',par,P[-1],e,.02,spring=(.35,.10,.5),skin=False); par=f'eel{i}'; P.append(e)
+    c.mesh('eel',tube('x',spline(P,26),np.interp(np.linspace(0,1,26),[0,.2,.75,.88,.95,1],[.010,.0135,.0135,.0150,.0110,.0035]),9),lambda p,n,k:(mix(mix('#3a4030','#12140f',np.clip(.5+nz(p,16)+.5*n[:,1],0,1)),'#a59a68',step(.2,.8,-n[:,1]+.2*n[:,2])*.6),.5),bones=['eel0','eel1','eel2','eel3'],p=5,dens=1.2); e=P[-1]; m=Mesh(); [m.__iadd__(sphere('x',.0030,6,4).move(0,-.003,0).move(*(e-dirs[-1]*.022+A([s*.0095,.002,.006])))) for s in(1,-1)]; c.mesh('eel_eyes',m,lambda p,n,k:(np.tile(col('#d8c060'),(len(p),1)),.6),rigid='eel3')
+def ghoul_ferryman():
+    """OURS: rowed the river for forty years, then drank it. Tall, bent, rower's arms gnawed to the bone, beard full of weed; an eel lives in his side"""
+    c,pt,st=ghoul('ghoul_ferryman','The Ferryman','a18',7,'Rowed this river for forty years. He still rows. An eel has moved into his side.',dict(H=1.86,age=.93,muscle=.62,weight=.22,hunch=34,neckf=30,skin='old_lightskinned_male_diffuse2',prop={'uparm':(1.12,1.10),'forearm':(1.24,1.12),'hand':1.22,'thigh':(1.,.86),'shin':(1.04,.88),'neck':(1.15,.95)},face={'nose/nose-hump-incr':1.6,'nose/nose-scale-vert-decr':-.6,'ears/*-ear-scale-incr':1.,'chin/chin-prominent-incr':1.}),
+        wounds=[('forearm_l',.5,(.6,.3,.7),.026,.082,0,dict(kind='bone',depth=.024)),('spine',.65,(.9,0,.45),.045,.062,20,dict(kind='ribs',depth=.036)),('thigh_r',.4,(-.6,0,1),.030,.075,10,dict(kind='meat',depth=.020))],
+        gash=[('chest',.7,(-.05,0,.16),.15,(-.12,0,.15),.007),('chest',.72,(-.09,0,.15),.2,(-.155,0,.13),.006)],pal=dict(drain='#93906f',livid='#5c4a50',rot='#2c2414',k1=.60,hands='#6c5c44',mudy=.32),
+        hair=dict(L=.24,n=30,cols=('#8a8672','#3a3626'),a0=60,a1=300,top=.03,w=.0045),eye=dict(iris='#c2c6b0',white='#a69c74',psize=.12),loin=(-.20,.06,.08),hangs=9,hangL=.36,wraps=[('chest',.05,.95,1.2,2.2,.020),('uparm_r',.1,.95,1.5,.4,.013),('thigh_l',.1,.9,1.3,1,.018),('shin_l',.1,.8,1.8,0,.013),('neck',.1,.7,1.2,0,.013)],seed=33,mass=74,
+        pre=lambda c,pt,st:(beard(c,pt,.27,24,('#8f8b74','#3a3626'),5),eel(c,'spine',c.W[1].o-c.W[1].N*.02,c.W[1].N,.46)),
+        st=dict(pose={'hips@':(0,-.10,-.03),'spine':(12,0,-3),'head':(-22,8,0)},arm=(34,10,24),stride=.72,step=1.5,waddle=8,swing=20,lean=10),rk=dict(up=150,tw=38),lk=dict(far=.55))
+    def row(P,t,u):
+        k=ease(t/.5)*(1-ease((t-3.5)/.5)); w=wave(t*.7,-.25); stand(P,st); P.move('hips',0,-.16*k,-.05*w*k); P.rot('spine',(6+20*w)*k,0,0); P.rot('head',(-6-12*w)*k,0,0); P.rot('uparm_l',(-52-26*w)*k,0,10*k); P.rot('uparm_r',(-52-26*w)*k,0,-10*k); P.rot('forearm_l',(-36+34*w)*k); P.rot('forearm_r',(-36+34*w)*k); P.foot('leg_l'); P.foot('leg_r')
+    clip(c,'sig_row',4.,row,events={'voice':1.}); return c
+ALL=[jorg,ghoul_bride,ghoul_ferryman]

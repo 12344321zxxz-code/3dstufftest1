@@ -13,7 +13,7 @@ def blade(o,ax,ed,prof,th=.0016):
         for j in range(3): a,b=i*3+j,i*3+(j+1)%3; F+=[[a,b,b+3],[a,b+3,a+3]]
     F.append([0,2,1]); return Mesh().add('x',V,F,np.zeros((len(V),2)))
 def rel(ph,lo=.4,hi=1.7): l=lum(ph); return np.clip(l/(l.mean()+1e-6),lo,hi)[:,None]
-def horn(path,r0,ridges=20,seg=10,tip=.10,depth=.13,pw=.75,flat=.80,seed=0):
+def horn(path,r0,ridges=20,seg=8,tip=.10,depth=.13,pw=.75,flat=.80,seed=0):
     """ringed horn along a dense path -> (Mesh, samples x,y,z,along,groove); the rings are uneven like grown keratin"""
     g=np.random.default_rng(seed); P=A(path,float); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]); L/=L[-1]; e=np.concatenate([[0],np.cumsum(g.uniform(.72,1.28,ridges))]); e=(e/e[-1])**.90; t=[]; gr=[]
     for i in range(ridges): a,b=e[i],e[i+1]; t+=[a,a+(b-a)*.30,a+(b-a)*.72]; gr+=[1.,.15,0.]
@@ -33,13 +33,13 @@ def cast(f,o,d,far=.4,it=34):
     d=d/np.linalg.norm(d,axis=1)[:,None]; o=np.broadcast_to(A(o,float),d.shape); t=np.full(len(d),float(far))
     for _ in range(it): t=np.maximum(t-f(o+d*t[:,None])*.85,.0)
     P=o+d*t[:,None]; e=.0025; N=np.stack([f(P+A(v)*e)-f(P-A(v)*e) for v in np.eye(3)],1); return P,N/(np.linalg.norm(N,axis=1)[:,None]+1e-9)
-def locks(P,N,L=.03,r=.007,curl=1.3,down=.5,jit=.35,seed=1,n=4,rings=6):
+def locks(P,N,L=.03,r=.007,curl=1.3,down=.5,jit=.35,seed=1,n=4,rings=4):
     """tufts of wool: every one a tapering corkscrew that hangs a little -> Mesh with .base (root points) for the paint"""
     g=np.random.default_rng(seed); M=Mesh(); L=np.broadcast_to(L,(len(P),)); r=np.broadcast_to(r,(len(P),))
     for p,nn,l,q in zip(P,N,L,r):
         l=l*g.uniform(.6,1.4); q=q*g.uniform(.7,1.3); d=unit(nn+g.normal(0,jit,3)); x=unit(np.cross(d,g.normal(size=3))); y=np.cross(d,x); a0=g.uniform(0,TAU); w=l*.20*curl; pts=[]; t=np.linspace(0,1,rings)
         for u in t: a=a0+u*TAU*.8*curl; pts.append(p-d*q*.6+d*l*u*(1-.25*u)+(x*(math.cos(a)-math.cos(a0))+y*(math.sin(a)-math.sin(a0)))*w*(.3+u)+A([0,-down*l*u*u,0]))
-        M+=tube('x',pts,np.interp(t,[0,.3,.75,1],[q,q*1.12,q*.86,q*.30]),n)
+        M+=tube('x',pts,np.interp(t,[0,.3,.75,1],[q,q*1.15,q*.90,q*.34]),n,cap=False)
     M.base=A(P); return M
 def wool_paint(wool,base=None,L=.03,seed=0,blood=None,size=.16,dirt='#6b5a2e'):
     """the fleece photo in the creature's own colour: every lock its own tone, lanolin yellow and dirt in the depth, tufts dark at the root"""
@@ -56,12 +56,18 @@ def cloth(name,size,colr,k=.8,seed=0,dirt='#2a1f12',worn=None,dk=.55,blood=None,
     """photo weave tinted; dark, middle and light tone, darker in the folds, thread-bare on the edges, dirty low down"""
     def f(p,n,kk):
         r=photo(p,n,name,size); r=tint(r,colr,k) if colr else r; r=r*np.clip(1+.34*nz(p,5,seed)+.12*nz(p,28,seed+1),.55,1.4)[:,None]; cv=np.clip(kk.cav,-1,1); r=r*np.clip(1+dk*np.minimum(cv,0),.4,1)[:,None]
-        if worn: r=mix(r,worn,np.clip(np.maximum(cv,0)*.7+step(.35,.6,nz(p,12,seed+6))*.25,0,.6))
+        if worn: r=mix(r,worn,np.clip(np.maximum(cv,0)*.16+step(.30,.6,nz(p,12,seed+6))*.28,0,.5))
         r=mix(r,dirt,step(.12,.55,nz(p,6,seed+2))*.42)
         if lowdirt: r=mix(r,dirt,step(lowdirt[1],lowdirt[0],p[:,1]+.02*nz(p,25,seed))*.75)
         g=np.full(len(p),.05)
         if blood is not None: b=np.clip(blood(p),0,1); r=mix(r,'#480c09',b*.88); g=g+.22*b
         return r,g
+    return f
+def tweed(c,size,colr,line='#7a3520',seed=0,s=.020,win=.088,k=.45,**kw):
+    """tweed you can read from three metres: photo cloth, chunky herringbone, rust window-pane, coloured flecks; runs along the sleeve on the arms"""
+    b=cloth('cloth_tweed',size,colr,k,seed,**kw); S,E=c.h('uparm_l'),c.h('forearm_l'); d=unit(E-S)
+    def f(p,n,kk):
+        r,g=b(p,n,kk); q=sym(p); l=q-S; t=l@d; arm=(np.linalg.norm(l-t[:,None]*d,axis=1)<.115)&(t>.03); u=np.where(arm,np.arctan2(l[:,2],l@np.cross(d,[0,0,1.]))*.060,np.where(np.abs(n[:,0])>.72,p[:,2],p[:,0])); v=np.where(arm,t,p[:,1]); z=np.abs((u/s)%1-.5)*2; w_=np.sin(TAU*(v/(s*.55)+z*.9)); r=r*(1+.24*w_)[:,None]; a=np.abs((u/win)%1-.5)*win; e=np.abs((v/win)%1-.5)*win; r=mix(r,line,np.maximum(step(.0036,.0016,a),step(.0036,.0016,e))*.62); return mix(r,'#b08a4c',step(.45,.65,noise3(p*240+seed))*.5),g
     return f
 def btn(c,name,pts,r=.009,colr='#6a4a2c',rigid='spine',metal=None):
     """four-hole buttons: pts=[(point near the skin, lift)...]"""
@@ -77,14 +83,14 @@ def sheet_mesh(V,n1,n2,th=.003):
 # ------------------------------------------------------------------ the sheep: head grown from the body mesh, fleece around it
 class Fleece:
     """wool, ears, horns and paint for a human(warp=sheep(..)) head. head units as in heads.py. poll, chops, ruff = size of the wool cushions"""
-    def __init__(s,c,w,wool,poll=1.,chops=1.,ruff=1.,seed=0,blood=None,cell=30,fringe=1.,tris=4200,lk=1.):
+    def __init__(s,c,w,wool,poll=1.,chops=1.,ruff=1.,seed=0,blood=None,cell=30,fringe=1.,tris=3400,lk=1.):
         s.c,s.w,s.wool,s.seed=c,w,wool,seed; K=s.K=w.k*w.S; o0=w.at(0,0,0); s.D=A([(w.at(1,0,0)-o0)[0],K,(w.at(0,0,1)-o0)[2]]); s.o=o0; s.u=lambda p:(p-o0)/s.D
         def fur(p):
             q=sym(s.u(p)); e=ell; d=e(q,(0,.176,-.022),A([.060,.036,.060])*(.75+.25*poll)); d=smin(d,e(q,(0,.180,.026),A([.034,.018,.026])*fringe),.02); d=smin(d,e(q,(0,.095,-.080),(.076,.100,.046)),.03)
             if chops: d=smin(d,e(q,(.056,.030,-.012),A([.024,.056,.036])*(.6+.4*chops)),.015)
             d=smin(d,e(q,(0,-.060,-.050),A([.088,.060,.088])*(.7+.3*ruff)),.035); f1,_,_=worley(q*cell+.25*np.stack([noise3(q*30+i) for i in (0,9,20)],1)); return (d-.017*(.9-f1*1.25))*K
         s.fur=lambda p:local(p,w.at(0,.06,-.03),.30*K,fur); c.part('fleece',s.fur,w.at(-.17,-.20,-.22),w.at(.17,.27,.16),.0055,tris,wool_paint(wool,None,1,seed,blood),bones=['head','neck','chest'],p=4,flesh=False)
-        s.tufts('poll',[((0,.14,-.01),(0,1,.6),.40),((0,.15,-.02),(0,.9,-.5),.5)],.024*lk,.0092,70,3,.55,keep=lambda q:q[:,1]>.12); s.tufts('nape',[((0,.10,-.05),(0,.15,-1),.55)],.026*lk,.0105,80,9,.9); s.tufts('ruffs',[((0,-.05,-.04),(0,-.25,1),.6),((0,-.02,-.04),(0,.1,-1),.7),((.02,.01,-.02),(1,-.2,.1),.4),((-.02,.01,-.02),(-1,-.2,.1),.4)],.027*lk,.0100,150,7,.8,('head','neck','chest'),blood)
+        s.tufts('poll',[((0,.14,-.01),(0,1,.6),.40),((0,.15,-.02),(0,.9,-.5),.5)],.024*lk,.0092,58,3,.55,keep=lambda q:q[:,1]>.12); s.tufts('nape',[((0,.10,-.05),(0,.15,-1),.55)],.026*lk,.0105,52,9,.9); s.tufts('ruffs',[((0,-.05,-.04),(0,-.25,1),.6),((0,-.02,-.04),(0,.1,-1),.7),((.02,.01,-.02),(1,-.2,.1),.4),((-.02,.01,-.02),(-1,-.2,.1),.4)],.027*lk,.0100,112,7,.8,('head','neck','chest'),blood)
     def tufts(s,name,where,L,r,n,seed,down=.5,bones=('head',),blood=None,keep=None):
         """locks on the fleece: where=[(centre,direction,spread)...] in head units"""
         g=np.random.default_rng(seed+s.seed); m=n//len(where); O=np.vstack([np.broadcast_to(s.w.at(*ce),(m,3)) for ce,_,_ in where]); D=np.vstack([unit(A(d,float))+g.normal(0,sp,(m,3)) for _,d,sp in where]); P,N=cast(s.fur,O,D,.24*s.K); ok=np.abs(s.fur(P))<.006
@@ -100,7 +106,7 @@ class Fleece:
         F=[f for i in range(len(rows)-1) for j in range(K) for a,b in [(i*K+j,i*K+(j+1)%K)] for f in ([a,b,b+K],[a,b+K,a+K])]; V=A(V); n=np.cross(V[1]-V[0],V[K+1]-V[0]); F=F if n@fr>0 else [f[::-1] for f in F]
         def f(p,n,k): q=p-o0; t=q@ax/L; x=(q@sd)/w; i=step(.05,.45,n@fr)*step(1.0,.55,np.abs(x))*step(1.,.8,t); b=mix(rim,out,np.clip(.55+nz(p,40,3),0,1))*rel(photo(p,n,'hair_ginger',.09),.5,1.5); h=mix(inn,col(inn)*.45,np.clip(step(.45,.0,np.abs(x))*.6+.5*nz(p,60),0,1)); return mix(b,h,i*.85),.08
         c.mesh('earm_'+side,Mesh().add('x',V,F,np.zeros((len(V),2))),f,bones=['head','ear_'+side],p=3,dens=1.6,flesh=True)
-    def ram(s,side,base=(.036,.186,.006),turns=1.22,R=(.090,.050),cx=.150,cy=.112,cz=-.044,a0=-38,r0=.035,ridges=30,seed=0,pc={},**k):
+    def ram(s,side,base=(.036,.186,.006),turns=1.22,R=(.090,.050),cx=.150,cy=.112,cz=-.044,a0=-38,r0=.035,ridges=25,seed=0,pc={},**k):
         """spiral of a ram: up, back, down behind the ear, forward past the cheek and out"""
         m=1 if side=='l' else -1; t=np.linspace(0,1,90); th=np.radians(a0)+t*turns*TAU; r=R[0]+(R[1]-R[0])*t; P=np.stack([base[0]+cx*(1-(1-t)**1.35),cy+r*np.cos(th),cz-r*np.sin(th)],1); P=np.vstack([[base[0]*.55,base[1]-.062,base[2]-.006],[base[0]*.86,base[1]-.026,base[2]-.001],P[3:]]); s.put_horn(side,A([s.o+v*A([m,1,1])*s.K for v in P]),r0,ridges,seed,pc,**k)
     def put_horn(s,side,P,r0,ridges,seed=0,pc={},**k):
@@ -126,14 +132,14 @@ class Fleece:
         """short hair of the face, tone per lock; brown muzzle, dark rims, tear stains, naked nose; old blood round the mouth"""
         w=s.w; K=s.K; LP=[w.lip(u) for u in (0.,.3,.6,1.)]
         def f(p,n,k):
-            q=sym(s.u(p)); ps=sym(p); m=chain(ps,LP,[.0005]*4,.0005)/K; ph=rel(photo(p,n,'hair_ginger',.085),.5,1.55); st=q*A([330,70,120]); lk=noise3(st+seed)*.6+noise3(st*.4+5)*.6; bl=nz(p,13,seed); fm=k.form if hasattr(k,'form') else np.zeros((len(p),3))
-            r=mix(dark,face,np.clip(.60+.55*bl+.40*lk+.35*fm[:,1]+.5*np.clip(k.cav,-1,1),0,1))*ph; r=mix(r,'#a87a5a',step(.0,.5,nz(p,8,seed+3))*.22); z=q[:,2]; zz=step(.10,.185,z+.018*nz(p,20,seed)); r=mix(r,mix(muzzle,col(muzzle)*.5,np.clip(.45+.8*lk,0,1))*ph,zz*.85); r=r*(1-.42*step(.03,-.04,q[:,1]))[:,None]
-            e=np.linalg.norm(ps-w.eye(1),axis=1)/(w.er*w.k); r=mix(r,'#1c1210',step(1.95,1.15,e+.12*nz(p,60))*.92); du=chain(q,[(.052,.110,.072),(.044,.086,.100),(.034,.058,.140)],[.001,.003,.001]); r=mix(r,tear,step(.010,.0,du+.003*nz(p,60))*.7)
+            q=sym(s.u(p)); ps=sym(p); m=chain(ps,LP,[.0005]*4,.0005)/K; ph=rel(photo(p,n,'hair_ginger',.05),.72,1.3); st=q*A([520,110,190]); lk=noise3(st+seed)*.6+noise3(st*.4+5)*.6; bl=nz(p,13,seed); fm=k.form if hasattr(k,'form') else np.zeros((len(p),3))
+            r=mix(dark,face,np.clip(.66+.60*bl+.30*lk+.40*fm[:,1]+.4*np.clip(k.cav,-1,1),0,1))*ph; r=mix(r,'#a87a5a',step(.0,.5,nz(p,8,seed+3))*.22); z=q[:,2]; zz=step(.10,.185,z+.018*nz(p,20,seed)); r=mix(r,mix(muzzle,col(muzzle)*.5,np.clip(.45+.8*lk,0,1))*ph,zz*.85); r=r*(1-.42*step(.03,-.04,q[:,1]))[:,None]
+            e=np.linalg.norm(ps-w.eye(1),axis=1)/(w.er*w.k); r=mix(r,'#1c1210',step(1.62,1.12,e+.12*nz(p,60))*.9); du=chain(q,[(.052,.110,.072),(.044,.086,.100),(.034,.058,.140)],[.001,.003,.001]); r=mix(r,tear,step(.010,.0,du+.003*nz(p,60))*.7)
             no=step(.026,.014,np.linalg.norm((q-A([0,.048,.216]))*A([.80,1.,.8]),axis=1)+.004*nz(p,40)); f1,_,_=worley(p*430); r=mix(r,mix(nose,col(nose)*.4,np.clip(.30+nz(p,40,seed)+.6*step(.2,.5,f1),0,1)),no*.92); r=mix(r,lip,step(.0085,.003,m)*.8); r=mix(r,'#160606',step(.0032,.0010,m)*.9); r=mix(r,'#c9b48a',step(.35,.6,nz(p*[1,.3,1],70,seed+9))*.25*(1-zz))
             if mask: r=mask(q,r,p,lk)
             b=np.clip(blood*step(-.02,.30,nz(p*[1,.35,1],30,seed+7)+.25*step(.0,-.04,q[:,1]-.02)-.10)*step(.040,.006,m)*step(.09,.14,z),0,1); r=mix(r,mix('#5c100c','#220504',np.clip(.4+lk,0,1)),b*.9); return r,np.clip(.07+.22*no+.25*b,0,.6)
         return f
-    def bump(s,p): q=s.u(p); return .0011*noise3(q*A([330,70,120]))+.0008*noise3(p*110)
+    def bump(s,p): q=s.u(p); return .0007*noise3(q*A([520,110,190]))+.0008*noise3(p*90)
 def faun_skin(c,face,hands):
     """one paint for the body mesh: sheep face above the collar, human hands at the ends"""
     def f(p,n,k): h=p[:,1]>c.h('neck')[1]-.02; r1,g1=face(p,n,k); r2,g2=hands(p,n,k); return np.where(h[:,None],r1,r2),np.where(h,g1,g2)
@@ -146,7 +152,11 @@ def dirty_hands(c,tone='#b58468',nails='#1c0605',seed=0,blood=.8,hair='#7a6448')
             T=A([t[0] for t in c.pts['tips_'+sd]]); d=np.min(np.linalg.norm(p[:,None]-T[None],axis=2),1); b=step(.036,.004,d+.014*nz(p,60,seed))*blood; r=mix(r,'#5a120d',b*.75); r=mix(r,nails,step(.0085,.004,d)*.85); g=g+.15*b; W=c.h('hand_'+sd); E=c.h('forearm_'+sd); t=(p-W)@unit(W-E); r=mix(r,hair,(noise3(p*[330,70,330])>.25)*(np.linalg.norm(p-W,axis=1)<.2)*step(.09,.02,t)*.55)
         return mix(r,'#4c0d0a',step(.10,.40,nz(p,28,seed+5))*blood*.75),g
     return f
-def hands_only(c,cut=.10): return lambda p:~((p[:,1]>c.h('neck')[1]-.03)|(np.linalg.norm(sym(p)-c.h('hand_l'),axis=1)<cut*2.2)&(c.loc(sym(p),'forearm_l')[:,1]>np.linalg.norm(c.h('hand_l')-c.h('forearm_l'))-cut))
+def under_wool(w):
+    """skull skin that the fleece swallows; the neck stays, it is needed for the cut"""
+    def f(p): K=w.k*w.S; q=sym((p-w.at(0,0,0))/K); return (q[:,1]>.03)&(q[:,1]<.4)&(np.linalg.norm(p-w.at(0,.1,0),axis=1)<.3)&(np.minimum(ell(q,(0,.176,-.022),(.050,.030,.050)),ell(q,(0,.095,-.080),(.064,.088,.036)))<-.004)
+    return f
+def hands_only(c,w=None,cut=.10): return lambda p:(under_wool(w)(p) if w else False)|~((p[:,1]>c.h('neck')[1]-.03)|(np.linalg.norm(sym(p)-c.h('hand_l'),axis=1)<cut*2.2)&(c.loc(sym(p),'forearm_l')[:,1]>np.linalg.norm(c.h('hand_l')-c.h('forearm_l'))-cut))
 def goat_legs(c,wool,hair,hoof=('#2b221b','#0d0a08'),sock=None,s=1.,seed=0,knee=1.,name='shanks',tris=5200,top=.62):
     """from the knee down, root hidden high under trousers or skirt: woolly knee, (knitted sock,) hock, thin cannon bone, cloven hoof. sock=(colour, second colour)"""
     kn,an,hi=c.h('shin_l'),c.h('foot_l'),c.h('thigh_l'); to=unit((c.t('foot_l')-an)*[1,0,1]); X=A([to[2],0,-to[0]]); L=kn[1]-an[1]; g0=an*[1,0,1]
@@ -177,37 +187,37 @@ def ramius():
     ours: teapot in one hand, carving knife in the other, bloody tea towel over the arm, watch chain, key to the closet chest, mint in the buttonhole, one gold tooth"""
     c=Creature('ramius','Ramius','burrow','a8',13,note='Host of the fauns: tweed, teapot, carving knife.',weapon='carving knife',mass=74,tex=2048); WO=('#cbbb96','#4f3e2a'); c.H=1.60
     w=sheep(L=1.02,W=1.02,size=1.20,roman=1.5,land={'corner_l':(.046,.037,.124)})
-    human(c,H=1.60,gender=1,age=.62,muscle=.42,weight=.98,hunch=8,neckf=8,armdown=52,elbow=16,stance=4,toeout=12,curl_l=1.,curl_r=1.,skin='old_lightskinned_male_diffuse',warp=w,prop={'hand':1.10,'finger':(1.0,1.12),'neck':(1.,1.20),'torso':(1.02,1.06),'forearm':(1.,1.06)},mouth=.22,face={'stomach/stomach-pregnant-incr':.8,**OPEN},hide=hands_only(c))
+    human(c,H=1.60,gender=1,age=.62,muscle=.42,weight=.98,hunch=8,neckf=8,armdown=52,elbow=16,stance=4,toeout=12,curl_l=1.,curl_r=1.,skin='old_lightskinned_male_diffuse',warp=w,prop={'hand':1.10,'finger':(1.0,1.12),'neck':(1.,1.20),'torso':(1.02,1.06),'forearm':(1.,1.06)},mouth=.22,face={'stomach/stomach-pregnant-incr':.8,**OPEN},hide=hands_only(c,w))
     J=c.h; hy=J('hips')[1]; nk=J('neck'); ch=J('chest'); hd=J('head'); fl=np.linalg.norm(J('hand_l')-J('forearm_l')); sf=c.pts['surf']; zc=ch[2]; ybt=hy+.115; ytop=nk[1]+.030; hem=hy-.078
     st=dict(pose={'spine':(2,0,0),'head':(-3,0,5),'uparm_l':(0,-8,0)},arm_l=(16,12,72),arm_r=(-4,16,28),breath=1.1,sway=1.6,look=1.4,stride=.50,step=1.12,waddle=2,bob=.016,swing=8,lean=3,runlean=16,runstep=.60,lift=.08)
     wb=lambda p:step(.12,.42,nz(p,18,31))*step(hd[1]+.03,hd[1]-.09,p[:,1])*step(.0,.07,p[:,2]-hd[2])*.8; S=Fleece(c,w,WO,1.05,1.25,1.25,2,wb)
-    c.parts[0].update(paint=faun_skin(c,S.face_paint('#cdbd9b','#7d684f','#6b523f',seed=2),dirty_hands(c,seed=4)),bump=S.bump); S.eyes(); S.teeth(8,gold=-.17)
+    c.parts[0].update(dens=2.1,paint=faun_skin(c,S.face_paint('#cdbd9b','#7d684f','#6b523f',seed=2),dirty_hands(c,seed=4)),bump=S.bump); S.eyes(); S.teeth(8,gold=-.17)
     for sd in 'lr': S.ear(sd,[(.060,.122,-.024),(.126,.116,-.012),(.186,.058,.010)] if sd=='l' else [(.060,.122,-.024),(.130,.126,-.012),(.192,.084,.010)],.028,'#bcaa86','#5a4a38','#95584e'); S.ram(sd,r0=.040,seed=1 if sd=='l' else 5)
     # ---- clothes. ybt = the one closed button, ytop = collar line, hem = tails of the jacket
-    lf=lambda p:c.loc(sym(p),'forearm_l')[:,1]; wid=lambda y:np.where(y>ybt,.004+.088*np.clip((y-ybt)/(ytop-ybt),0,1)**1.10,.004+.100*np.clip((ybt-y)/(ybt-hem),0,1)**1.8); fr=lambda p:p[:,2]>zc; stain=lambda p:step(.05,.40,nz(p*[1,.5,1],10,11)+.16*step(ybt+.02,ytop,p[:,1])-.10)*step(.01,.07,p[:,2]-zc)
-    dress(c,'shirt',lambda p,n,q:(lambda ax:np.where(q(ARMS)>.55,np.minimum(fl-.004-lf(p),lf(p)-(fl-.075)),np.minimum(np.minimum(.115-ax,p[:,1]-hy-.12),np.minimum(nk[1]+.052-p[:,1]-.3*np.abs(p[:,2]-nk[2]-.03),p[:,2]-zc+.02+.1*(p[:,1]>nk[1]-.02)))))(np.abs(p[:,0])),off=.008,paint=cloth('cloth_linen',.24,'#b3a686',.75,3,dirt='#4e3f26',blood=lambda p:np.maximum(stain(p)*.9,step(.05,.4,nz(p,24,5))*(np.abs(p[:,0])>.2))))
+    lf=lambda p:c.loc(sym(p),'forearm_l')[:,1]; wid=lambda y:np.where(y>ybt,.004+.088*np.clip((y-ybt)/(ytop-ybt),0,1)**1.10,.004+.100*np.clip((ybt-y)/(ybt-hem),0,1)**1.8); fr=lambda p:p[:,2]>zc; stain=lambda p:step(.08,.42,nz(p*[1,.5,1],12,11)+.18*step(ybt+.02,ytop,p[:,1])-.12)*step(.01,.07,p[:,2]-zc)*step(.15,.07,np.abs(p[:,0]))
+    dress(c,'shirt',lambda p,n,q:(lambda ax:np.where(q(ARMS)>.55,-.05,np.minimum(np.minimum(.105-ax,p[:,1]-hy-.12),np.minimum(nk[1]+.052-p[:,1]-.3*np.abs(p[:,2]-nk[2]-.03),p[:,2]-zc+.02+.1*(p[:,1]>nk[1]-.02)))))(np.abs(p[:,0])),off=.008,paint=cloth('cloth_linen',.24,'#b3a686',.75,3,dirt='#4e3f26',blood=lambda p:np.maximum(stain(p)*.9,step(.05,.4,nz(p,24,5))*(np.abs(p[:,0])>.2))))
     def p_wc(p,n,k): r,g=cloth('cloth_mustard',.20,'#5f5a28',.72,5,dirt='#1e180b',worn='#8a7c4a',blood=stain)(p,n,k); a=np.minimum(np.abs((p[:,0]/.022)%1-.5),np.abs((p[:,1]/.022)%1-.5)); r=mix(r,'#6e2718',step(.10,.05,a)*.55); return mix(r,'#120d08',(np.abs(p[:,0])<.0016)*.8),g
     dress(c,'waistcoat',lambda p,n,q:(lambda ax,y:np.minimum(np.minimum(y-(ybt-.085+.42*np.abs(ax-.045)),.20-ax-q(ARMS)*.3),np.where(fr(p),np.minimum(ax-.62*(y-ybt-.105),nk[1]-.01-y),-.05)))(np.abs(p[:,0]),p[:,1]),off=.017,push=lambda p,n:.004*np.sin(p[:,1]*150+p[:,0]*30)*step(.05,.12,np.abs(p[:,0])),paint=p_wc)
     btn(c,'wc_buttons',[(A([.0,ybt-.058+.046*i,zc+.2]),.0215) for i in range(5)],.0085,'#a07c34','spine',metal='brass')
-    tw=cloth('cloth_tweed',.30,'#665334',.35,7,dirt='#1c140a',worn='#8f7a52',blood=lambda p:np.maximum(stain(p)*.8,step(-.02,.3,nz(p,20,15))*(lf(p)>fl-.10)*(p[:,0]<0)*(np.linalg.norm(p-J('hand_r'),axis=1)<.2)))
+    tw=tweed(c,.45,'#6b5736',seed=7,dirt='#1c140a',worn='#8f7a52',blood=lambda p:np.maximum(stain(p)*.8,step(-.02,.3,nz(p,20,15))*(lf(p)>fl-.10)*(p[:,0]<0)*(np.linalg.norm(p-J('hand_r'),axis=1)<.2)))
     def r_jk(p,n,q): ax=np.abs(p[:,0]); y=p[:,1]; b=np.minimum(y-(hem+.006*np.sin(p[:,0]*13)+.012*(p[:,2]<zc)),ytop+.018-y-.30*(p[:,2]-nk[2])); b=np.minimum(b,np.where(fr(p),ax-wid(y),1.)); return np.where(q(ARMS)>.55,fl-.022-lf(p),np.minimum(b,np.where((p[:,2]<zc)&(y<hy+.03),ax-.0025,1.)))
     def pj(p,n): y=p[:,1]; e=np.linalg.norm(sym(p)-J('forearm_l'),axis=1); s=np.linalg.norm(sym(p)-J('uparm_l'),axis=1); l=lf(p); far=np.abs(p[:,0])>.20; return (~far)*(.006+.016*step(ch[1]+.05,hy+.08,y)+.040*step(hy+.10,hem,y)*(1+.35*np.sin(np.arctan2(p[:,0],p[:,2]-zc)*11))+.022*np.exp(-(p[:,0]/.05)**2)*(p[:,2]<zc)*step(ch[1]+.05,hy+.05,y))+far*(.004)+far*(.0050*np.sin(l*150+4*noise3(p*18))*np.exp(-(e/.075)**2)+.010*step(fl-.12,fl-.02,l))+.0035*np.sin((np.abs(p[:,0])+y)*110+3*noise3(p*14))*step(.14,.03,np.abs(y-ybt))*(~far)+.006*np.exp(-(s/.05)**2)
-    dress(c,'jacket',r_jk,off=.027,push=pj,paint=tw,smooth=9,group=TI,thick=.008,flesh=True)
+    dress(c,'jacket',r_jk,off=.027,push=pj,paint=tw,smooth=9,group=TI,bump=lambda p:b_folds(p,.0055,7),thick=.008,flesh=True)
     def r_lap(p,n,q):
         ax=np.abs(p[:,0]); y=p[:,1]; u=np.clip((y-ybt)/(ytop-ybt),0,1); ww=.010+.052*np.sin(np.clip(u*1.18,0,1)*np.pi*.60); x=(ax-wid(y))/(ww+1e-6); g=np.minimum(np.minimum(ax-wid(y)+.004,wid(y)+ww-ax),np.minimum(y-ybt-.012,ytop-y)); g=np.minimum(g,np.maximum(np.abs(u-.74-.10*x)*.13-.0035,(.45-x)*.05)); g=np.where(fr(p),g,-.05)
         co=np.minimum(np.minimum(y-(nk[1]-.022-.10*(p[:,2]-nk[2])),ytop+.022-y-.30*(p[:,2]-nk[2])),np.where(p[:,2]>nk[2]+.02,ax-wid(y)+.002,1.)); return np.where(q(ARMS)>.4,-.05,np.maximum(g,co))
-    twd=cloth('cloth_tweed',.30,'#463622',.55,9,dirt='#160f08',worn='#7a6644',blood=stain); T40=R3(0,0,40); dress(c,'lapels',r_lap,off=.0355,group=TI,push=lambda p,n:.004*step(ybt,ytop,p[:,1])+pj(p,n),paint=lambda p,n,k:twd(p@T40,n@T40,k),thick=.006)
+    twd=tweed(c,.45,'#4a3a25',seed=9,k=.6,dirt='#160f08',worn='#7a6644',blood=stain); T40=R3(0,0,40); dress(c,'lapels',r_lap,off=.0355,group=TI,push=lambda p,n:.004*step(ybt,ytop,p[:,1])+pj(p,n),paint=lambda p,n,k:twd(p@T40,n@T40,k),thick=.006)
     y0=hy-.005; dress(c,'pockets',lambda p,n,q:np.where(fr(p)&(q(ARMS)<.4),np.minimum(.046-np.abs(np.abs(p[:,0])-.118),.022-np.abs(p[:,1]-y0-.12*(np.abs(p[:,0])-.118))),-.05),off=.037,group=TI,push=lambda p,n:pj(p,n)+.006*step(y0+.02,y0-.02,p[:,1]),paint=twd,smooth=1)
     el=lambda p:sym(p)-(J('forearm_l')+A([.0,.012,-.05])); ed=lambda p:np.linalg.norm(el(p)*[1,.8,.5],axis=1); dress(c,'patches',lambda p,n,q:np.where(q(ARMS)>.5,.050-ed(p),-.05),off=.0345,push=pj,smooth=4,group=TI,paint=lambda p,n,k:(mix(tint(photo(p,n,'leather_old',.20),'#50311b',.6)*np.clip(1+.6*k.cav,.5,1.3)[:,None],'#b89a68',step(.0022,.0010,np.abs(ed(p)-.043))*(np.sin(np.arctan2(el(p)[:,1],el(p)[:,0])*44)>-.1)*.8),.14))
     btn(c,'jk_buttons',[(A([.004,ybt-.002,zc+.2]),.056)],.0125,'#4c2f18','spine')
     for sd,m in (('l',1),('r',-1)): a=unit(J('hand_'+sd)-J('forearm_'+sd)); btn(c,'cuffb_'+sd,[(J('forearm_'+sd)+a*(fl-.036-.018*i)+A([m*.05,.03,-.035]),.043) for i in range(3)],.0062,'#4c2f18','forearm_'+sd)
     # ---- short trousers with turn-ups, woolly knees, socks, hooves
-    kn=J('shin_l'); yh=kn[1]+.055; ptr=cloth('cloth_tweed',.26,'#443a30',.75,13,dirt='#17100a',worn='#6d5f4c',lowdirt=(yh-.03,yh+.12),blood=lambda p:step(.15,.45,nz(p,13,22))*.8); fl_=lambda p,n:.024*step(hy-.05,yh,p[:,1])+.004*np.sin(p[:,1]*90+5*noise3(p*12)); T90=R3(0,0,90)
-    dress(c,'shorts',lambda p,n,q:np.where(q(ARMS)>.4,-.05,np.minimum(hy+.13-p[:,1],p[:,1]-yh)),off=.014,push=fl_,paint=ptr,smooth=8,flesh=True,group=TI); dress(c,'turnups',lambda p,n,q:np.where(q(ARMS)>.4,-.05,np.minimum(yh+.036-p[:,1],p[:,1]-yh+.004)),off=.021,push=fl_,paint=lambda p,n,k:ptr(p@T90,n@T90,k),smooth=6,group=TI)
-    G=goat_legs(c,WO,('#9c8662','#4c3c2a'),sock=('#5e3122','#8a8250'),s=1.10,seed=3)
-    for sd,m in (('l',1),('r',-1)): ring_locks(c,'kneelocks_'+sd,G,kn*[m,1,1]+[0,.012,0],(0,-1,0),50,WO,.034,.0088,(-.030,.034),['thigh_'+sd,'shin_'+sd],11+m,.17,None,.9,.35); wool_cuff(c,sd,WO,.026,38,21+m,1.1,(lambda p:step(-.05,.35,nz(p,30,8))*.8) if sd=='r' else None)
+    kn=J('shin_l'); yh=kn[1]+.055; ptr=tweed(c,.40,'#4a4036','#39424a',13,s=.016,win=.055,k=.75,dirt='#17100a',worn='#6d5f4c',lowdirt=(yh-.03,yh+.12),blood=lambda p:step(.15,.45,nz(p,13,22))*.8); fl_=lambda p,n:.024*step(hy-.05,yh,p[:,1])+.004*np.sin(p[:,1]*90+5*noise3(p*12)); T90=R3(0,0,90)
+    dress(c,'shorts',lambda p,n,q:np.where(q(ARMS)>.4,-.05,np.minimum(hy+.13-p[:,1],p[:,1]-yh)),off=.014,push=fl_,paint=ptr,smooth=8,flesh=True,group=TI,bump=lambda p:b_folds(p,.0055,8)); dress(c,'turnups',lambda p,n,q:np.where(q(ARMS)>.4,-.05,np.minimum(yh+.036-p[:,1],p[:,1]-yh+.004)),off=.021,push=fl_,paint=lambda p,n,k:ptr(p@T90,n@T90,k),smooth=6,group=TI)
+    G=goat_legs(c,WO,('#9c8662','#4c3c2a'),sock=('#5e3122','#8a8250'),s=1.10,seed=3,tris=4000)
+    for sd,m in (('l',1),('r',-1)): ring_locks(c,'kneelocks_'+sd,G,kn*[m,1,1]+[0,.012,0],(0,-1,0),36,WO,.034,.0100,(-.030,.034),['thigh_'+sd,'shin_'+sd],11+m,.17,None,.9,.35); wool_cuff(c,sd,WO,.026,26,21+m,1.1,(lambda p:step(-.05,.35,nz(p,30,8))*.8) if sd=='r' else None)
     # ---- bow tie, watch chain, key, mint
-    zs=lambda x,y,o:sf(A([[x,y,zc+.3]]))[0]+[0,0,o]; ob=zs(0,nk[1]-.004,.034); ob[0]=0
+    zs=lambda x,y,o:sf(A([[x,y,zc+.3]]))[0]+[0,0,o]; yb=nk[1]-.012; ob=cast(S.fur,A([0,yb,nk[2]]),A([[0,0,1.]]),.2)[0][0]*[0,1,1]+[0,0,.004]
     def bow(p): a=p-ob; x=np.abs(a[:,0]); u=np.clip(x/.052,0,1); h=.009+.017*u**.8; d=np.maximum(np.abs(a[:,1]+.004*np.sin(a[:,0]*40))-h,np.maximum(x-.052,np.abs(a[:,2]-.004*np.sin(a[:,1]*260+x*60)*u+.012*u)-.0085+.003*u)); return smin(d,(np.linalg.norm(a/A([.0125,.0135,.013]),axis=1)-1)*.012,.003)
     c.part('bowtie',bow,ob-.07,ob+.07,.004,800,lambda p,n,k:(mix(tint(photo(p,n,'cloth_red_velvet',.16),'#6e1814',.5),'#c9b78e',step(.0046,.0038,np.hypot((p[:,0]+.5)%.015-.0075,(p[:,1]+.0075*(np.floor((p[:,0]+.5)/.015)%2))%.015-.0075))*.75),.06),rigid='chest',dens=1.6,flesh=False)
     sp=spline([zs(x,y,.026) for x,y in ((.0,ybt+.040),(.020,ybt+.012),(.044,ybt+.004),(.064,ybt+.018),(.080,ybt+.040))],34); CH=Mesh()

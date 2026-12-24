@@ -201,4 +201,111 @@ def ogre_clips(c,ax,f_):
     for k in c.clips:
         if k['name'] in ('idle','walk','run'):
             for i,P in enumerate(k['fr']): u=i/(k['n']-1); swell(P,.10+.10*wave(u*(2 if k['name']=='idle' else 1))); P.rot('jaw',2.5+2.5*wave(u*(2 if k['name']=='idle' else 1),.25))
-ALL=[ogre]
+# ============================================================= the captives: ape-men, stunted, breathed upon
+def locks(c,name,V,F,ok,n,L,r,paint,seed=1,down=(0,-1,0),lift=.5,dens=.6):
+    """n hair locks on the faces of a mesh for which ok(centres,normals) holds"""
+    g=np.random.default_rng(seed); nn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); ar=np.linalg.norm(nn,axis=1); nn/=ar[:,None]+1e-12; ce=V[F].mean(1); w=ar*np.clip(ok(ce,nn),0,None); M=Mesh(); at=[]
+    for i in g.choice(len(F),n,p=w/w.sum()):
+        o=(g.dirichlet([1,1,1])[:,None]*V[F[i]]).sum(0); N=nn[i]; d=unit(N*lift+A(down,float)*.8+g.normal(0,.28,3)); l=L*(.6+.8*g.random()); s=unit(np.cross(d,N))*g.choice([-1,1]); m=tube('x',[o-N*r,o+d*l*.45+N*l*.10+s*l*.08,o+d*l+A(down)*l*.25],[r,r*.8,r*.08],3,cap=False); M+=m; at+=[o]*sum(len(v) for v,_,_ in m.parts.values())
+    stick(c,name,M,paint,at,dens=dens,crease=180)
+FUR=lambda c1,c2,seed=0:(lambda p,n,k:(mix(tint(photo(p,n,'fur_wool',.25),c1,.8),c2,step(-.3,.5,nz(p,9,seed)-.5*k.cav))*(.85+.5*noise3(p*[190,40,190]+seed))[:,None],.06))
+SACK=lambda p,n,k:(mix(mix(tint(photo(p,n,'cloth_sack',.30),'#75664a',.5),'#2e2414',step(-.1,.4,nz(p*[1,.5,1],8,2)-.3*k.cav)*.8),'#5a1a14',step(.2,.4,nz(p,11,5))*.6),.06)
+def snags(c,low=(),up=(),z=.006):
+    """crooked teeth set between the human ones: (x -1..1, length, radius)"""
+    hx,hb=c._hum['X'],c._hum['b']; TP=lambda p,n,k:(mix('#b5a068','#5a3c1a',step(-.25,.4,nz(p,50))),.4)
+    for nm,S,m,bn in (('lower',low,1,'jaw'),('upper',up,-1,'head')):
+        t=hx[np.unique(hb[f'f_helper-{nm}-teeth'])]; w=np.abs(t[:,0]).max(); y=t[:,1].max() if m>0 else t[:,1].min(); T=Mesh()
+        for x,l,r in S: q=np.abs(t[:,0]-x*w*.92)<w*.2; Z=t[q][:,2].max()+z; T+=tube('x',[(x*w*.95,y-m*l*.9,Z-r),(x*w,y,Z),(x*w*1.03,y+m*l*.55,Z+r*.4),(x*w*1.05,y+m*l,Z-r*.3)],[r,r,r*.7,r*.1],7)
+        if S: c.mesh('snag_'+nm,T,TP,rigid=bn,dens=1.2,crease=180)
+def collar(c,chain=.16):
+    """the iron neck ring of the cage, with what is left of the chain"""
+    o=c.at('neck',.30); ax=unit(c.t('neck')-c.h('neck')); F=c_frame(ax,[0,0,1]); a=np.linspace(0,2*np.pi,25); D=[F@A([math.sin(t),0,math.cos(t)]) for t in a]; r=A([(c.pts['surf']((o+d*.075)[None])[0]-o)@d for d in D]); r=np.maximum(r,np.median(r)*.9); r=(np.roll(r[:-1],1)+2*r[:-1]+np.roll(r[:-1],-1))/4; r=np.append(r,r[0])+.008; P=A([o+d*q for d,q in zip(D,r)]); M=Mesh()
+    for h in (-.012,0,.012): M+=tube('x',P+ax*h,.0085,6,cap=False)
+    e=P[1]+D[1]*.012; c.mesh('collar',M+tube('x',[P[1]-D[1]*.004,e],[.014,.014],6),IRON,rigid='neck'); c.bone('chain','neck',e,e-[0,chain,-.01],.02,spring=(.12,.15,1.),skin=False); c.mesh('leash',links([e,e-[0,chain,-.012]],.021,.0050),IRON,rigid='chain')
+def mutant(id,name,hp,note,weapon,mass,H,skin,cols,face={},prop={},PL=(),extra=None,hair=None,disp=None,sores=(),av=(),k0=.62,eyes=dict(iris='#7a5a2c'),mouth=.32,cl=.4,cr=.4,rag=(.05,.16),share=.75,**kw):
+    c=Creature(id,name,'trogs','a25',hp,note=note,weapon=weapon,mass=mass,tex=1024); c.uvshare=share; SH={}
+    fc={'forehead/forehead-trans-backward':.6,'forehead/forehead-nubian-incr':.8,'eyebrows/eyebrows-trans-forward':1.6,'eyebrows/eyebrows-trans-down':.5,'mouth/mouth-trans-forward':1.6,'mouth/mouth-scale-horiz-incr':1.2,'mouth/mouth-philtrum-volume-incr':1.2,'chin/chin-prognathism-incr':1.,'chin/chin-height-decr':.6,'nose/nose-scale-vert-decr':.8,'nose/nose-flaring-incr':1.5,'nose/nose-width3-incr':1.2,'nose/nose-base-up':.8,'stomach/stomach-navel-in':.8,**face}
+    pr={'head':1.28,'hand':1.30,'finger':(1.1,1.),'uparm':(1.25,1.1),'forearm':(1.28,1.12),'thigh':(.66,1.02),'shin':(.64,1.02),'foot':1.25,'neck':(.75,1.05),**prop}
+    pt=human(c,H=H,skin=skin,prop=pr,face=fc,disp=disp,paint=lambda p,n,k:SH['p'](p,n,k),mouth=mouth,curl_l=cl,curl_r=cr,stance=11,toeout=22,armdown=56,elbow=20,skindetail=1.5,**kw); eL,eR=pt['eye_l'],pt['eye_r']; R=pt['eye_r_']; NS=A([0,eR[1]-R*2.2,(eL[2]+eR[2])/2+R*2.4]); c.NS=NS
+    if eyes: [c.eye(s,R*1.07,pos=pt['eye_'+s]+[0,0,.0015],white='#bfae86',psize=.40,isize=.66,look=((-.10 if s=='l' else .10),.10,1),veins=.8,**eyes) for s in 'lr']
+    if sores: PL=pusts(c,sores(c,pt),cols[0],hp,avoid=[(eL,R*1.8),(eR,R*1.8),(pt['mouth'],.035),(NS,.012)]+list(av))
+    def ex(p,n,k,r,g):
+        e=np.minimum(np.linalg.norm(p-eL,axis=1),np.linalg.norm(p-eR,axis=1)); r=mix(r,'#5a2430',step(R*2.3,R*1.05,e)*.70); r=mix(r,'#92443f',step(.032,.010,np.linalg.norm((p-NS)*[1,1,.6],axis=1)+.006*nz(p,60))*.6); m=np.linalg.norm((p-pt['mouth'])*[.6,1.3,1],axis=1); r=mix(r,'#5a1e24',step(.032,.018,m+.004*nz(p,60))*.55); r=mix(r,'#5a5a28',step(-.02,.3,nz(p*[1,.4,1],26,6))*step(.075,.03,np.linalg.norm((p-pt['chin'])*[1,.6,1],axis=1))*.45)
+        br=np.exp(-((p[:,1]-(eR[1]+R*1.75))/(R*.5))**2)*(p[:,2]>eR[2]-R)*step(.0,.35,noise3(p*[330,60,90])); r=mix(r,'#221810',br*.6); r=mix(r,'#7a2c28',step(.075,.055,np.linalg.norm(p-c.at('neck',.3),axis=1))*step(-.3,.3,nz(p,24))*.6)
+        return extra(c,pt,p,n,k,r,g) if extra else (r,g)
+    SH['p']=sick(c,cols[0],cols[1],cols[2],PL,k0,hp,ex,hair); c.pf=SH['p']; claws(c,.014,.0040,col=('#2a2018','#6a5636'))
+    if rag: hy=c.h('hips')[1]; dress(c,'rag',lambda p,n,w:np.minimum(np.minimum(hy+rag[0]+.012*np.sin(p[:,0]*31)-p[:,1],p[:,1]-(hy-rag[1]+.05*noise3(p*26))),(w(['hips','thigh_l','thigh_r','spine'])-.5)*.1),off=.014,push=lambda p,n:.010*np.clip(hy-p[:,1],0,1)*6,paint=SACK,smooth=3)
+    collar(c); c.std_cuts(hands=True); return c,pt
+def ape_clips(c,st,wild=1.):
+    """pitiful walk, and a knuckle gallop once the door is open"""
+    biped_clips(c,**st); S=c.h('uparm_l'); hy=c.h('hips')[1]; q_=st.get('gal',(0.,.5))
+    def run(P,t,u):
+        stand(P,st); w=wave(u); P.move('hips',0,-.13*hy+.07*w*wild,-.02); P.rot('hips',34+7*wave(u,.25),0,0); P.rot('spine',6-8*wave(u,.25),0,3*w); P.rot('head',-44+6*w,0,0); P.rot('jaw',12+8*w,0,0); gait(P,u,{'leg_l':.05,'leg_r':.20},.52,.12,.45)
+        for s,m,ph in (('l',1,q_[0]),('r',-1,q_[1])): v=(u+ph)%1.; on=v<.5; z=.26*(1-4*v) if on else .26*(-1+4*(v-.5)); P.ik('arm_'+s,[m*.21,.10+(0 if on else .13*math.sin((v-.5)*2*math.pi)),.42+z],keep=False)
+    clip(c,'run',.52,run,True,speed=.52/.45/.52,events={'step':.05}); X=acts(c,st)
+    X('sig_freed',2.0,None,[(.35,{'hips@':(0,-.10,0),'spine':(22,0,0),'head':(20,0,0),'uparm_l':(-40,0,-20),'uparm_r':(-40,0,20)}),(.60,{'hips@':(0,.03,.02),'spine':(-24,0,0),'head':(-34,0,0),'jaw':(34,0,0),'uparm_l':(-120,0,50),'uparm_r':(-120,0,-50),'forearm_l':(-20,0,0),'forearm_r':(-20,0,0)},'snap'),(1.0,{'hips@':(0,.01,.02),'spine':(-22,18,0),'head':(-34,10,12),'jaw':(38,0,0),'uparm_l':(-128,0,40),'uparm_r':(-110,0,-56)}),(1.4,{'hips@':(0,.02,.02),'spine':(-24,-18,0),'head':(-34,-10,-12),'jaw':(34,0,0),'uparm_l':(-110,0,56),'uparm_r':(-128,0,-40)})],ev={'voice':.55}); return X
+def rake(X,name='atk1',s='r'):
+    m=1 if s=='l' else -1; o='l' if s=='r' else 'r'; X(name,.95,.44,[(.35,{'hips@':(0,-.02,-.07),'spine':(-14,m*22,0),'head':(4,-m*14,0),'jaw':(18,0,0),'uparm_'+s:(-140,0,m*26),'forearm_'+s:(-30,0,0)}),(.47,{'hips@':(0,-.08,.16),'spine':(26,-m*26,0),'head':(-26,m*16,0),'jaw':(28,0,0),'uparm_'+s:(-40,0,-m*18),'forearm_'+s:(10,0,0),'leg_'+o+'>':(0,0,.20)},'snap'),(.66,{'hips@':(0,-.08,.13),'spine':(28,-m*30,0),'head':(-26,m*16,0),'uparm_'+s:(-20,0,-m*28),'leg_'+o+'>':(0,0,.20)})])
+def bite(X,name='atk2'): X(name,1.05,.50,[(.38,{'hips@':(0,-.12,-.08),'spine':(10,0,0),'head':(-10,0,0),'jaw':(12,0,0),'uparm_l':(-30,0,30),'uparm_r':(-30,0,-30)}),(.50,{'hips@':(0,.03,.24),'spine':(26,0,0),'head':(-44,0,0),'jaw':(44,0,0),'uparm_l':(-84,0,-6),'uparm_r':(-84,0,6),'leg_r>':(0,.05,.26),'leg_l>':(0,0,.04,18)},'snap'),(.62,{'hips@':(0,-.04,.24),'spine':(30,10,0),'head':(-34,10,22),'jaw':(0,0,0),'uparm_l':(-80,0,-16),'uparm_r':(-80,0,16),'leg_r>':(0,0,.26),'leg_l>':(0,0,.04,18)},'snap'),(.80,{'hips@':(0,-.04,.18),'spine':(26,-14,0),'head':(-34,-10,-22),'leg_r>':(0,0,.26),'leg_l>':(0,0,.02,10)})])
+def mutant_boil():
+    """book: 1 hp, weeping pustules, one hand shrivelled and dead. Ours: old, bandaged, will not hit first"""
+    def so(c,pt): h=c.h('head'); return [(h+[.05,.15,-.02],.035,8,.006,.017),(h+[-.06,.06,.05],.02,4,.004,.010),(c.at('chest',.6)+[0,.05,-.14],.06,9,.007,.026),(c.at('spine',.6)+[.05,0,.14],.05,6,.006,.018),(c.h('uparm_r')+[-.03,.02,.02],.04,6,.006,.020),(c.at('forearm_r',.4),.05,5,.005,.012),(c.at('thigh_r',.5)+[0,0,.08],.04,4,.006,.013),(c.at('shin_l',.4)+[0,0,.05],.04,4,.005,.011)]
+    def ex(c,pt,p,n,k,r,g): d=step(.20,.02,np.linalg.norm(p-c.at('hand_l',.6),axis=1)); return mix(r,mix('#1e1614','#5a4a34',.5+nz(p*[1,.3,1],40)),d*.92),g
+    c,pt=mutant('mutant_boil','Boil',1,'Too full of pus to live long. One hand withered to a twig. Will not hit first.','his one good hand',24,1.12,'old_lightskinned_male_diffuse',('#aa9c68','#90805a','#6a3c3c'),face={'cheek/*-cheek-inner-decr':1.5,'eyes/*-eye-bag-incr':1.5,'eyes/*-eye-scale-incr':1.2,'mouth/mouth-angles-down':1.5,'chin/chin-prognathism-incr':0,'chin/chin-prominent-decr':1.,'ears/*-ear-scale-incr':.8},prop={'hand_l':.72,'finger_l':(1.1,.55),'forearm_l':(1.05,.55),'uparm_l':(1.05,.75)},sores=so,extra=ex,eyes=dict(iris='#6f8a92'),cl=1.05,cr=.45,age=.95,muscle=.28,weight=.30,hunch=48,neckf=26)
+    a,b=c.h('forearm_l'),c.h('hand_l'); d=unit(b-a); F=c_frame(d,[0,.3,1]); P=lay(c,A([a+(b-a)*(.20+.72*i/44)+F@A([math.sin(i*1.05),0,math.cos(i*1.05)])*.04 for i in range(45)]),.004); stick(c,'bandage',Mesh()+tube('x',np.vstack([P,b+[.02,-.05,.03],b+[.03,-.12,.03]]),[.0085]*45+[.007,.002],5),lambda p,n,k:(mix(tint(photo(p,n,'cloth_linen',.12),'#9a8c68',.5),'#7a4a1a',step(-.05,.35,nz(p,16))*.75),.06))
+    h=c.h('head'); B=c.parts[0]; locks(c,'hair',B['V'],B['F'],lambda q,n:((q[:,1]>h[1]+.10)&(q[:,2]<h[2]+.05))*step(-.1,.3,noise3(q*22)),110,.085,.0042,FUR('#8a8068','#3a3022'),3,lift=.25)
+    st=dict(pose={'hips@':(0,-.05,0),'head':(-22,0,14)},arm_l=(38,2,112),arm_r=(16,6,46),breath=2.4,sway=3,twitch=.6,stride=.26,step=1.05,lift=.03,limp=.7,waddle=8,swing=6,lean=10); X=ape_clips(c,st,.6); rake(X); bite(X)
+    cw={'hips@':(0,-.20,-.03),'spine':(26,-14,0),'head':(-8,22,10),'uparm_r':(-112,0,30),'forearm_r':(-86,0,0),'uparm_l':(-30,0,-10)}; X('sig_cower',3.,None,[(.35,cw,'snap'),(1.2,{**cw,'spine':(30,-14,4)}),(1.8,{**cw,'head':(-20,-6,-6),'uparm_r':(-96,0,24)}),(2.4,cw)],ev={'voice':.3}); return c
+def mutant_paw():
+    """book: 3 hp, dense fur sprouted, a random hand shrivelled. Ours: the breath went all into one arm; he pounds the floor with it"""
+    fr=lambda c:(lambda p:np.maximum(step(.30,.16,np.min([np.linalg.norm(p-c.at(b,t),axis=1) for b,t in (('uparm_r',.1),('uparm_r',.6),('forearm_r',.2),('forearm_r',.8))],0)*1.35),step(.02,.16,-(p[:,2]-c.at('chest',.5)[2])-.25*np.abs(p[:,0]+.05))*(p[:,1]>c.h('hips')[1]+.05))*step(-.5,.0,noise3(p*9)))
+    G={}
+    def ex(c,pt,p,n,k,r,g): G.setdefault('f',fr(c)); f=G['f'](p); d=step(.15,.02,np.linalg.norm(p-c.at('hand_l',.6),axis=1)); r=mix(r,mix('#1e1614','#5a4a34',.5+nz(p*[1,.3,1],40)),d*.9); return mix(r,FUR('#3e2c20','#140e0a')(p,n,k)[0],f*.92),g*(1-.6*f)
+    c,pt=mutant('mutant_paw','Paw',3,'All his growth went into one furry arm. The other hand died of envy.','one enormous arm',46,1.20,'middleage_lightskinned_male_diffuse',('#a08670','#7c6a5e','#5a3038'),face={'head/head-back-scale-depth-incr':1.,'eyebrows/eyebrows-trans-forward':2.4,'chin/chin-width-incr':1.6,'chin/chin-prognathism-incr':2.,'nose/nose-compression-compress':1.,'mouth/mouth-scale-horiz-incr':1.8,'cheek/*-cheek-bones-incr':1.5,'torso/torso-muscle-dorsi-incr':1.},prop={'head':1.15,'uparm_r':(1.42,1.75),'forearm_r':(1.45,1.95),'hand_r':1.95,'finger_r':(.9,1.3),'uparm_l':(1.0,.8),'forearm_l':(1.0,.65),'hand_l':.75,'finger_l':(1.,.6)},extra=ex,eyes=dict(iris='#8a4a1c'),cl=1.,cr=.5,age=.6,muscle=.95,weight=.65,hunch=44,neckf=24)
+    f=fr(c); B=c.parts[0]; P=FUR('#46321f','#130d09'); locks(c,'fur',B['V'],B['F'],lambda q,n:f(q)**2,620,.075,.0085,P,5,lift=.38); h=c.h('head'); locks(c,'mane',B['V'],B['F'],lambda q,n:((q[:,1]>h[1]+.07)&(q[:,2]<h[2]+.045)).astype(float),170,.075,.0065,P,6,lift=.5); snags(c,((-.7,.020,.0055),(.65,.026,.006)),((.35,.014,.0045),))
+    st=dict(pose={'hips@':(0,-.06,0),'spine':(4,0,-9),'head':(-22,0,8)},arm_l=(14,20,30),arm_r=(12,14,8),breath=1.8,sway=4,twitch=.3,stride=.34,step=1.10,lift=.05,limp=.35,waddle=14,swing=10,lean=8,gal=(0.,.12)); X=ape_clips(c,st); bite(X)
+    sl=[(.45,{'hips@':(0,.03,-.08),'spine':(-22,-20,0),'head':(0,14,0),'jaw':(20,0,0),'uparm_r':(-152,0,-20),'forearm_r':(-34,0,0),'uparm_l':(-90,0,30)}),(.60,{'hips@':(0,-.14,.14),'spine':(38,12,0),'head':(-34,-8,0),'jaw':(30,0,0),'uparm_r':(-44,0,14),'forearm_r':(6,0,0),'uparm_l':(20,0,30),'leg_l>':(0,0,.22)},'snap'),(.82,{'hips@':(0,-.14,.12),'spine':(40,14,0),'head':(-34,-8,0),'uparm_r':(-40,0,16),'leg_l>':(0,0,.22)})]; X('atk1',1.2,.58,sl)
+    X('sig_pound',2.2,None,sl[:2]+[(.95,{**sl[0][1],'leg_l>':(0,0,.22)}),(1.10,sl[1][1],'snap'),(1.45,{**sl[0][1],'leg_l>':(0,0,.22)}),(1.60,sl[1][1],'snap'),(1.85,sl[2][1])],ev={'thud':.58,'thud2':1.08,'thud3':1.58}); return c
+EY=[('e1',(.012,.150,.118),.023),('e2',(-.062,.150,.085),.015),('e3',(.090,.045,.075),.017),('e4',(-.080,.02,.075),.012),('e5',(.075,.185,.04),.014)]
+def mutant_eyes():
+    """book: 5 hp, extra eyes emerged, all blind; red and pink blotches. Ours: a fat one in a sack smock, all eyes, none of which agree"""
+    S={}
+    def bl(c,pt,p,n,k,r,g):
+        q=nz(p,7.5,3); r=mix(r,'#a83e44',step(.04,.16,q)*.62); r=mix(r,'#cf8480',step(.05,.0,np.abs(q-.05))*.4)
+        for o,R in S.get('e',()): r=mix(r,'#6e2230',step(R*2.1,R*1.05,np.linalg.norm(p-o,axis=1))*.75)
+        return r,g
+    c,pt=mutant('mutant_eyes','Peeper',5,'Eleven eyes and he only sees with two. Stares back harder.','teeth and nails',58,1.20,'young_lightskinned_female_diffuse',('#b08e80','#a48a78','#7a3440'),face={'head/head-fat-incr':1.2,'head/head-round':1.,'eyes/*-eye-scale-incr':2.2,'neck/neck-double-incr':1.5,'mouth/mouth-lowerlip-volume-incr':1.5,'cheek/*-cheek-volume-incr':1.5,'stomach/stomach-pregnant-incr':.8,'forehead/forehead-trans-backward':.1,'chin/chin-prognathism-incr':0,'nose/nose-scale-horiz-incr':1.,'eyebrows/eyebrows-trans-forward':.4,'forehead/forehead-scale-vert-incr':1.},prop={'head':1.45,'uparm':(1.12,1.1),'forearm':(1.15,1.05)},extra=bl,eyes=dict(iris='#4c7a5a'),gender=.6,age=.5,muscle=.35,weight=1.25,hunch=30,neckf=18,rag=None)
+    h=c.h('head'); E=[]; M=Mesh()
+    pts_=[(n,pt['crown']*0+h+A(v)*1.0,r) for n,v,r in EY]+[('e6',c.h('uparm_l')+[.03,.07,.04],.022),('e7',c.at('chest',.75)+[-.10,.0,.14],.017),('e8',c.at('forearm_r',.45)+[-.04,.03,.04],.015),('e9',c.at('hand_l',.75)+[.03,.02,.03],.014)]
+    for i,(nm,o,r) in enumerate(pts_):
+        s=lay(c,o[None])[0]; N=c.pts['N'](o[None])[0]; e=s-N*r*.25; par='head' if i<5 else ['uparm_l','chest','forearm_r','hand_l'][i-5]; c.bone(nm,par,e,e+N*.03,.02,skin=False); mk=i%3
+        c.eye(nm,r,bone=nm,pos=e,name='xeye'+nm,iris=['#b9c2c0','#9fb0b4','#c8c4b0'][mk],white='#c9bfa4',psize=.34 if mk else .2,isize=.62,look=N,veins=1.3); E.append((e,r)); F=c_frame(N,[0,1,.01] if abs(N[1])<.9 else [0,0,1]); t=np.linspace(0,2*np.pi,17)
+        M+=tube('x',[e+F@A([math.cos(a)*r*1.10,r*(.42-.30*abs(math.sin(a))**2+.14),math.sin(a)*r*.86]) for a in t],r*.30,6,cap=False)
+    S['e']=E; stick(c,'lids',M,lambda p,n,k:(mix(c.pf(p,n,k)[0],'#86404a',.45),.22),dens=1.2,crease=180)
+    hy=c.h('hips')[1]; top=c.at('chest',.95)[1]; dress(c,'smock',lambda p,n,w:np.minimum(np.minimum(p[:,1]-(c.h('shin_l')[1]+.05+.05*noise3(p*22)),top-.02-p[:,1]-.55*np.clip(-p[:,0],-.12,9)-.02*noise3(p*18)),(.5-w(['uparm_l','uparm_r','neck','head','forearm_l','forearm_r','hand_l','hand_r']))*.12),off=.022,group='f_helper-tights',paint=SACK,push=lambda p,n:.012*np.sin(np.arctan2(p[:,0],p[:,2])*9+3*noise3(p*4))*step(top,hy,p[:,1]),smooth=4)
+    B=c.parts[0]; locks(c,'hair',B['V'],B['F'],lambda q,n:((q[:,1]>h[1]+.15)&(q[:,2]<h[2]+.03)).astype(float),70,.10,.0050,FUR('#7a4a24','#2a160c'),8,lift=.35)
+    st=dict(pose={'hips@':(0,-.04,0),'head':(-14,0,-8)},arm_l=(62,10,34),arm_r=(48,18,52),breath=1.4,sway=4,twitch=.9,stride=.30,step=.95,lift=.10,waddle=4,swing=8,lean=2,look=3.2); X=ape_clips(c,st); rake(X,'atk1','l'); bite(X)
+    X('sig_stare',3.,None,[(.5,{'head':(6,-34,-14)}),(1.1,{'head':(-4,34,16),'spine':(0,14,0)}),(1.35,{'head':(-6,0,0),'spine':(12,0,0),'hips@':(0,-.03,.05),'uparm_l':(20,0,10),'uparm_r':(20,0,-10)},'snap'),(2.5,{'head':(-10,0,4),'spine':(14,0,0),'hips@':(0,-.03,.05),'jaw':(16,0,0),'uparm_l':(20,0,14),'uparm_r':(20,0,-14)})],ev={'voice':1.4})
+    for k in c.clips:
+        for i,P in enumerate(k['fr']):
+            t=i/20.; lock=k['name'] in('atk1','atk2','run') or (k['name']=='sig_stare' and 1.3<t<2.7)
+            if not lock: [P.rot(n,20*wave(i/(k['n']-1)*(1+j%3),j*.17),26*wave(i/(k['n']-1)*(1+(j+1)%3),j*.31),0) for j,n in enumerate(['e1','e2','e3','e4','e5','e6','e7','e8','e9','eye_l','eye_r'])]
+    return c
+def mutant_snout():
+    """book: 6 hp, nose grown into a rubbery tentacle, skin flakes and stinks, blotches. Ours: lanky, big ears, trumpets; the nose slaps"""
+    def fl(c,pt,p,n,k,r,g):
+        q=nz(p,6.,3); r=mix(r,'#b0504e',step(.06,.2,q)*.55); f1,f2,id_=worley(p*46+.5*np.stack([noise3(p*30+o) for o in (0,5,9)],1)); m=step(-.15,.25,nz(p,5,9)+.1); r=mix(r,'#cdbfa2',step(.10,.24,f2-f1)*m*.60*(.4+.6*(id_%1.))); return mix(r,'#6a2a2c',step(.08,.02,f2-f1)*m*.55),g*.8
+    c,pt=mutant('mutant_snout','Trumpet',6,'Smells you with a yard of nose, then slaps you with it.','his nose',40,1.30,'old_lightskinned_male_diffuse',('#a8988a','#8e7c76','#7a3a42'),face={'ears/*-ear-scale-incr':2.4,'ears/*-ear-wing-incr':2.,'nose/nose-scale-horiz-incr':1.5,'nose/nose-volume-incr':1.5,'nose/nose-base-up':0,'eyes/*-eye-trans-out':1.,'eyes/*-eye-scale-decr':.5,'mouth/mouth-scale-horiz-incr':.6,'chin/chin-prognathism-incr':0,'chin/chin-prominent-decr':1.2,'head/head-scale-vert-incr':.8,'cheek/*-cheek-inner-decr':1.2},prop={'head':1.22,'thigh':(.82,.85),'shin':(.84,.85),'uparm':(1.25,.85),'forearm':(1.35,.85),'finger':(1.3,.85)},extra=fl,eyes=dict(iris='#8a7a2a'),age=.8,muscle=.42,weight=.22,hunch=40,neckf=30,rag=(.05,.13),mouth=.2)
+    n0=c.NS; T=[n0+A(v) for v in ([0,.012,-.045],[0,.004,.006],[.002,-.020,.050],[.004,-.075,.080],[.0,-.140,.082],[-.006,-.200,.066],[-.010,-.245,.074],[-.012,-.270,.100])]; RR=[.034,.027,.021,.0185,.0165,.0145,.0125,.0100]
+    for i in range(6): c.bone(f'tr{i}','head' if i==0 else f'tr{i-1}',T[i+1],T[i+2],.026,skin=False)
+    def tr(p): P=A(spline(T,29)); u=np.interp(np.linspace(0,1,29),np.linspace(0,1,8),RR)*(1+.07*np.where(np.arange(29)%2,1,-1)*(np.arange(29)>5)); d=chain(p,list(P),list(u),.006); e=T[-1]; dn=unit(T[-1]-T[-2]); d=smin(d,np.maximum(np.abs(np.linalg.norm((p-e)-((p-e)@dn)[:,None]*dn,axis=1)-.0105)-.004,np.abs((p-e)@dn-.004)-.007),.006); return smax(d,-cap(p,e+dn*.002,e+dn*.05,.0065,.0065),.004)
+    def tp(p,n,k): r,g=c.pf(p,n,k); u=step(n0[1]-.02,n0[1]-.24,p[:,1]); r=mix(r,mix('#94504e','#7a3a48',.5+nz(p,14)),.30+.35*u); return mix(r,'#4a1c26',np.clip(-k.cav*1.4,0,.6)),.16+.1*u
+    c.part('trunk',tr,n0+[-.09,-.34,-.09],n0+[.09,.07,.17],.0045,1500,tp,bones=['head']+[f'tr{i}' for i in range(6)],dens=1.3,p=3)
+    dress(c,'poncho',lambda p,n,w:np.minimum(np.minimum(p[:,1]-(c.h('spine')[1]+.07+.06*noise3(p*17)+.25*np.clip(p[:,0],0,1)),(.55-w(['neck','head','forearm_l','forearm_r','hand_l','hand_r']))*.1),.045+.3*(c.at('neck',.0)[1]-p[:,1])),off=.020,paint=SACK,push=lambda p,n:.010*nz(p,12,4)+.004,smooth=4); B=c.parts[0]; h=c.h('head'); locks(c,'hair',B['V'],B['F'],lambda q,n:((q[:,1]>h[1]+.13)&(np.abs(q[:,0])<.03)&(q[:,2]<h[2]+.07)).astype(float),60,.055,.0045,FUR('#3a2a22','#120c0a'),4,down=(0,.2,-.6),lift=.9)
+    c.cut('nose','tr1',.4,kind='flesh'); st=dict(pose={'hips@':(0,-.05,0),'head':(-10,0,4)},arm=(20,14,40),breath=2.,sway=4,twitch=.3,stride=.36,step=1.0,lift=.06,waddle=9,swing=16,lean=7); X=ape_clips(c,st); rake(X)
+    X('atk2',1.25,.56,[(.42,{'hips@':(0,-.03,-.08),'spine':(-16,26,0),'head':(-14,38,0),'tr0':(-30,0,0),'tr1':(-30,20,0),'tr2':(-34,20,0),'tr3':(-20,0,0)}),(.60,{'hips@':(0,-.06,.16),'spine':(20,-26,0),'head':(-20,-34,0),'jaw':(20,0,0),'tr0':(-46,-10,0),'tr1':(-40,-14,0),'tr2':(-26,-10,0),'tr3':(10,0,0),'tr4':(16,0,0),'leg_l>':(0,0,.20)},'snap'),(.80,{'hips@':(0,-.06,.14),'spine':(20,-34,0),'head':(-20,-44,0),'tr0':(-20,-30,0),'tr1':(-10,-30,0),'tr2':(0,-20,0),'leg_l>':(0,0,.20)})])
+    tp={'hips@':(0,.02,-.02),'spine':(-20,0,0),'head':(-26,0,0),'jaw':(26,0,0),'tr0':(-50,0,0),'tr1':(-44,0,0),'tr2':(-30,0,0),'tr3':(-10,0,0),'tr5':(24,0,0),'uparm_l':(-20,0,44),'uparm_r':(-20,0,-44)}; X('sig_trumpet',2.2,None,[(.35,{'spine':(16,0,0),'head':(14,0,0),'tr1':(30,0,0),'tr2':(40,0,0)}),(.62,tp,'snap'),(1.1,{**tp,'tr0':(-50,16,0),'tr2':(-34,14,0)}),(1.55,{**tp,'tr0':(-50,-16,0),'tr2':(-34,-14,0)})],ev={'voice':.6})
+    for k in c.clips:
+        for i,P_ in enumerate(k['fr']): w=1. if k['name'] in ('idle','walk','run') else .35; [P_.rot(f'tr{j}',7*w*wave(i/(k['n']-1)*2,-j*.13),9*w*wave(i/(k['n']-1),-j*.16),0) for j in range(1,6)]
+    return c
+ALL=[ogre,mutant_boil,mutant_paw,mutant_eyes,mutant_snout]

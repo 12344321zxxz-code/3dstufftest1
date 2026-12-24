@@ -41,6 +41,15 @@ The target is the best models of the PlayStation 2 years: one body in one skin, 
 3. Colour: three or more hues in every skin (cool on top and in the light, warm where blood is near: nose, knuckles, knees, ears, folds; dirt low down). Never one hue with noise on it. Clothes: a dark, a middle and a light tone, dirty hems, worn edges, stitches, patches, straps, buckles. Use the photos (`photo(p,n,'cloth_tweed',.3)` and so on).
 4. The book's description decides what it is. Then invent what the book leaves open.
 5. Look at the face at full size before you say done. Would it hold up next to a Resident Evil 4 villager or a Gothic 3 orc? If not, you are not done.
+6. **Anatomy check, for every creature, before paint.** The client caught a lizard with human arms. That must not happen again. Ask of each animal part: what real animal is this from, and where are ITS joints? Then check in clay from the side, the front, the back and the top:
+   - which way does each knee, elbow, heel and wrist bend, and is it at the right height? (goat: the "backward knee" is the heel, the real knee is up at the belly. Dog: elbow at the bottom of the chest, wrist low, heel high. Bird: the visible joint is the heel. Beetle: six legs from the THORAX, none from the abdomen; coxa, femur, tibia, tarsus. Spider: eight legs from the front body. Crab: legs from the sides of the shell.)
+   - do muscles sit between the joints, and are the joints narrow? No balls, no sausages, no tubes of one thickness.
+   - left and right limbs, front and hind limbs: different jobs, different shapes.
+   - skeletons: rib count and shape, pelvis, two bones in forearm and shin, shoulder blades, a spine that connects skull and pelvis.
+   - people: shoulders, elbow and knee height, hand size (chin to hairline), neck between the shoulders, eyes in the middle of the head. Old, fat, thin and short bodies have different proportions, not only a different scale.
+   - does the weight stand over the feet? Do hands really hold what they hold? Do clothes hang, or are they painted skin?
+   - does it still look right in walk, attack and death? Bent limbs must not collapse.
+   When the book asks for something unnatural, make it on purpose and make it readable.
 
 ## Kit 2 (24 Dec, afternoon): READ THIS, it replaces capsule bodies
 The client rejected the first wave: "they look like shit", clay bodies and noise textures. New rule: **anything with a human-like body is built on `human(...)`**, a sculpted human base mesh with real anatomy, hands, feet, faces, photo skin and painted joint weights. Example and quality bar: `tools/creatures/troglodytes.py` (`old_gregg`). Do NOT use `c.biped + body() + human_head()` any more, nor c_skin/capsule limbs for people.

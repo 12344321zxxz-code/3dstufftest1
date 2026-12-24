@@ -438,43 +438,46 @@ def jawset(q,hd,eye,hinge,chin,mouth,soft):
     for s,m in (('l',1),('r',-1)): e=hd+A([m*eye[0],eye[1],eye[2]]); q.bone('eye_'+s,'head',e,e+[0,0,.03],.02,skin=False)
 def tuatara(id,name,note,S=1.,G=1.,B=0.,jowl=1.,snout=1.,wattle=1.,folds=1.,base='#5d6130',dark='#1f230f',alt='#8a6a38',belly='#b3a576',band='#14180d',crest=lambda u,i:(.09+.05*math.sin(math.pi*u),.5,0.),nc=20,crestc=('#8f8160','#f2eddd'),eye=dict(iris='#8a5cd8',white='#4a3568',glow=.6),stump=None,over=None,extra=None,sculpt=None,toes=None,sty={}):
     """book: iguana-like, 8 ft long, olive scales, ridge of WHITE spikes along the back, misty purple hypnotic eyes, lies in heaps of muck. One sculpture from snout to tail, two meshes of the same skin that meet under the neck folds"""
-    hue=base; c=Creature(id,name,'beasts','a46',27,gore='flesh',tex=2048,note=note,mass=190*S**3*G); q=Scaled(c,S); c.H=.62*S; st=dict(step=1.,low=0.,sway=1.,limp=0.,droop=0.,own=None); st.update(sty)
-    q.bone('hips',None,(0,.335,-.34),(0,.350,-.12),.19); q.bone('spine','hips',(0,.350,-.12),(0,.365,.12),.21); q.bone('chest','spine',(0,.365,.12),(0,.370,.34),.19); q.bone('neck','chest',(0,.370,.34),(0,.405,.52),.13); q.bone('head','neck',(0,.405,.52),(0,.400,.86),.12)
-    Z=[(-.34,.335),(-.60,.290),(-.84,.205),(-1.08,.120),(-1.30,.065),(-1.52,.036)]; nt=5 if stump is None else stump
+    hue=base; c=Creature(id,name,'beasts','a46',27,gore='flesh',tex=2048,note=note,mass=190*S**3*G); q=Scaled(c,S); c.H=.56*S; st=dict(step=1.,low=0.,sway=1.,limp=0.,droop=0.,own=None); st.update(sty)
+    q.bone('hips',None,(0,.262,-.34),(0,.268,-.12),.19); q.bone('spine','hips',(0,.268,-.12),(0,.272,.12),.21); q.bone('chest','spine',(0,.272,.12),(0,.282,.34),.19); q.bone('neck','chest',(0,.282,.34),(0,.335,.52),.13); q.bone('head','neck',(0,.335,.52),(0,.330,.86),.12)
+    Z=[(-.34,.262),(-.60,.205),(-.84,.137),(-1.08,.080),(-1.30,.046),(-1.52,.030)]; nt=5 if stump is None else stump
     for i in range(nt): (z0,y0),(z1,y1)=Z[i],Z[i+1]; q.bone(f'tail{i+1}',f'tail{i}' if i else 'hips',(0,y0,z0),(0,y1,z1),[.13,.10,.075,.055,.04][i])
-    hd=A([0,.405,.52]); q.bone('dewlap','neck',(0,.285,.47),(0,.185-.05*wattle,.50),.05,spring=(.25,.15,.8)); jawset(q,hd,(.080,.058,.150),(0,-.015,.045),(0,-.050,.33),(0,-.026,.345),.010)
-    q.bone('tongue','jaw',(0,.370,.62),(0,.368,.80),.02,skin=False); L={}
+    hd=A([0,.335,.52]); q.bone('dewlap','neck',(0,.215,.47),(0,.115-.05*wattle,.50),.05,spring=(.25,.15,.8)); jawset(q,hd,(.080,.058,.150),(0,-.015,.045),(0,-.050,.33),(0,-.026,.345),.010)
+    q.bone('tongue','jaw',(0,.300,.62),(0,.298,.80),.02,skin=False); L={}
     for s,m in (('l',1),('r',-1)):
-        for n,(R,K,An,T) in (('leg_f'+s,((.135*G,.345,.285),(.330,.330,.165),(.345,.085,.300),(.395,.0,.430))),('leg_b'+s,((.115*G,.315,-.330),(.345,.385,-.180),(.355,.090,-.370),(.420,.0,-.245)))):
+        for n,(R,K,An,T) in (('leg_f'+s,((.115*G,.295,.285),(.275,.225,.165),(.335,.055,.305),(.420,.0,.395))),('leg_b'+s,((.095*G,.285,-.335),(.305,.250,-.150),(.345,.070,-.345),(.455,.0,-.225)))):
             P_=[A(v)*[m,1,1] for v in (R,K,An,T)]; L[n]=(m,*P_); q.bone(n+'a','chest' if 'f' in n else 'hips',P_[0],P_[1],.075); q.bone(n+'b',n+'a',P_[1],P_[2],.05); q.bone(n+'c',n+'b',P_[2],P_[3],.05); c.limb(n,n+'a',n+'b',n+'c')
-    TOE={}                                                                                              # five long knuckled toes, each with a hooked claw
+    TOE={}                                                                                              # hand: five fingers in a wide fan. foot: as long as the shin, the fourth toe by far the longest, the fifth stands off
     for n,(m,R,K,An,T) in L.items():
-        f=unit((T-An)*[1,0,1]); s_=A([f[2],0,-f[0]])*m; w=A([An[0],.030,An[2]])+f*.030; LT=(.070,.105,.120,.110,.060) if 'f' in n else (.060,.095,.125,.150,.075); TOE[n]=[]
-        for j,(a,l) in enumerate(zip((-52,-24,2,28,62),LT)):
-            if toes and n in toes and j in toes[n]: l=.028
-            d=f*math.cos(math.radians(a))+s_*math.sin(math.radians(a)); b=w+d*.028; TOE[n].append((b,b+d*l*.45+[0,.012,0],b+d*l-[0,.012,0],d,l))
+        ft='f' in n; f=unit((T-An)*[1,0,1]); s_=A([f[2],0,-f[0]])*m; w=A([An[0],.026,An[2]])+f*(.030 if ft else .085); TOE[n]=[]
+        for j,(a,l) in enumerate(zip((-62,-30,0,30,66) if ft else (-46,-22,-5,12,58),(.052,.080,.092,.084,.055) if ft else (.050,.082,.115,.152,.080))):
+            if toes and n in toes and j in toes[n]: l=.022
+            d=f*math.cos(math.radians(a))+s_*math.sin(math.radians(a)); b_=w+d*(.026 if ft else .020)-(0 if ft or j<4 else f*.055); TOE[n].append((b_,b_+d*l*.45+[0,.010,0],b_+d*l-[0,.014,0],d,l))
     def trunk(p):
-        a=sym(p); x,y,z=p.T; d=chain(a,[(0,.345,-.36),(0,.350,-.16),(0,.345,.06),(0,.360,.26),(0,.385,.42),(0,.405,.54)],[.132*G,.160*G,.176*G,.160*G,.112*(.5+.5*G),.094],.03)
-        d=smin(d,ell(a,(0,.268-.02*B,-.03),(.196*G+.09*B,.145+.05*B,.27+.03*B)),.05); d=smin(d,ell(a,(.112*G,.350,.262),(.078,.105,.105)),.035); d=smin(d,ell(a,(.092*G,.330,-.330),(.088,.092,.120)),.035)     # shoulder blades, haunches
-        d=smin(d,chain(a,[(.040,.468,.30),(.052*G,.475,.05),(.050*G,.465,-.20),(.036,.42,-.42)],[.026,.036,.034,.024],.03),.030)                                                                                       # long muscles beside the backbone
-        tl=[(0,yy,zz) for zz,yy in Z[:nt+1]]; tr=[.122,.092,.066,.045,.027,.009][:nt+1]; d=smin(d,chain(a,tl,tr,.03),.04); d=smin(d,chain(a,[(.05,.33,-.42),(.034,.27,-.68),(.018,.18,-.90)],[.058,.044,.026],.03),.03)
-        rg=np.clip(1-np.abs(x)/.034,0,1); d=d-.016*rg*step(.28,.40,y+.35*np.maximum(0,-z-.4)); ax=np.abs(x); w=noise3(np.stack([x*0,y*6,z*5],1))
-        rib=step(.09,.16,ax)*step(.47,.38,y)*step(.20,.27,y)*step(-.26,-.16,z)*step(.22,.12,z); d=d-.006*rib*np.sin(z*92+y*22+2*w)                                                                                    # ribs under the hide
-        fl=step(.07,.15,ax)*step(.36,.27,y); d=d+.013*folds*fl*fold(y*46-9*np.abs(z+.02)+5*w,.75)*step(-.38,-.2,z)*step(.34,.2,z)                                                                                       # belly skin hangs in long folds
-        ar=np.exp(-(((ax-.17)/.06)**2+((y-.30)/.09)**2+((np.abs(z+.035)-.215)/.035)**2)); d=d+.012*folds*ar                                                                                                              # armpit and groin creases
-        nk=step(.33,.40,z)*step(.60,.50,z); d=d+.017*folds*nk*fold(z*70-30*y+4*w,.72)*step(.47,.39,y)-.005*folds*nk; d=d+.0045*step(-.42,-.52,z)*fold(z*56,.8)*step(.015,.05,ax)
-        dw=smax(chain(a,[(0,.375,.70),(0,.300,.60),(0,.245-.05*wattle,.50),(0,.250,.40)],[.018,.034,.046,.040],.03),ax-.020-.010*np.sin(z*70+y*34)-.004*np.sin(y*130),.014); d=smin(d,dw,.030); return d                # throat fan
+        a=sym(p); x,y,z=p.T; fw=1.24; q_=a/[fw,1,1]; d=chain(q_,[(0,.262,-.36),(0,.260,-.16),(0,.252,.06),(0,.262,.24),(0,.296,.40),(0,.335,.54)],[.112*G,.130*G,.146*G,.132*G,.098*(.5+.5*G),.086],.03)            # low, broader than high
+        d=smin(d,ell(a,(0,.198-.012*B,-.03),(.222*G+.085*B,.122+.035*B,.265+.03*B)),.05); d=smin(d,ell(a,(.105*G,.308,.262),(.070,.092,.105)),.045); d=smin(d,ell(a,(.080*G,.268,-.345),(.092,.098,.135)),.05)          # belly sags between the legs; shoulder blade, haunch
+        d=smin(d,chain(a,[(.040,.382,.29),(.054*G,.380,.05),(.050*G,.368,-.20),(.036,.330,-.42)],[.024,.032,.032,.024],.03),.030)                                                                                    # long muscles beside the backbone
+        tl=[(0,yy,zz) for zz,yy in Z[:nt+1]]; tr=[.116,.093,.069,.046,.026,.0095][:nt+1]; d=smin(d,chain(a/[1.08,1,1],tl,tr,.03),.05); d=smin(d,chain(a,[(.062,.265,-.42),(.040,.200,-.68),(.018,.128,-.90)],[.062,.046,.028],.03),.04)
+        rg=np.clip(1-np.abs(x)/.034,0,1); d=d-.014*rg*step(.28,.36,y+.33*np.maximum(0,-z-.4)); ax=np.abs(x); w=noise3(np.stack([x*0,y*6,z*5],1))
+        rib=step(.09,.16,ax)*step(.385,.32,y)*step(.15,.21,y)*step(-.22,-.12,z)*step(.18,.08,z); d=d-.0032*rib*np.sin(z*92+y*22+2*w)                                                                                    # ribs under the hide
+        fl=step(.08,.17,ax)*step(.27,.19,y); d=d+.013*folds*fl*fold(y*46-9*np.abs(z+.02)+5*w,.75)*step(-.38,-.2,z)*step(.34,.2,z)                                                                                       # belly skin hangs in long folds
+        ar=step(.10,.16,ax)*(np.exp(-((z-.120)/.040)**2)*fold(z*66+18*y,.7)+np.exp(-((z+.085)/.045)**2)*fold(z*60-20*y,.7))*step(.10,.16,y)*step(.34,.26,y); d=d+.014*folds*ar                                                                                                              # armpit and groin creases
+        nk=step(.33,.40,z)*step(.60,.50,z); d=d+.017*folds*nk*fold(z*70-30*y+4*w,.72)*step(.40,.32,y)-.005*folds*nk; d=d+.0045*step(-.42,-.52,z)*fold(z*56,.8)*step(.015,.05,ax)
+        dw=smax(chain(a,[(0,.305,.70),(0,.232,.60),(0,.178-.05*wattle,.50),(0,.185,.40)],[.018,.034,.046,.040],.03),ax-.020-.010*np.sin(z*70+y*34)-.004*np.sin(y*130),.014); d=smin(d,dw,.030); return d                # throat fan
     def limbs(p):
         d=np.full(len(p),9.)
         for n,(m,R,K,An,T) in L.items():
             def g(p,n=n,m=m,R=R,K=K,An=An,T=T):
-                f='f' in n; u=unit(K-R); v=unit(An-K); e=chain(p,[R,R+(K-R)*.45,K],[.082,.066,.047] if f else [.098,.084,.050],.03); e=smin(e,ell(p,R+(K-R)*.42+[0,.022,0],(.075,.055,.062) if f else (.095,.066,.075)),.03); e=smin(e,chain(p,[K-u*.01,K+(An-K)*.33,K+(An-K)*.75,An],[.045,.052,.034,.031] if f else [.048,.060,.036,.032],.02),.022)
-                e=smin(e,cap(p,K-v*.012-u*.0,K+[m*.012,.012,0],.034,.018),.02); r=(p-R)@u; e=e+.0055*fold(r*62+3*noise3(p*9),.75)*step(.06,.10,r)*step(.30,.2,r)
-                w=np.exp(-((((p-K)@v)-.02)/.03)**2); e=e+.006*w*fold(((p-K)@v)*170,.7); h=An*[1,0,1]+A([0,.036,0]); e=smin(e,ell(p,h+unit((T-An)*[1,0,1])*.020,(.044,.030,.044)),.022)
-                for b,k_,t,dv,l in TOE[n]: tt=chain(p,[b-dv*.025,b,k_,t],[.017,.0165,.0150,.0105],.008); tt=np.minimum(tt,sd_sphere(p,k_+[0,.001,0],.0168)); e=smin(e,tt,.008)
+                f='f' in n; u=unit(K-R); v=unit(An-K); fd=unit((T-An)*[1,0,1]); mid=R+(K-R)*.5                                      # joints are the thin places, the muscle lies between them
+                if f: e=chain(p,[R,mid,K],[.085,.060,.039],.03); e=smin(e,chain(p,[K,K+(An-K)*.24,K+(An-K)*.62,An],[.037,.050,.034,.0255],.02),.016); e=smin(e,cap(p,An,A([An[0],.026,An[2]])+fd*.032,.0245,.026),.018)
+                else:
+                    e=chain(p,[R,mid,K],[.112,.083,.045],.03); e=smin(e,chain(p,[R+[0,-.030,-.055],mid+[0,-.028,-.040],K+[0,-.012,-.018]],[.082,.058,.030],.03),.03)                                                                       # ham, flat and deep
+                    e=smin(e,chain(p,[K,K+(An-K)*.24,K+(An-K)*.64,An],[.043,.056,.036,.0275],.02),.018); h=A([An[0],.024,An[2]]); e=smin(e,cap(p,An,h+fd*.030,.0265,.025),.018); e=smin(e,cap(p,h+fd*.02,h+fd*.105,.024,.0225),.016); e=smin(e,cap(p,An,An-fd*.022-[0,.018,0],.022,.016),.012)
+                r=(p-R)@u; e=e+.0045*fold(r*58+3*noise3(p*9),.75)*step(.05,.10,r)*step(.24,.16,r); w=np.exp(-((((p-K)@v)-.012)/.026)**2); e=e+.0045*w*fold(((p-K)@v)*170,.7)
+                for b,k_,t,dv,l in TOE[n]: tt=chain(p,[b-dv*.030,b,k_,t],[.018,.0150,.0130,.0100],.008); tt=np.minimum(tt,sd_sphere(p,k_+[0,.001,0],.0145)); e=smin(e,tt,.008)
                 if toes and n in toes: e=e-.0*r
                 return np.maximum(e,.004-p[:,1])
-            d=np.minimum(d,local(p,(R+T)/2+[0,.03,0],.34,g))
+            d=np.minimum(d,local(p,(R+T)/2+[0,.0,0],.40,g))
         return d
     ER=.0395
     def head(p):
@@ -490,7 +493,7 @@ def tuatara(id,name,note,S=1.,G=1.,B=0.,jowl=1.,snout=1.,wattle=1.,folds=1.,base
             d=smax(d,-ell(h,(.110*(.6+.4*jowl),.016,.004),(.012,.020,.016)),.006); d=smin(d,ell(h,(.101*(.5+.5*jowl)+.012,-.046,.022),(.016,.033,.031)),.006)                                                                                         # ear drum, the big round cheek plate
             f1,f2,_=worley(a*27); d=d-.0062*np.clip((f2-f1)*2.2,0,1)*step(.01,.05,a[:,1])*step(.42,.30,a[:,2])*step(.0,.02,rr-ER-.012); return d
         return local(p,hd+[0,0,.15],.34,fn)
-    def full(p): d=smin(smin(trunk(p),head(p),.03),limbs(p),.030); return sculpt(p,d) if sculpt else d
+    def full(p): d=smin(smin(trunk(p),head(p),.03),limbs(p),.050); return sculpt(p,d) if sculpt else d
     eyes=[hd+A([m*.080,.058,.150]) for m in (1,-1)]; sz=.0165
     warp_=lambda p,s:p/s+.18*np.stack([noise3(p/s*.5+o) for o in (1,5,9)],1)
     def bsize(p): return np.where(np.abs(p[:,0])>9,sz,sz)
@@ -498,25 +501,25 @@ def tuatara(id,name,note,S=1.,G=1.,B=0.,jowl=1.,snout=1.,wattle=1.,folds=1.,base
         f1,f2,_=worley(warp_(p,sz)); g1,g2,_=worley(p/(sz*.45)); return sz*(.15*np.clip((f2-f1)*2.4,0,1)**.8+.04*np.clip((g2-g1)*2.4,0,1))
     def pt(p,n,k):
         x,y,z=np.abs(p[:,0]),p[:,1],p[:,2]; f1,f2,i=worley(warp_(p,sz)); g1,g2,j=worley(p/(sz*.45)); e_=np.clip((f2-f1)*2.6,0,1); top=step(-.35,.45,n[:,1]+.30*nz(p,6,2)); w=nz(p,3.2,3)*1.1+nz(p,10,5)*.5; tl=np.maximum(0,-z-.4)
-        r=mix(hue,mix(hue,alt,A([.75]))[0],np.clip(.35+1.0*w,0,1)); bd=step(.10,.70,np.sin(z*14.5+2.4*nz(p,3.6,7)-1.3*x)+.55*nz(p,9,3))*step(.10,.24,y+.35*tl); r=mix(r,dark,np.clip(bd*.80+.40*step(.15,.7,nz(p,20,4)),0,.9)); r=mix(r,mix(hue,belly,A([.6]))[0],step(.55,.85,-np.sin(z*14.5+2.4*nz(p,3.6,7)-1.3*x)+.5*nz(p,9,3))*top*.55)   # broad dark saddles, pale edges between them
+        r=mix(hue,mix(hue,alt,A([.75]))[0],np.clip(.35+1.0*w,0,1)); bd=step(.10,.70,np.sin(z*14.5+2.4*nz(p,3.6,7)-1.3*x)+.55*nz(p,9,3))*step(.07,.19,y+.33*tl); r=mix(r,dark,np.clip(bd*.80+.40*step(.15,.7,nz(p,20,4)),0,.9)); r=mix(r,mix(hue,belly,A([.6]))[0],step(.55,.85,-np.sin(z*14.5+2.4*nz(p,3.6,7)-1.3*x)+.5*nz(p,9,3))*top*.55)   # broad dark saddles, pale edges between them
         r=r*(.74+.46*i)[:,None]*(.92+.16*j)[:,None]; r=mix(r,mix(belly,hue,A([.3]))[0],(i>.90)*top*.55)
         yy=(z*30+.4*nz(p,8,7))%1; xx=(x*22+(np.floor(z*30)%2)*.5+.3*nz(p,9,6))%1; pl=step(0,.15,np.minimum(yy,1-yy))*step(0,.10,np.minimum(xx,1-xx)); b=mix(mix(belly,alt,A([.35]))[0],mix(belly,'#8a5a48',A([.45]))[0],np.clip(.4+nz(p,6,8),0,1))*(.60+.40*pl)[:,None]*(.90+.18*j)[:,None]
         r=r*(.60+.40*e_)[:,None]; un=(1-top)*step(-.75,-.45,z+0*x); r=mix(r,b,un*.92); fo=np.clip(-k.cav*1.0-(.45*k.form[:,1] if hasattr(k,'form') and k.form is not None else 0),0,1); r=mix(r,'#33201a',fo*.60)
         r=mix(r,'#3a3220',step(.13,.0,y+.03*nz(p,12))*.75); r=mix(r,'#37401c',step(.10,.40,nz(p,8,13))*step(.34,.20,y)*.65)                                                                                                    # muck from the floor
         a=p-hd; hm=np.linalg.norm(a-[0,0,.15],axis=1)<.33; ed=np.min([np.linalg.norm(p-e,axis=1) for e in eyes],0); r=mix(r,'#3d2a4e',step(.085,.045,ed)*.70); r=mix(r,'#120c14',step(.0455,.0415,ed)*.9); pt_=np.linalg.norm(np.stack([x,a[:,1],a[:,2]],1)-A([.101*(.5+.5*jowl)+.020,-.046,.022]),axis=1); r=mix(r,mix(belly,'#8d8aa0',A([.35]))[0],step(.034,.026,pt_)*hm*.75); r=r*(1-.7*np.exp(-((pt_-.034)/.004)**2)*hm)[:,None]
-        ins=hm&(np.abs(a[:,1]+.026)<.019)&(np.hypot(a[:,0]/(.074*snout),(a[:,2]-.17)/.170)<1); r=np.where(ins[:,None],mix('#7a2c38','#2c0b14',.5+nz(p,30)),r); lip=hm&~ins&(np.abs(a[:,1]+.028)<.036)&(a[:,2]>.06); r=mix(r,mix(belly,'#6b4238',A([.35]))[0]*(.7+.3*j)[:,None],lip*.70*step(-.4,.3,nz(p,30))); dl=step(.33,.24,y)*step(.36,.42,z)*step(.72,.66,z)*step(.06,.04,x); r=mix(r,mix('#7a3f35','#5a3f6a',np.clip(.5+nz(p,14,5),0,1))*(.6+.5*e_)[:,None],dl*.62)
+        ins=hm&(np.abs(a[:,1]+.026)<.019)&(np.hypot(a[:,0]/(.074*snout),(a[:,2]-.17)/.170)<1); r=np.where(ins[:,None],mix('#7a2c38','#2c0b14',.5+nz(p,30)),r); lip=hm&~ins&(np.abs(a[:,1]+.028)<.036)&(a[:,2]>.06); r=mix(r,mix(belly,'#6b4238',A([.35]))[0]*(.7+.3*j)[:,None],lip*.70*step(-.4,.3,nz(p,30))); dl=step(.26,.17,y)*step(.36,.42,z)*step(.72,.66,z)*step(.06,.04,x); r=mix(r,mix('#7a3f35','#5a3f6a',np.clip(.5+nz(p,14,5),0,1))*(.6+.5*e_)[:,None],dl*.62)
         dr=step(.42,.75,noise3(p*[42,2.4,42])); r=r*(1-.20*dr*top)[:,None]; g=np.where(ins,.75,np.clip(.13+.10*e_+.30*step(.15,.5,nz(p,8,9))*(1-top)+.12*dr,0,.6)); e=0*x
         if over: r,g,e=over(p,n,k,r,g)
         return r,g,e
     zc=.468; foc=[(v[3]*[1,0,1]+[0,.03,0],.13,2.2) for v in L.values()]
-    q.part('body',lambda p:np.maximum(full(p),p[:,2]-zc-.012),(-.56,-.01,-1.56 if stump is None else Z[nt][0]-.08),(.56,.64,zc+.03),.0088,7000,pt,focus=foc,bump=bump,dens=1.)
-    q.part('headskin',lambda p:np.maximum(full(p),zc-.012-p[:,2]),(-.20,.12,zc-.03),(.20,.64,.92),.0052,4600,pt,focus=[(e,.062,4) for e in eyes],bump=bump,dens=1.7)
+    q.part('body',lambda p:np.maximum(full(p),p[:,2]-zc-.012),(-.62,-.01,-1.56 if stump is None else Z[nt][0]-.08),(.62,.52,zc+.03),.0082,8000,pt,focus=foc,bump=bump,dens=1.)
+    q.part('headskin',lambda p:np.maximum(full(p),zc-.012-p[:,2]),(-.20,.03,zc-.03),(.20,.54,.92),.0052,4600,pt,focus=[(e,.062,4) for e in eyes],bump=bump,dens=1.7)
     M=Mesh()
     for n in L:
         for b,k_,t,d,l in TOE[n]:
             if l>.03: M+=tube('x',spline([t-d*.020+[0,.004,0],t+d*.004+[0,.007,0],t+d*.022+[0,.001,0],t+d*.034-[0,.012,0]],6),[.0095,.0098,.0085,.0062,.0036,.0006],6)
     q.mesh('claws',M,lambda p,n,k:(mix('#1a130d','#6d5638',np.clip(.25+.6*nz(p,40)+.4*n[:,1],0,1))*T_(p,n,'horn',.10,.6,1.4),.40),bones=[n+'c' for n in L],dens=.8)
-    if stump is None: q.mesh('tailtip',tube('x',[(0,.052,-1.42),(0,.040,-1.50),(0,.034,-1.57),(0,.034,-1.66)],[.0165,.0125,.0075,.0010],8),pt,rigid='tail5',flesh=True)
+    if stump is None: q.mesh('tailtip',tube('x',[(0,.038,-1.40),(0,.0325,-1.48),(0,.028,-1.56),(0,.026,-1.66)],[.0170,.0125,.0080,.0010],8),pt,rigid='tail5',flesh=True)
     # eyes: violet fog
     for s,m in (('l',1),('r',-1)): E=dict(pupil='slit',psize=.34,isize=1.05,veins=0.,look=(m*.80,.14,.62)); E.update(eye); E.update(E.pop('one',{}).get(s,{})); c.eye(s,ER*S,**E)
     T=Mesh(); r=np.random.default_rng(6)
@@ -540,7 +543,7 @@ def tuatara(id,name,note,S=1.,G=1.,B=0.,jowl=1.,snout=1.,wattle=1.,folds=1.,base
     def cp(p,n,k): u=np.clip((p[:,1]-foot(p))/(hh(p)*.95+.01),0,1); t=T_(p,n,'horn',.16,.55,1.35); r=mix(mix(crestc[0],crestc[1],step(.0,.42,u+.22*nz(p,20))),'#fffaf0',step(.6,1.,u)*.6)*(.35+.65*t); return mix(r,'#4a3a22',step(.22,.02,u)*.7+.35*step(.2,.5,nz(p,16,4))*(1-u)),.24
     if len(by): B_=['hips','spine','chest','neck','head']+[f'tail{i+1}' for i in range(nt)]; q.mesh('crest',M,cp,bones=B_,p=6,flesh=False); q.mesh('crestskin',W,lambda p,n,k:(pt(p,n,k)[0]*.85,.12),bones=B_,p=6)
     if extra: extra(c,q,full,L,hd)
-    for n in L: c.cut(n,n+'a',.42)
+    for n in L: c.cut(n,n+'a',.50)
     c.cut('head','neck',.55); c.cut('tail','tail1',.45); nt>3 and c.cut('tail_tip','tail3',.35)
     for n in ('leg_fl','leg_fr'): c.cut('paw_'+n[-1],n+'b',.55)
     # ---- clips
@@ -556,7 +559,7 @@ def tuatara(id,name,note,S=1.,G=1.,B=0.,jowl=1.,snout=1.,wattle=1.,folds=1.,base
     clip(c,'idle',8.,idle,loop=True,events={'breath':1.})
     def go(sl,li,am):
         def f(P,t,u):
-            P.move('hips',.018*S*wave(u,.25)*am,(-.02-.045*st['low']+.012*wave(u*2))*S,0); P.rot('hips',0,11*am*wave(u,.02),4*am*wave(u,.27)); P.rot('spine',0,-11*am*wave(u,.02),-2*wave(u,.27)); P.rot('chest',2,-11*am*wave(u,.02),-5*am*wave(u,.27)); P.rot('neck',st['droop']*.5-3,7*am*wave(u,.02),0); P.rot('head',st['droop']*.5+3+2*wave(u*2),5*am*wave(u,.02),0); P.rot('jaw',5 if am<1.1 else 16); wag(P,u+.52,13*am,1); gait(P,u,DI,sl*S,li*S,duty=.62,roll=26)
+            P.move('hips',.018*S*wave(u,.25)*am,(-.02-.045*st['low']+.012*wave(u*2))*S,0); P.rot('hips',0,11*am*wave(u,.02),4*am*wave(u,.27)); P.rot('spine',0,-11*am*wave(u,.02),-2*wave(u,.27)); P.rot('chest',2,-11*am*wave(u,.02),-5*am*wave(u,.27)); P.rot('neck',st['droop']*.5-3,7*am*wave(u,.02),0); P.rot('head',st['droop']*.5+3+2*wave(u*2),5*am*wave(u,.02),0); P.rot('jaw',5 if am<1.1 else 16); wag(P,u+.52,13*am,1); gait(P,u,DI,sl*S,li*S*.8,duty=.62,roll=22)
             if st['limp']: P.move('hips',0,-.03*S*st['limp']*max(0,wave(u,.5)),0); P.rot('chest',0,0,5*st['limp']*max(0,wave(u,.5)))
         return f
     w_=1.25/st['step']; clip(c,'walk',w_,go(.34,.09,1.),loop=True,speed=.34*S/(.62*w_),events={'step':.1,'step2':w_*.5+.1}); clip(c,'run',w_*.46,go(.50,.13,1.35),loop=True,speed=.50*S/(.62*w_*.46),events={'step':.05})
@@ -571,7 +574,7 @@ def tuatara(id,name,note,S=1.,G=1.,B=0.,jowl=1.,snout=1.,wattle=1.,folds=1.,base
     clip(c,'sig_gaze',6.,gaze,loop=True,events={'charm':1.})
     react(c,lambda P,t:base(P,t),amp=.75,dur=.5,tail='tail1')
     def die(P,t,u):
-        k=ease(t/.55); r=ease((t-.5)/.65); f=ease((t-1.1)/.5); b=.05*math.sin(math.pi*lin((t-1.15)/.3)); P.move('hips',-.16*S*r,(-.12*k*(1-r)-(.335-.185*G)*r+b*.4)*S,0); P.rot('hips',0,5*k,86*r); P.rot('spine',-7*r,0,3*r); P.rot('chest',-9*r); P.rot('neck',-22*k*(1-r)-16*r,12*wave(t*1.3)*(1-f),0); P.rot('head',14*r,10*wave(t*1.7)*(1-f),-10*r); P.rot('jaw',30*k-12*f)
+        k=ease(t/.55); r=ease((t-.5)/.65); f=ease((t-1.1)/.5); b=.05*math.sin(math.pi*lin((t-1.15)/.3)); P.move('hips',-.16*S*r,(-.12*k*(1-r)-(.262-.205*G)*r+b*.4)*S,0); P.rot('hips',0,5*k,86*r); P.rot('spine',-7*r,0,3*r); P.rot('chest',-9*r); P.rot('neck',-22*k*(1-r)-16*r,12*wave(t*1.3)*(1-f),0); P.rot('head',14*r,10*wave(t*1.7)*(1-f),-10*r); P.rot('jaw',30*k-12*f)
         for i,b_ in enumerate(TL): P.rot(b_,0,(16*wave(t*1.2,-.1*i))*(1-f)*k,-14*r if i==0 else 0); P.rot(b_,-5*f)
         plant(P) if r<=.02 else [tuck(P,min(1,r),reach=.95-.15*f if l[-1]=='l' else .45,down=(.20 if l[-1]=='l' else .17)*S,only=(l,),curl=14 if l[-1]=='l' else 40) for l in c.limbs]
     clip(c,'die',2.6,die); st['own'] and st['own'](c,S,K,base,wag,plant); return c
@@ -579,12 +582,12 @@ def tuatara_king():
     """idol of the lizard men: gold through his crest, a collar of obsidian and bronze"""
     cr=lambda u,i:((.085+.105*math.sin(math.pi*min(1,u*1.7+.12)) if u<.52 else .10*(1-u)+.035)*(.45 if i in (7,) else 1),.55,.10*(-1)**i*.4)
     def ov(p,n,k,r,g):
-        z,y=p[:,2],p[:,1]; mk=step(.35,.65,n[:,1]); f=worley(p*A([22,22,22])); r=mix(r,'#a88a3a',step(.30,.12,f[0])*step(.05,.40,nz(p,5,21))*step(.18,.30,y)*.85); r=mix(r,'#8a2f22',step(.012,.005,np.abs(np.abs(p[:,0])-.055-.012*np.sin(z*60)))*mk*step(-.45,-.38,z)*step(.36,.30,z)*step(-.2,.1,nz(p,26))*.8); return r,g,0*z   # ritual ochre lines along the back
+        z,y=p[:,2],p[:,1]; mk=step(.35,.65,n[:,1]); f=worley(p*A([22,22,22])); r=mix(r,'#a88a3a',step(.30,.12,f[0])*step(.05,.40,nz(p,5,21))*step(.12,.24,y)*.85); r=mix(r,'#8a2f22',step(.012,.005,np.abs(np.abs(p[:,0])-.055-.012*np.sin(z*60)))*mk*step(-.45,-.38,z)*step(.36,.30,z)*step(-.2,.1,nz(p,26))*.8); return r,g,0*z   # ritual ochre lines along the back
     def ex(c,q,full,L,hd):
         G_=lambda p,n,k:(c_metal(p,n,'#d0a03c','#5a6a3a',.35,2),.75); M=Mesh(); zz=np.linspace(.60,-1.30,22)
         for i in (2,3,4,6,8,9):
             z=zz[i]; h=cr(i/21,i)[0]; y=surf_y(full,0.,z,.75)+h*.50; r=.026; M+=tube('x',[A([math.sin(a)*r*(1 if i%2 else -1)+(.004),y+math.cos(a)*r*.9-.012,z-h*.16+.004]) for a in np.linspace(0,2*math.pi,9)],.0048,4,cap=False)
-        q.mesh('gold',M,G_,bones=['hips','spine','chest','neck','head'],p=6,dens=.8); PL=[]; o=A([0,.375,.405]); ax=unit(A([0,.22,1])); X=A([1,0,0]); Y=np.cross(ax,X); Y=Y if Y[1]>0 else -Y; col_=Mesh(); st_=Mesh(); N=16
+        q.mesh('gold',M,G_,bones=['hips','spine','chest','neck','head'],p=6,dens=.8); PL=[]; o=A([0,.300,.405]); ax=unit(A([0,.22,1])); X=A([1,0,0]); Y=np.cross(ax,X); Y=Y if Y[1]>0 else -Y; col_=Mesh(); st_=Mesh(); N=16
         def ring(a,oz,off=0.):
             d=X*math.sin(a)+Y*math.cos(a); t=np.linspace(.05,.20,90); v=o+ax*oz+d*t[:,None]; k=int(np.argmax(trunk_(v)>0)); return o+ax*oz+d*(t[k]+off),d
         trunk_=lambda v:full(v)
@@ -604,7 +607,7 @@ def tuatara_king():
 def tuatara_scar():
     """lean, slate blue, bitten and shot at: no tail tip, one eye, two toes gone"""
     rn=np.random.default_rng(3); gone={4,5,9,13,14}; cr=lambda u,i:(0. if i in gone else (.075+.05*math.sin(math.pi*u*1.2))*(.45 if i in (3,10) else 1),.60,.25*((i*7)%5-2)/2)
-    CL=[(A([.13,.50,.16-.045*j]),A([.215,.27,.02-.055*j])) for j in range(4)]+[(A([-.02,.52,.80]),A([-.115,.40,.63]))]
+    CL=[(A([.13,.42,.12-.045*j]),A([.235,.20,-.01-.055*j])) for j in range(4)]+[(A([-.02,.45,.80]),A([-.115,.33,.63]))]
     def sc(p,d):
         for a,b in CL: d=smax(d,-cap(p,a,b,.0095,.006),.010)
         return d+.010*step(.05,.0,np.abs(p[:,2]+1.12))*noise3(p*40)
@@ -615,7 +618,7 @@ def tuatara_scar():
             a=A([x,surf_y(full,x,z,.8),z]); d=unit(d); X=unit(np.cross(d,[0,0,1])); Y=np.cross(d,X); M=tube('x',[a-d*.03,a+d*.09,a+d*.13],[.0085,.0080,.0080],5)
             for o in (X,-X,Y): M+=tube('x',[a+d*.075+o*.006,a+d*.105+o*.026,a+d*.150+o*.022],[.003,.011,.003],4,flat=.3,cap=False)
             q.mesh(f'bolt{j}',M,lambda p,n,k,a=a,d=d:(mix(c_wood(p,n,'#7a5a36','#33200f',d),'#a02c20',step(.004,.010,np.linalg.norm((p-a)-((p-a)@d)[:,None]*d,axis=1)-.006)*step(.07,.08,(p-a)@d)),.2),bones=['hips','spine'],p=6)
-        a,b=c.h('leg_blb')/c.S_,c.h('leg_blc')/c.S_; o=a+(b-a)*.72; d=unit(b-a); X=unit(np.cross(d,[0,0,1])); Y=np.cross(d,X); M=tube('x',[o+X*math.cos(t)*.056+Y*math.sin(t)*.056 for t in np.linspace(0,2*math.pi,11)],.013,5,cap=False); e=o+Y*.066; q.bone('chain','leg_blb',e,e+[0,-.14,.0],.02,spring=(.05,.08,1.),skin=False); C=Mesh()
+        a,b=c.h('leg_blb')/c.S_,c.h('leg_blc')/c.S_; o=a+(b-a)*.72; d=unit(b-a); X=unit(np.cross(d,[0,0,1])); Y=np.cross(d,X); M=tube('x',[o+X*math.cos(t)*.046+Y*math.sin(t)*.046 for t in np.linspace(0,2*math.pi,11)],.011,6,cap=False); e=o+Y*.054; q.bone('chain','leg_blb',e,e+[0,-.07,-.05],.02,spring=(.05,.08,1.),skin=False); C=Mesh()
         for i in range(4): y=e-[0,.036*i+.010,0]; w=A([.012,0,0]) if i%2 else A([0,0,.012]); C+=tube('x',[y+[0,.024,0],y+w+[0,.010,0],y+w-[0,.010,0],y-[0,.024,0],y-w-[0,.010,0],y-w+[0,.010,0],y+[0,.024,0]],.0052,4,cap=False)
         me=lambda p,n,k:(c_metal(p,n,'#6d6a62','#7a3a18',.65,2),.45); q.mesh('shackle',M,me,rigid='leg_blb'); q.mesh('chain',C,me,rigid='chain',dens=.8)
     def own(c,S,K,base,wag,plant):
@@ -624,13 +627,13 @@ def tuatara_scar():
     return tuatara('tuatara_scar','Half-Tail','The one who fights the others. No tail tip, one eye, gnome bolts in his back and a shackle he tore out of the wall.',S=1.0,G=.90,jowl=.85,wattle=.4,folds=1.2,base='#535a40',dark='#171b15',alt='#75624a',belly='#98907a',crest=cr,crestc=('#7d7060','#e6dfd0'),stump=3,sculpt=sc,toes={'leg_fr':(0,1)},eye=dict(iris='#a24cff',white='#4a3068',glow=.65,one={'r':dict(iris='#8d8f98',white='#a7a6a8',pupil='none',glow=0.)}),over=ov,extra=ex,sty=dict(step=1.2,limp=.9,sway=1.4,own=own))
 def tuatara_gravid():
     """terracotta mother, belly full of eggs, first child already riding"""
-    EG=[(.255,.235,-.17),(.285,.215,-.02),(.265,.230,.12),(.245,.33,-.09),(.250,.325,.06)]
+    EG=[(.262,.160,-.10),(.292,.150,.0),(.270,.165,.09),(.250,.250,-.06),(.255,.250,.05)]
     def sc(p,d):
         a=sym(p)
-        for v in EG: d=smin(d,ell(a,v,(.055,.062,.066)),.045)
+        for v in EG: d=smin(d,ell(a,v,(.050,.058,.056)),.045)
         return d
     def ov(p,n,k,r,g):
-        f1,f2,i=worley(p*A([10.5,10.5,10.5])+.25*noise3(p*14)[:,None]); up=step(-.25,.2,n[:,1])*step(.10,.2,p[:,1]); r=mix(r,'#efd6a4',step(.40,.34,f1)*up*(i>.25)*.92); r=mix(r,'#5a2214',step(.22,.17,f1)*up*(i>.25)*.9); r=mix(r,'#d98f86',step(.05,.015,np.min([np.linalg.norm(np.stack([np.abs(p[:,0]),p[:,1],p[:,2]],1)-A(v),axis=1) for v in EG],0)-.045)*step(.25,-.3,n[:,1])*.45); return r,g,0*f1
+        f1,f2,i=worley(p*A([10.5,10.5,10.5])+.25*noise3(p*14)[:,None]); up=step(-.25,.2,n[:,1])*step(.06,.16,p[:,1]); r=mix(r,'#cbbd8a',step(.40,.34,f1)*up*(i>.25)*.92); r=mix(r,'#33240f',step(.22,.17,f1)*up*(i>.25)*.9); r=mix(r,'#d98f86',step(.05,.015,np.min([np.linalg.norm(np.stack([np.abs(p[:,0]),p[:,1],p[:,2]],1)-A(v),axis=1) for v in EG],0)-.045)*step(.25,-.3,n[:,1])*.45); return r,g,0*f1
     def ex(c,q,full,L,hd):
         z=.02; y=surf_y(full,.0,z,.8)+.030; x=.075; y=surf_y(full,x,z,.8); q.bone('baby','spine',(x,y,z),(x,y+.05,z+.14),.05,spring=(.7,.3,.1),skin=False); o=A([x,y+.022,z]); M=tube('x',[o+v for v in spline([(.02,.010,-.20),(-.02,.004,-.13),(.0,.012,-.06),(.0,.020,.0),(0,.030,.055),(0,.050,.095),(0,.056,.125),(0,.050,.160)],12)],[.003,.007,.011,.017,.022,.026,.026,.021,.020,.024,.021,.009],7)
         for m in (1,-1):
@@ -645,22 +648,22 @@ def tuatara_gravid():
     def own(c,S,K,base,wag,plant):
         def f(P,t,u): base(P,0); k=ease(t/.5)*(1-ease((t-3.4)/.6)); w=(t*1.3)%2; a=math.sin(math.pi*(w%1))*k; P.move('hips',.025*S*k*(1 if w<1 else -1)*abs(a),-.02*S*k,.02*S*k); P.rot('hips',4*k,0,5*a*(1 if w<1 else -1)); P.rot('chest',0,14*k,0); P.rot('neck',-6*k,34*k,0); P.rot('head',4*k,30*k,-8*k); P.rot('jaw',6*k); wag(P,t*.5,10*k,-2*k); plant(P,{'leg_bl':(0,.07*S*a*(w<1),(-.14*(w%1)+.05)*S*k*(w<1)),'leg_br':(0,.07*S*a*(w>=1),(-.14*(w%1)+.05)*S*k*(w>=1))})
         clip(c,'sig_nest',4.,f,events={'step':.4})
-    return tuatara('tuatara_gravid','Mother Brood','Full of eggs, short of temper. One hatchling rides on her back and does everything she does.',S=1.02,G=1.10,B=1.0,jowl=1.0,snout=1.05,wattle=.9,folds=.7,base='#6e6434',dark='#2b2410',alt='#9a6c38',belly='#cdb684',crest=lambda u,i:(.040+.030*math.sin(math.pi*u),.15,0.),nc=26,sculpt=sc,over=ov,extra=ex,sty=dict(step=.75,low=.35,sway=.8,own=own))
+    return tuatara('tuatara_gravid','Mother Brood','Full of eggs, short of temper. One hatchling rides on her back and does everything she does.',S=1.02,G=1.10,B=1.0,jowl=1.0,snout=1.05,wattle=.9,folds=.7,base='#6e6434',dark='#2b2410',alt='#9a6c38',belly='#cdb684',crest=lambda u,i:(.040+.030*math.sin(math.pi*u),.15,0.),nc=26,sculpt=sc,over=ov,extra=ex,sty=dict(step=.75,low=.05,sway=.8,own=own))
 def tuatara_blind():
     """ash white, oldest of them, milk in the eyes, skin two sizes too big, a bell so that nobody trips over her"""
     cr=lambda u,i:(.085+.075*math.sin(math.pi*min(1,u*1.5)),1.25,.85*(1 if (i*5)%3 else -.7))
     def ov(p,n,k,r,g):
-        r=mix(r,'#7f8f5c',step(.12,.5,nz(p,7,31))*step(-.1,.5,n[:,1])*.55); r=mix(r,'#e9e2d0',step(.30,.55,nz(p,12,14))*.6); r=mix(r,'#8a6f86',step(.15,.5,nz(p,10,19))*step(.36,.24,p[:,1])*.45); a=np.abs(p[:,0]); t=step(.013,.005,np.abs(a-.082-.010*np.sin(p[:,1]*70)))*step(.45,.42,p[:,1])*step(.26,.30,p[:,1])*step(.045,.02,np.abs(p[:,2]-.685)); r=mix(r,'#f4eef4',t*.85); return r,g+.4*t,0*a
+        r=mix(r,'#7f8f5c',step(.12,.5,nz(p,7,31))*step(-.1,.5,n[:,1])*.55); r=mix(r,'#e9e2d0',step(.30,.55,nz(p,12,14))*.6); r=mix(r,'#8a6f86',step(.15,.5,nz(p,10,19))*step(.29,.17,p[:,1])*.45); a=np.abs(p[:,0]); t=step(.013,.005,np.abs(a-.082-.010*np.sin(p[:,1]*70)))*step(.38,.35,p[:,1])*step(.19,.23,p[:,1])*step(.045,.02,np.abs(p[:,2]-.685)); r=mix(r,'#f4eef4',t*.85); return r,g+.4*t,0*a
     def ex(c,q,full,L,hd):
-        o=A([0,.375,.395]); M=[]; ax=unit(A([0,.25,1])); X=A([1.,0,0]); Y=-np.cross(ax,X); Y=Y if Y[1]>0 else -Y
+        o=A([0,.300,.395]); M=[]; ax=unit(A([0,.25,1])); X=A([1.,0,0]); Y=-np.cross(ax,X); Y=Y if Y[1]>0 else -Y
         for a in np.linspace(0,2*math.pi,19): d=X*math.sin(a)+Y*math.cos(a); t=np.linspace(.05,.33,110); v=o+d*t[:,None]; k=np.argmax(full(v)>0); M.append(o+d*(t[k]+.006))
-        q.mesh('rope',tube('x',M,.0125,5,cap=False),lambda p,n,k:(mix('#8a6f46','#3a2a18',.5+.5*np.sin((p[:,0]+p[:,1]*1.3+p[:,2])*260)),.15),bones=['chest','neck','dewlap'],p=6); b=M[9]; q.bone('bell','dewlap',b,b-[0,.12,0],.04,spring=(.06,.08,1.),skin=False)
+        q.mesh('rope',tube('x',M,.0125,5,cap=False),lambda p,n,k:(mix('#8a6f46','#3a2a18',.5+.5*np.sin((p[:,0]+p[:,1]*1.3+p[:,2])*260)),.15),bones=['chest','neck','dewlap'],p=6); b=M[9]; q.bone('bell','dewlap',b,b-[0,.075,0],.04,spring=(.06,.08,1.),skin=False)
         B=lathe('x',[(.050,-.120),(.046,-.112),(.034,-.085),(.030,-.055),(.022,-.036),(.008,-.030),(.008,-.012),(.001,-.008)],10)+lathe('x',[(.001,-.050),(.028,-.056),(.041,-.112),(.050,-.120)],10).flip()+sphere('x',.013,6,5).move(0,-.128,0)
-        q.mesh('bell',B.move(*b),lambda p,n,k:(c_metal(p,n,'#a8803c','#3f7a62',.6,4),.6),rigid='bell',dens=1.2)
+        q.mesh('bell',B.scale(.62,.62,.62).move(*b),lambda p,n,k:(c_metal(p,n,'#a8803c','#3f7a62',.6,4),.6),rigid='bell',dens=1.2)
     def own(c,S,K,base,wag,plant):
         def f(P,t,u):
             base(P,0); k=ease(t/.6)*(1-ease((t-4.3)/.7)); w=wave(t*.42); fl=max(0,wave(t*1.25))*k; P.move('hips',0,-.02*S*k,.02*S*k); P.rot('chest',7*k,9*w*k,0); P.rot('neck',16*k,20*w*k,0); P.rot('head',-14*k+5*k*wave(t*2.5),20*wave(t*.42,-.06)*k,12*w*k); P.rot('jaw',9*k); P.move('tongue',0,-.003*S*fl,.15*S*fl); P.rot('tongue',14*fl*wave(t*5)); wag(P,t*.3,12*k); plant(P)
         clip(c,'sig_sniff',5.,f,events={'bell':.6})
-    return tuatara('tuatara_blind','Old Milk','So old that the violet went out of her eyes. Smells you. The priests tied a bell to her.',S=.97,G=.86,jowl=1.05,snout=.95,wattle=2.1,folds=1.9,base='#8a8a6a',dark='#3f3f30',alt='#a3906c',belly='#c6bb9a',crest=cr,eye=dict(iris='#efe8f6',white='#cfc4dc',pupil='none',glow=.22),over=ov,extra=ex,sty=dict(step=.7,droop=7,sway=1.7,low=.4,own=own))
+    return tuatara('tuatara_blind','Old Milk','So old that the violet went out of her eyes. Smells you. The priests tied a bell to her.',S=.97,G=.86,jowl=1.05,snout=.95,wattle=1.35,folds=1.9,base='#8a8a6a',dark='#3f3f30',alt='#a3906c',belly='#c6bb9a',crest=cr,eye=dict(iris='#efe8f6',white='#cfc4dc',pupil='none',glow=.22),over=ov,extra=ex,sty=dict(step=.7,droop=7,sway=1.7,low=.1,own=own))
 TUATARAS=[tuatara_king,tuatara_scar,tuatara_gravid,tuatara_blind]
 ALL=[crab_spider]+BEETLES+TUATARAS
