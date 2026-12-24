@@ -156,7 +156,7 @@ class Game {
 }
 
 const game = new Game();
-window.GAME = {
+window.GAME = { get nav() { return game.nav; },
   ready: game.ready, teleport: (a, yaw, pitch) => game.teleport(a, yaw, pitch), renderOnce: (dt = STEP) => { game.draw(dt, false); return game.stats(); }, setPaused: b => { game.paused = !!b; }, stats: () => game.stats(), set: o => game.set(o), walkTo: (p, o) => game.walkTo(p, o), get lastWalk() { return game.lastWalk; },
   /** walk to an area (or [x,z]) along a route found on the collision. -> {ok, ...}; reach() -> areas that a walker can reach from the shaft, and the ones that not */
   async routeTo(to, opt) { const { Nav } = await import('./nav.js'); game.nav ??= new Nav(game); const t = typeof to === 'string' ? game.spot(game.areaById.get(to)) : [to[0], 0, to[1]], p = game.player.pos, r = game.nav.route(p.x, p.z, t[0], t[2]); if (!r) return { ok: false, why: 'no route', from: game.area?.id, to }; const ok = game.walkTo(r, opt); return { ...game.lastWalk, ok, to, len: r.length, at_wp: ok ? undefined : r[game.lastWalk.reached] }; },
