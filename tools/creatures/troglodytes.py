@@ -65,7 +65,7 @@ def old_gregg():
     P,Bm=reptile_skin(c,'#5d5248','#a08c68','#1d1a1c','#7d5236',lip='#8a4644',size=.0105,seed=3,wet=.42,stone=lambda p,n:step(.04,.16,-p[:,0]-.02)*step(1.14,1.30,p[:,1])*step(1.95,1.72,p[:,1])*.95,
         extra=lambda p,n,q,r,g:(mix(mix(r,'#6a2c30',step(.055,.015,np.linalg.norm(p-hw_.eye(-1),axis=1))*.85),'#1a1416',step(1.55,1.10,np.linalg.norm(p-hw_.eye(1),axis=1)/(hw_.er*hw_.k))*.8),g))
     c.parts[0].update(paint=P,bump=Bm,photok=.25,shade=1.)
-    fangs(c,w,30,(.010,.016),seed=5); c.mesh('tongue',tube('x',[at(0,.028,.040),at(.004,.036,.100),at(-.004,.034,.150),at(.006,.030,.176)],[.020*k,.021*k,.016*k,.005*k],8),lambda p,n,k_:(mix('#7a3a48','#2a1018',.5+nz(p,50)),.7),rigid='jaw',dens=.8)
+    fangs(c,w,30,(.010,.016),seed=5); c.mesh('tongue',tube('x',[at(0,.028,.040),at(.004,.036,.100),at(-.004,.034,.150),at(.006,.030,.176)],[.020*k,.021*k,.016*k,.005*k],8),lambda p,n,k_:(mix('#7a3a48','#2a1018',.5+nz(p,50)),.25),rigid='jaw',dens=.8)
     c.eye('l',w.er*w.k*.965,iris='#d0a018',white='#a8964c',pupil='slit',psize=.42,isize=.95,glow=.25,look=(.72,.05,.7),pos=w.eye(1),veins=.8)
     # combs: skull to nape, and along both forearms
     dr=[unit(v) for v in [(0,1,.35),(0,1,.12),(0,1,-.1),(0,1,-.4),(0,.8,-.7),(0,.6,-.9),(0,.5,-1),(0,.5,-1),(0,.5,-1),(0,.5,-1)]]; q0=[(0,.150,.055),(0,.150,.022),(0,.150,-.015),(0,.14,-.050),(0,.12,-.075),(0,.09,-.09),(0,.05,-.10),(0,.01,-.11),(0,-.03,-.12),(0,-.07,-.13)]
@@ -99,68 +99,66 @@ def old_gregg():
     clip(c,'sig_bellow',2.,drag,events={'voice':.35}); return c
 # ------------------------------------------------------------- shared by the other reptiles (old_war_lizards.py uses these too)
 from scipy.interpolate import PchipInterpolator as _pc
-class Skull: pass
-def skull(c,up,lo,line,eye,er=.026,k=None,gap=.010,ex=2.3,taper=.22,lips=.0055,lid=(.010,0.,0.),brow=(.012,.016,.0),nose=None,nr=.007,teeth=(26,.012,.45,1.),tcol=('#cdb87c','#4a3416'),tongue=((0,.7),.019),neck=(.055,.062),neckt=.35,extra=None,seed=1,join=.045,jawopen=.0,eyes='lr',ear=.012,extrabound=.32):
-    """any reptile skull, lofted. In head units (metres at 1.85 m), z forward, y up from the head joint.
-    up=[(z,top y,half width)..] back to snout tip; lo=[(z,bottom y,half width)..]; line=[(z,y)..] the mouth line from its corner to the tip. eye=(x,y,z) of the left eye, lid=(half opening, shift up, slope), brow=(radius front, radius back, drop of the front end).
-    teeth=(number, length, randomness, lower length factor). extra(a,q,d)->d adds own sculpting (a head units, q mirrored). Returns S with sdf, at(x,y,z), k, W(z), Y(z), inside(p) mask of the mouth, m(p) head units."""
-    S=Skull(); hd=c.h('head'); k=S.k=k or c.H/1.85; at=S.at=lambda x,y,z:hd+A([x,y,z])*k; up,lo,line=A(up,float),A(lo,float),A(line,float); T_,W_=_pc(up[:,0],up[:,1]),_pc(up[:,0],up[:,2]); B_,V_=_pc(lo[:,0],lo[:,1]),_pc(lo[:,0],lo[:,2]); M_=_pc(line[:,0],line[:,1]); zc,z1=line[0,0],line[-1,0]; u0,u1,l0,l1=up[0,0],up[-1,0],lo[0,0],lo[-1,0]
-    Y=S.Y=lambda z:M_(np.clip(z,zc,z1))+np.minimum(0,np.asarray(z)-zc)*.0; W=S.W=lambda z:W_(np.clip(z,u0,u1)); S.zc,S.z1=zc,min(u1,z1); S.E=A(eye,float); S.er=er*k
-    c.bone('jaw','head',at(0,line[0,1],zc-.03),at(0,line[-1,1]-.03,l1),.05,skin=False); c.jawdef=(at(0,line[0,1]-gap*.5,zc-.02),at(0,line[-1,1]-gap*.55,z1),.006*k,'head')
-    for sd,m in (('l',1),('r',-1)): e=hd+A(eye)*[m,1,1]*k; c.bone('eye_'+sd,'head',e,e+[0,0,.03],.02,skin=False)
-    na=(c.at('neck',neckt)-hd)/k; lz=np.linspace(zc-.004,S.z1-.012,6)
-    def se(x,y,yt,yb,w,tp): yc,h=(yt+yb)/2,np.maximum(.004,(yt-yb)/2); v=(y-yc)/h; w=w*(1-tp*np.clip(v,-1,1)); return ((np.abs(x/w)**ex+np.abs(v)**ex)**(1/ex)-1)*np.minimum(w,h)*.8
-    def f(p):
-        a=(p-hd)/k; q=sym(a); x,y,z=a.T; ml=Y(z); bk=step(zc+.006,zc-.028,z); g_=gap*(1+jawopen*np.clip((z-zc)/(z1-zc),0,1)); zu=np.clip(z,u0,u1); zl=np.clip(z,l0,l1)
-        d=se(x,y,T_(zu),ml-bk*.030,W_(zu),taper); d=smax(d,z-u1,.016); d=smax(d,u0-z,.03)
-        j=se(x,y,ml-g_+bk*.030,B_(zl),V_(zl),-taper); j=smax(j,z-l1,.014); j=smax(j,l0-z,.03)
-        if lips: d=smin(d,chain(q,[(max(.004,float(W(v))*(1-taper*-.75)*.93),float(Y(v))+.0050,v) for v in lz],[lips]*6,.004),.006); j=smin(j,chain(q,[(max(.004,float(V_(min(v,l1)))*(1+taper*.75)*.93),float(Y(v))-gap*(1+jawopen*(v-zc)/(z1-zc))-.0045,min(v,l1-.006)) for v in lz],[lips*.95]*6,.004),.006)
-        cav=np.maximum(np.maximum(np.abs(x)-.72*W_(zu),np.abs(y-ml+g_*.5)-g_*.5-.008),np.maximum(zc+.004-z,z-S.z1+.016)); d=smax(d,-cav,.004); j=smax(j,-cav,.004); d=np.where(z<zc+.012,smin(d,j,.001+join*bk),np.minimum(d,j))
-        d=smin(d,cap(a,(0,(T_(-.0)+B_(0.))/2,-.02),na,*neck),.045)
-        if extra: d=extra(a,q,d)
-        if nose is not None: d=smin(d,smax(sd_sphere(q,nose,nr*1.75),-(q[:,2]-nose[2]+nr*2),.004),.006); d=smax(d,-cap(q,A(nose)+[nr*.5,0,nr*.9],A(nose)+[nr*1.6,0,nr*2.2],nr*.72,nr*.9),.003)
-        if ear: e_=(float(W(-.01))*.98,(float(T_(-.03))+float(B_(-.03)))/2,-.035); d=smax(d,-ell(q,e_,(ear*.8,ear*1.25,ear)),.006)
-        for m,sd in ((1,'l'),(-1,'r')):
-            e=A(eye)*[m,1,1]; o_=er
-            if sd in eyes:
-                d=smin(d,chain(a,[e+[-m*.006,er*1.05-brow[2],er*.95],e+[m*.004,er*1.18,0],e+[-m*.006,er*.95,-er*1.15]],[brow[0],(brow[0]+brow[1])/2,brow[1]],.01),.012); d=smin(d,sd_sphere(a,e,er+.0035),.010); d=smax(d,-sd_sphere(a,e,er+.0034),.002); r=np.linalg.norm(a-e,axis=1); op=np.abs(y-e[1]-lid[1]-lid[2]*(z-e[2]))-lid[0]; d=smin(d,smax(np.abs(r-er-.0050)-.0030,-op,.002),.002)
-            else: d=smax(d,-ell(a,e+[m*.012,0,.004],(.018,.012,.022)),.012)
-        return d*k
-    S.sdf=lambda p:local(p,at(0,.03,.05),extrabound*k,f)
-    def ins(p): a=(p-hd)/k; z=a[:,2]; g_=gap*(1+jawopen*np.clip((z-zc)/(z1-zc),0,1)); return step(.80,.70,np.abs(a[:,0])/W(z))*step(.013,.008,np.abs(a[:,1]-Y(z)+g_*.5)-g_*.5)*step(zc-.004,zc+.006,z)*step(S.z1-.010,S.z1-.018,z)
-    S.inside=ins; S.m=lambda p:(p-hd)/k; S.lipd=lambda p:np.abs((p[:,1]-hd[1])/k-Y((p[:,2]-hd[2])/k)+gap*.5)
-    n,tl,rnd,lf=teeth; g=np.random.default_rng(seed); po=np.vstack([np.stack([W(q_)*(1+taper*.6)*.84,q_],1) for q_ in [np.linspace(zc+.012,S.z1-.014,30)]]+[np.stack([np.linspace(float(W(S.z1-.014))*.84,0,8)[1:],np.linspace(S.z1-.012,S.z1-.008,8)[1:]],1)]); L_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(po,axis=0),axis=1))]; T1,T2=Mesh(),Mesh()
-    for i in range(n):
-        for lowr in (0,1):
-            if g.random()<.10: continue
-            u=(i+.5+.5*lowr)/n*2-1; s_=1-abs(u); x=np.interp(s_*L_[-1],L_,po[:,0])*np.sign(u)*(1-.07*lowr); z=np.interp(s_*L_[-1],L_,po[:,1])-.004*lowr; l=tl*(1-rnd+2*rnd*g.random()**2)*(lf if lowr else 1)*(.55+.45*min(1,s_*3)); y=float(Y(z)); l_=(z-zc)/(z1-zc)
-            if lowr: y=y-gap*(1+jawopen*l_)-.004; T2+=tube('x',[at(x*.97,y-.004,z),at(x*1.02,y+l*.45,z+.001),at(x*1.0,y+l,z-l*.15)],[.0040*k,.0032*k,.0004],5)
-            else: T1+=tube('x',[at(x,y+.007,z),at(x*1.04,y-l*.45,z+.002),at(x*1.02,y-l,z-l*.15)],[.0042*k,.0034*k,.0004],5)
-    tp=lambda p,n,k_:(mix(tcol[0],tcol[1],np.clip(.30+.7*nz(p,90,seed),0,1)),.6); c.mesh('teeth_up',T1,tp,rigid='head',dens=.7); c.mesh('teeth_low',T2,tp,rigid='jaw',dens=.7)
-    if tongue:
-        pts=[(0,float(Y(zc))-gap*.5-.004,zc+.004)]+[(x_ if len(t_)>2 else 0,float(Y(zc+(S.z1-zc)*min(1,t_[-1])))-gap*(.55+.5*jawopen*min(1,t_[-1]))+(t_[1] if len(t_)>2 else 0),zc+(S.z1-zc)*t_[-1]) for t_ in tongue[0] if not np.isscalar(t_) for x_ in [t_[0]]] if not np.isscalar(tongue[0][0]) else [(0,float(Y(zc))-gap*.5-.006,zc+.004),(0,float(Y(zc+(S.z1-zc)*.45))-gap*.6,zc+(S.z1-zc)*.45),(0,float(Y(zc+(S.z1-zc)*tongue[0][1]))-gap*.7,zc+(S.z1-zc)*tongue[0][1])]
-        r=tongue[1]; pts=spline(pts,10); c.mesh('tongue',tube('x',[at(*v) for v in pts],[r*k*min(1.,float(W(v[2]))*1.5/r/1.6)*w for v,w in zip(pts,np.interp(np.linspace(0,1,len(pts)),[0,.5,.85,1],[.9,1,.75,.2]))],8),lambda p,n,k_:(mix('#8a3a48','#3a1420',.45+nz(p,50,seed)),.9),rigid='jaw',dens=.8)
-    return S
+def rept(up,lo,line,ex=2.3,taper=.22,lips=.0055,brow=(.012,.017,.0),cheek=.0,dew=0.,nose=.006,neck=(.055,.064),neckto=(0,-.075,-.075),form=None,land={},**kw):
+    """another skull for lizard(form=.., land=..): lofted from three tables, landmarks worked out from them. Head units (z forward, y up), the eye sits at (.062,.118,.070).
+    up=[(z,top y,half width)..] back of the skull to snout tip; lo=[(z,bottom y,half width)..] lower jaw; line=[(z,y)..] mouth from corner to tip. form(a,q,d)->d own sculpting (q mirrored). kw goes to lizard()"""
+    from creatures.heads import lizard
+    up,lo,line=A(up,float),A(lo,float),A(line,float); T_,W_=_pc(up[:,0],up[:,1]),_pc(up[:,0],up[:,2]); B_,V_=_pc(lo[:,0],lo[:,1]),_pc(lo[:,0],lo[:,2]); M_=_pc(line[:,0],line[:,1]); u0,u1,l0,l1=up[0,0],up[-1,0],lo[0,0],lo[-1,0]; zc,z1=line[0,0],u1; cl=lambda f,a,b:(lambda z:f(np.clip(z,a,b))); T,Wd,B,V,M=cl(T_,u0,u1),cl(W_,u0,u1),cl(B_,l0,l1),cl(V_,l0,l1),cl(M_,zc,line[-1,0]); F=float; e=(.062,.118,.070); er=.0262
+    mid=(F(T(-.03))+F(B(-.03)))/2; zb=e[2]+(z1-e[2])*.63; ld={'nose':(0,F(T(z1))-.004,z1),'nose_l':(F(Wd(z1-.018))*.62,F(T(z1-.018))-.007,z1-.015),'bridge':(.005,F(T(zb)),zb),'glabella':(0,F(T(.090)),.090),'brow_l':(.052,e[1]+.034,.082),'brow_out_l':(.080,e[1]+.025,.050),'lip_up':(0,F(M(z1))+.006,z1),'lip_low':(0,F(M(l1))-.007,l1),'lipup_l':(F(Wd(z1-.044))*.92,F(M(z1-.044))+.007,z1-.044),'corner_l':(F(Wd(zc))*.97,F(M(zc)),zc),'liplow_l':(F(V(l1-.036))*.92,F(M(l1-.036))-.010,l1-.036),
+        'chin':(0,F(B(l1))+.008,l1-.002),'jawtip':(0,F(B(l1-.036)),l1-.036),'throat':(0,F(B(.045))-.004-.03*dew,.045),'jaw_l':(F(V(-.004)),F(B(-.004))+.018,-.004),'cheekbone_l':(F(Wd(.060)),.090,.060),'cheek_l':(F(Wd(zc-.018)),F(M(zc))+.020,zc-.018),'temple_l':(F(Wd(.030)),.116,.030),'forehead_l':(.024,F(T(.040))-.004,.040),'crown':(0,F(T(-.012)),-.012),'side_l':(F(Wd(-.016))*.80,F(T(-.016))-.028,-.016),'occiput':(0,mid+.03,u0),'ear_top_l':(F(Wd(-.03)),mid+.020,-.030),'ear_out_l':(F(Wd(-.036)),mid,-.036),'earlobe_l':(F(Wd(-.026)),mid-.024,-.026),**land}
+    def se(x,y,yt,yb,w,tp):
+        yc,h=(yt+yb)/2,np.maximum(.004,(yt-yb)/2); v=(y-yc)/h; w=w*(1-tp*np.clip(v,-1,1)); X=np.abs(x/w)+1e-6; Y=np.abs(v)+1e-6; r=(X**ex+Y**ex)**(1/ex); return (r-1)/(r**(1-ex)*np.hypot(X**(ex-1)/w,Y**(ex-1)/h)+1e-6)
+    lz=np.linspace(zc-.004,z1-.010,7)
+    def f(a,_):
+        q=sym(a); x,y,z=a.T; ml=M(z); bk=step(zc+.006,zc-.030,z)
+        d=se(x,y,T(z),ml-bk*.030,Wd(z),taper); d=smax(d,z-u1,.018); d=smax(d,u0-z,.035); j=se(x,y,ml-.002+bk*.030,B(z),V(z),-taper); j=smax(j,z-l1,.016); j=smax(j,l0-z,.03)
+        if lips: d=smin(d,chain(q,[(max(.004,F(Wd(v))*(1+taper*.8)*.90),F(M(v))+.0062,v) for v in lz],[lips]*7,.004),.007); j=smin(j,chain(q,[(max(.004,F(V(v))*(1+taper*.8)*.90),F(M(v))-.0066,min(v,l1-.006)) for v in lz],[lips*.95]*7,.004),.007)
+        if cheek: d=smin(d,ell(q,(F(Wd(zc-.02))*.86,F(M(zc))+.004,zc-.026),(.024*cheek,.030*cheek,.036*cheek)),.02)
+        d=smin(d,j,.006); d=smin(d,cap(a,(0,(F(T(0.))+F(B(0.)))/2-.02,-.03),neckto,*neck),.045)
+        if dew: d=smin(d,chain(a,[(0,F(B(.12))+.004,.12),(0,F(B(.06))-.018*dew,.055),(0,-.075,.010)],[.010,.022*dew,.030*dew],.02),.02)
+        d=smin(d,chain(q,[(e[0]-.012,e[1]+er*1.10-brow[2],e[2]+er*1.0),(e[0]-.002,e[1]+er*1.25,e[2]),(e[0]-.008,e[1]+er*1.0,e[2]-er*1.25)],[brow[0],(brow[0]+brow[1])/2,brow[1]],.01),.012)
+        if form: d=form(a,q,d)
+        if nose: d=smax(d,-sd_sphere(q,(F(Wd(z1-.016))*.66,F(T(z1-.016))-.004,z1-.012),nose),.004)
+        d=smax(d,-ell(q,(F(Wd(-.034))*1.03,mid,-.032),(.009,.016,.014)),.006); return d
+    w=lizard(form=f,land=ld,ridge=0,dewlap=0,nostril=0,**kw)
+    po=np.vstack([np.stack([Wd(v)*(1+taper*.6)*.82,v],1) for v in [np.linspace(zc+.010,z1-.016,40)]]+[np.stack([np.linspace(F(Wd(z1-.016))*.84,0,9)[1:],np.linspace(z1-.015,z1-.008,9)[1:]],1)]); ln=np.r_[0,np.cumsum(np.linalg.norm(np.diff(po,axis=0),axis=1))]
+    def lip(u,low=False): s=(1-abs(u))*ln[-1]; X,Z=np.interp(s,ln,po[:,0]),np.interp(s,ln,po[:,1]); Z=min(Z,l1-.010) if low else Z; return w.at(np.sign(u)*X*(.93 if low else 1),F(M(Z))+(-.004 if low else .004),Z)
+    w.lip=lip; w.z=(zc,z1,l1); w.M=lambda z:F(M(z)); w.Wd=lambda z:F(Wd(z)); return w
 def vein(p,f,w=.06,seed=0): return step(w,0.,np.abs(fbm(p*f+.5*np.stack([noise3(p*f*.7+o+seed) for o in (3,17,41)],1)+seed*5.3,3)))
-def headpart(c,S,P,lo,hi,tris=9000,res=.0045,bump=.0085,amt=1.,focus=.15):
-    f=lambda p,n,k:(lambda o,i:((mix(o[0],mix('#7a2c34','#2a0c12',.5+nz(p,40)),i),np.maximum(o[1],i*.8))+tuple(o[2:])))(P(p,n,k),S.inside(p)); c.part('head',S.sdf,S.at(*lo),S.at(*hi),res,tris,f,bones=['head','neck','chest'],focus=[(S.at(*(S.E*[0,1,1])),focus*S.k,5)],dens=1.6,bump=(lambda p:b_scales(p,bump)*amt) if bump else None)
 def armcomb(c,lens,cols,r=.007,s='lr',u=(.04,.86),seed=6,bone='forearm_',to='hand_',web=True,back=.45):
     for sd,m in (('l',1),('r',-1)):
         if sd not in s: continue
         a,b=c.h(bone+sd),c.h(to+sd); d=unit(b-a); o=A([m*.5,-.1,-1.]); o=unit(o-d*(o@d)); sf=A([c.pts['surf'](a+(b-a)*t+o*.05) for t in np.linspace(*u,len(lens))]); comb(c,'armcomb_'+bone[:2]+sd,sf-o*.004,[o-d*back]*len(lens),A(lens),[bone+sd],r=r,cols=cols,seed=seed+m,web=web)
-def headcomb(c,S,zs,lens,cols,r=.010,lean=(0,0,-.35),seed=4,web=True,sink=.006,nape=(),name='comb'):
-    """crest along the middle of the skull (zs = z in head units) and on down the neck (nape = parameters 0..1 on the neck bone)"""
-    pts,dr=[],[]
-    for z in zs: ys=np.linspace(.30,.0,121); a=np.stack([0*ys,ys,0*ys+z],1); d=S.sdf(a*S.k+c.h('head')); i=np.argmax(d<0); pts.append(S.at(0,ys[i]-sink,z)); dr.append((0,1,-2.2*(.04-z)*4 if z<.04 else .15))
-    na,nb=c.h('neck'),c.t('neck'); up=unit(nb-na); bk=unit(A([0,0,-1])-up*up[2]*-1)
-    for t in nape: o=na+(nb-na)*t; pts.append(c.pts['surf'](o+bk*.12)*[0,1,1]+[0,0,.004]); dr.append(bk*1.+[0,.3,0])
-    return comb(c,name,pts,dr,A(lens)*S.k,['head','neck','chest'],r=r,cols=cols,lean=lean,seed=seed,web=web)
+def crest(c,w,zs,lens,cols,r=.010,lean=(0,0,-.35),seed=4,web=True,nape=(),name='comb',y=.12,x=0.):
+    """crest along the middle of the skull (zs in head units) and on down the neck and back (nape: 0..1 neck bone, -1..0 chest from the top down). Rooted in the skin"""
+    pt,dr=[],[]; na,nb=c.h('neck'),c.t('neck'); ca,cb=c.h('chest'),c.t('chest')
+    for z in zs: d=unit(A([0,1,(z-.04)*7 if z<.04 else .15])); pt.append(c.pts['surf'](w.at(x,y,z)+d*.09)*[1 if x else 0,1,1]-d*.009); dr.append(d)
+    for t in nape: a,b=(na,nb) if t>=0 else (ca,cb); u=unit(b-a); o=a+(b-a)*(t if t>=0 else 1+t); bk=unit(A([0,0,-1])+u*u[2]); bk=unit(bk+[0,.35,0]); pt.append(c.pts['surf'](o+bk*.16)*[0,1,1]-bk*.009); dr.append(bk)
+    comb(c,name,pt,dr,A(lens)*w.k,['head','neck','chest','spine'],r=r,cols=cols,lean=lean,seed=seed,web=web)
+def maw(c,w,col_=('#7a3a48','#2a1018'),r=.018,u=.72,seed=0,tip=None):
+    """tongue lying in a warped mouth; tip=[(x,y,z)..] lets it hang out"""
+    zc,z1,l1=w.z; P=spline([(0,w.M(zc)-.006,zc-.01),(0,w.M(zc),zc+(z1-zc)*.4),(0,w.M(z1)-.001,zc+(z1-zc)*u)]+list(tip or []),12); f=np.interp(np.linspace(0,1,len(P)),[0,.4,.85,1],[.9,1,.8,.25]); c.mesh('tongue',tube('x',[w.at(*v) for v in P],[min(r,.62*w.Wd(v[2]))*w.k*g for v,g in zip(P,f)],8),lambda p,n,k:(mix(*col_,np.clip(.45+nz(p,50,seed)+.3*nz(p,170),0,1)),.6),rigid='jaw',dens=.9)
+def eyes(c,w,sides='lr',scale=.965,look=(.66,.03,.75),**k):
+    for s in sides: m=1 if s=='l' else -1; kw={a:(b[s] if isinstance(b,dict) else b) for a,b in k.items()}; lk=look[s] if isinstance(look,dict) else (look[0]*m,look[1],look[2]); c.eye(s,w.er*w.k*scale,pos=w.eye(m),look=lk,**kw)
+def lids(p,w,r,a='#1a1416',amt=.8,sides='lr'):
+    for s in sides: r=mix(r,a,step(1.55,1.08,np.linalg.norm(p-w.eye(1 if s=='l' else -1),axis=1)/(w.er*w.k))*amt)
+    return r
+WIDE={f'eyes/{q}-eye-height{i}-incr':1. for q in 'lr' for i in (1,2,3)}
+def both(**k): return {'armslegs/'+q+'-'+n.replace('_','-'):v for n,v in k.items() for q in 'lr'}
+def warm(p,c,r,colour,amt=1.,R=.075,at=('hand_','forearm_','shin_','foot_'),tips=True):
+    """blood under the skin at knuckles, elbows, knees, finger tips"""
+    t=np.zeros(len(p))
+    for s in 'lr':
+        for j in at: t=np.maximum(t,.65*step(R,.02,np.linalg.norm(p-c.h(j+s),axis=1)))
+        if tips:
+            for q in [a[0] for a in c.pts['tips_'+s]]+[a[0] for a in c.pts['toes_'+s]]: t=np.maximum(t,step(R,.005,np.linalg.norm(p-q,axis=1)))
+    return mix(r,colour,t*amt)
 def tail(c,P,L=.36,r=.085,n=3,curl=0.,out=.15,spring=(.62,.35,.25),side=0.,res=.008,tris=900,sc=.014,ridge=None,base=(0,.01,-.115),drop=None,oval=1.):
-    b=c.h('hips')+A(base)*c.H/1.85; T=[b]; an=math.radians(drop if drop is not None else 42)
+    b=c.h('hips')+A(base)*c.H/1.85; T=[b]; root=[b+A([0,.05,.075])*c.H/1.85]; an=math.radians(drop if drop is not None else 42)
     for i in range(n*2): an+=math.radians(-curl/(n*2)); an2=an; T.append(T[-1]+A([math.sin(side*(i+1))*.3,-math.sin(an2),-math.cos(an2)])*L/(n*2)); an+= math.radians(30/(n*2)) if curl==0 else 0
     c.tailpts=T; R=[r*(1-(i/(n*2)))**.8+.006 for i in range(n*2+1)]
     for i in range(n): c.bone(f'tail{i+1}','hips' if i==0 else f'tail{i}',T[2*i],T[2*i+2],max(.02,R[2*i]*.8),spring=spring)
-    A_=A(T); c.part('tail',lambda p:chain(p*[1/oval,1,1],[A(q)*[1/oval,1,1] for q in [b+[0,.03,.05]]+T],[r]+R,.03)*min(1,oval),A_.min(0)-r-.03,A_.max(0)+r+.06,res,tris,P,bones=['hips']+[f'tail{i+1}' for i in range(n)],bump=lambda p:b_scales(p,sc))
+    A_=A(T); c.part('tail',lambda p:chain(p*[1/oval,1,1],[A(q)*[1/oval,1,1] for q in root+T],[r*1.15]+R,.010)*min(1,oval),A_.min(0)-r-.03,A_.max(0)+r+.06,res,tris,P,bones=['hips']+[f'tail{i+1}' for i in range(n)],bump=lambda p:b_scales(p,sc))
     if ridge:
         m,l,cols=ridge; u=np.linspace(.3,n*2-.35,m); pt=A([[np.interp(v,range(n*2+1),A_[:,j]) for j in range(3)] for v in u]); rr=np.interp(u,range(n*2+1),R); d=np.gradient(pt,axis=0); up=A([unit(np.cross(q,[1,0,0])) for q in d]); up=np.where(up[:,1:2]+up[:,2:3]*-1<0,-up,up); comb(c,'tailcomb',pt+up*(rr*.86)[:,None],up,np.interp(u/(n*2),[0,.3,1],[l*.8,l,l*.35]),[f'tail{i+1}' for i in range(n)],r=l*.14,cols=cols,web=False,lean=(0,-.2,-.3))
     return T
@@ -178,6 +176,14 @@ def cord(c,name,b,off,rad,wob,bones,r=.007,cols=('#7a5a34','#2c1e10'),dy=0.,n=25
     q=[]
     for t in np.linspace(0,2*np.pi,n): v=A(b)+[math.sin(t)*rad*1.4,dy+wob*math.sin(3*t),math.cos(t)*rad*1.4]; s=c.pts['surf'](v); s=A([s[0],v[1],s[2]]); s=s*.0+c.pts['surf'](s); q.append(A([s[0],v[1],s[2]])+unit([math.sin(t),0,math.cos(t)])*off)
     c.mesh(name,tube('x',q,r,6,cap=False),lambda p,n_,k:(mix(cols[0],cols[1],.5+.5*np.sin(p@A([260,300,200.])))*(.6+.8*lum(photo(p,n_,'rope',.10)))[:,None],.2),bones=bones); return q
+def trunksurf(c,x=.26):
+    """nearest skin point of the trunk only (no head, no arms): for straps, cords, necklaces"""
+    from scipy.spatial import cKDTree; h=c._hum; v=np.unique(h['F']); v=v[(h['W'][v][:,[c.bi[b] for b in ('hips','spine','chest')]].sum(1)>.62)&(np.abs(h['X'][v,0])<x)]; t=cKDTree(h['X'][v]); return lambda p:h['X'][v[t.query(A(p,float))[1]]]
+def necklace(c,off=.012,drop=.17,rad=.15,n=25):
+    """points of a cord lying round the neck and down the chest; t=0 is the lowest point in front"""
+    f=trunksurf(c); a,b=c.h('chest'),c.t('chest'); u=unit(b-a); fw=unit(A([0,0,1.])-u*u[2]); q=[]
+    for t in np.linspace(0,2*np.pi,n): v=b-u*(.02+drop*(.5+.5*math.cos(t)))+A([1.,0,0])*math.sin(t)*rad*.62+fw*(rad*math.cos(t)+.02); s=f(v); d=v-(b-u*.10); d=unit(d-u*(d@u)); q.append(s+d*off)
+    q=A(q); q[1:-1]=(q[:-2]+2*q[1:-1]+q[2:])/4; return q
 def feet0(d): return {'leg_l>':(0,0,0),'leg_r>':(0,0,0),**d}
 def acts(c,st):
     """clip of key poses in one line: X(name,dur,hit,[(t,{..},ease),..]); feet stay planted unless a key moves them"""
@@ -197,27 +203,60 @@ def ribs(c,amt=.006,lo=.02,hi=.98,pitch=.030,spine=.006,belly=0.):
         return d
     return f
 
+def soft(p,c,size,r,amt=.6):
+    """takes back part of the dark gaps between the scales of reptile_skin(size=..)"""
+    sz=size*c.H/1.75; f1,f2,_=worley(p/sz+.18*np.stack([noise3(p/sz*.5+o) for o in(1,5,9)],1)); g1,g2,_=worley(p/(sz*.46)); f=(.62+.38*np.clip((f2-f1)*2.6,0,1))*(.90+.10*np.clip((g2-g1)*2.6,0,1)); return r*((1-amt+amt*f)/f*(1-.12*amt))[:,None]
+def loft(secs,n=10):
+    """closed skin over sections (centre, half axis u, half axis v)"""
+    M=Mesh(); a=np.linspace(0,2*np.pi,n,endpoint=False); V=[A(o)+np.outer(np.cos(a),u)+np.outer(np.sin(a),v) for o,u,v in secs]; F=[]; m=len(V)
+    for i in range(m-1):
+        for j in range(n): k=(j+1)%n; F+=[[i*n+j,i*n+k,i*n+n+k],[i*n+j,i*n+n+k,i*n+n+j]]
+    P_=np.vstack(V+[[secs[0][0]],[secs[-1][0]]]); F+=[[m*n,(j+1)%n,j] for j in range(n)]+[[m*n+1,(m-1)*n+j,(m-1)*n+(j+1)%n] for j in range(n)]; F=A(F)
+    q=P_[F]; vol=np.einsum('ij,ij->i',q[:,0]-P_.mean(0),np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])).sum(); return M.add('x',P_,(F if vol>0 else F[:,::-1]).tolist(),np.zeros((len(P_),2)))
+def flat(P_): M=Mesh(); P_=A(P_); n=unit(np.cross(P_[1]-P_[0],P_[2]-P_[0])); F=[[0,i,i+1] for i in range(1,len(P_)-1)]; M.add('x',P_+n*.0008,F,np.zeros((len(P_),2))); M.add('x',P_-n*.0008,[f[::-1] for f in F],np.zeros((len(P_),2))); return M
+def fish(o,d,up,L,head=False,bend=0.):
+    """dead fish from the nose at o along d (up = its back). head=True: only the hacked off head. returns body, eyes"""
+    o=A(o,float); d=unit(d); up=unit(A(up,float)-d*(A(up,float)@d)); s=np.cross(d,up); T=[0,.05,.14,.24,.31] if head else [0,.05,.15,.30,.48,.66,.82,.90]; h=np.interp(T,[0,.05,.15,.3,.48,.66,.82,.9],[.012,.055,.100,.125,.110,.075,.038,.030])*L; at=lambda t,y=0.:o+d*t*L+up*(y*L+bend*L*t*t)
+    M=loft([(at(t),s*q*.52,up*q) for t,q in zip(T,h)],10)
+    if not head: M+=flat([at(.88,.02),at(1.06,.13),at(.99,.0),at(1.05,-.12),at(.88,-.02)]); M+=flat([at(.26,.11),at(.36,.20),at(.60,.12),at(.58,.08)]); M+=flat([at(.60,-.07),at(.66,-.13),at(.74,-.045)])
+    M+=flat([at(.27,-.05)+s*.05*L,at(.40,-.12)+s*.12*L,at(.36,-.02)+s*.07*L]); E=Mesh()
+    for m in (1,-1): E+=sphere('x',.020*L,7,5).move(0,-.020*L,0).move(*(at(.115,.035)+s*m*np.interp(.115,T,h)*.46))
+    return M,E
+def fishpaint(p,n,k): r=photo(p,n,'skin_fish',.22)*A([1.05,1.02,.92]); r=mix(r,'#6a6438',step(.0,.5,nz(p,13,5))*.55); r=mix(r,'#7a1e1c',step(.15,.5,nz(p,21,9)-.4*k.cav)*.7); return mix(r,'#2a3230',step(.2,.9,k.up)*.5),.42
+def fisheye(p,n,k): return mix('#d8d0a8','#5a4a30',.5+nz(p,150)),.6
+def place(P,b,pos,R=None):
+    """bone b at an absolute place"""
+    q=P.c.B(b)['p']; Rp,Pp=P.world(q); P.T[b]=Rp.T@(A(pos,float)-Pp)-P.base[b]; P.R[b]=Rp.T@(np.eye(3) if R is None else R)
+def axrot(ax,deg): x,y,z=unit(ax); a=math.radians(deg); K=A([[0,-z,y],[z,0,-x],[-y,x,0]]); return np.eye(3)+math.sin(a)*K+(1-math.cos(a))*K@K
+def eul(M): x=math.asin(max(-1,min(1,-M[1,2]))); return tuple(math.degrees(v) for v in (x,math.atan2(M[0,2],M[2,2]),math.atan2(M[1,0],M[1,1])))
+def aim(c,st,sd,ax,to):
+    """turn the resting hand so that what it holds (axis ax) points towards `to` in the standing pose"""
+    P=Pose(c); q=dict(st); q['hand_'+sd]=(0,0,0); stand(P,q); Rw,_=P.world('hand_'+sd); b=unit(Rw.T@unit(to)); a=unit(ax); k=np.cross(a,b); st['hand_'+sd]=eul(axrot(k,math.degrees(math.atan2(np.linalg.norm(k),a@b)))); return st
+def post(c,fn,skip=()):
+    for k in c.clips:
+        if k['name'] in skip: continue
+        for i,P in enumerate(k['fr']): fn(P,i*k['dur']/(k['n']-1),i/(k['n']-1),k)
+SK=['hips','thigh_l','thigh_r','spine']
+def trunks(c,top,hem,rag=.05,w=SK):
+    """region for dress(): short trousers with torn legs, hem(p)->y"""
+    return lambda p,n,g:np.minimum(np.minimum(top(p)-p[:,1],p[:,1]-hem(p)-rag*noise3(p*[26,3,26])),(g(w+['shin_l','shin_r'])-.5)*.1)
+
 # ================================================================== Nancy Fingers
 def nancy_fingers():
     """book: scrawny, albino; guzzles rotten fish, claims to be an innocent fisherman. Ours: a needle-snouted cave thing that is all wrists; fingers as long as its forearms, wearing the rings and thimbles of everyone it has 'helped' out of the river; a stolen black lace shawl for modesty"""
     c=Creature('nancy_fingers','Nancy Fingers','trogs','a16',7,note='Scrawny albino. Fingers as long as its forearms, other people\'s rings on them. Wears stolen lace.',weapon='fingers',mass=48,tex=2048); sh=ribs(c,.0085,spine=.010,belly=.030)
-    human(c,H=1.84,gender=.8,age=.70,muscle=.22,weight=.04,hunch=40,neckf=24,armdown=50,elbow=34,stance=4,toeout=18,curl_l=.20,curl_r=.13,head=False,skin='old_lightskinned_male_diffuse',prop={'thigh':(1.20,.80),'shin':(1.30,.82),'uparm':(1.16,.80),'forearm':(1.32,.86),'hand':1.12,'finger':(2.05,.80),'foot':1.25,'torso':(.98,.92),'neck':(1.65,.95)},disp=sh,skindetail=1.9)
-    S=skull(c,up=[(-.105,.105,.030),(-.070,.160,.056),(-.015,.186,.064),(.035,.166,.054),(.080,.112,.034),(.130,.084,.0235),(.200,.072,.0175),(.250,.070,.0185),(.270,.064,.013)],lo=[(-.09,.040,.030),(-.03,.010,.050),(.03,.014,.046),(.09,.030,.026),(.17,.034,.0165),(.256,.036,.013)],line=[(.030,.082),(.10,.062),(.18,.056),(.262,.056)],eye=(.045,.134,.050),er=.0275,gap=.007,jawopen=.9,lid=(.0165,.002,0),brow=(.0065,.008,.004),nose=(.0085,.076,.252),nr=.0036,teeth=(44,.015,.5,.95),tcol=('#e0d2a8','#6a4a28'),tongue=((0,1.18),.010),neck=(.042,.040),lips=.0035,ear=.013,seed=3,
-        extra=lambda a,q,d:smin(smax(d,-ell(q,(.066,.106,.012),(.012,.016,.028)),.02),chain(q,[(.050,.080,.000),(.043,.090,.045),(.026,.082,.090)],[.010,.008,.005],.01),.012)); k=S.k; hd=c.h('head')
-    pink='#d8737c'
+    w=rept(up=[(-.100,.105,.034),(-.065,.156,.056),(-.012,.172,.066),(.040,.160,.066),(.085,.122,.044),(.130,.090,.029),(.190,.076,.0215),(.245,.076,.0215),(.272,.069,.016)],lo=[(-.09,.030,.034),(-.03,.004,.054),(.03,.012,.052),(.09,.028,.032),(.17,.032,.0195),(.256,.036,.015)],line=[(.040,.068),(.10,.058),(.18,.054),(.262,.056)],brow=(.007,.009,.004),nose=.0045,neck=(.040,.040),lips=.004,
+        form=lambda a,q,d:smax(d,-ell(q,(.072,.092,.020),(.012,.018,.026)),.02),size=.98)
+    human(c,H=1.84,gender=.8,age=.70,muscle=.22,weight=.04,hunch=40,neckf=24,armdown=50,elbow=34,stance=4,toeout=18,curl_l=.20,curl_r=.13,warp=w,skin='old_lightskinned_male_diffuse',prop={'thigh':(1.20,.84),'shin':(1.30,.86),'uparm':(1.16,.84),'forearm':(1.32,.88),'hand':1.12,'finger':(2.05,.80),'foot':1.25,'torso':(.98,.92),'neck':(1.65,1.0)},face=WIDE,disp=sh)
+    from creatures.heads import reptile_skin,fangs
     def ex(p,n,q,r,g):
-        b=vein(p,5.0,.050,2)*.8+vein(p,12,.06,7)*.45; bk=step(.3,-.5,n[:,2]); r=mix(r,'#7a6078',bk*np.clip(.45+.9*nz(p,7,41),0,1)*.6); r=mix(r,'#3f5a96',np.clip(b,0,1)*.62); tip=np.zeros(len(p))
-        for s in 'lr':
-            for t,_,_ in c.pts['tips_'+s]: tip=np.maximum(tip,step(.085,.0,np.linalg.norm(p-t,axis=1)))
-            for t,_ in c.pts['toes_'+s]: tip=np.maximum(tip,step(.07,.0,np.linalg.norm(p-t,axis=1)))
-            for j in ('forearm_','shin_','hand_'): tip=np.maximum(tip,.55*step(.085,.02,np.linalg.norm(p-c.h(j+s),axis=1)))
-            e=hd+S.E*[1 if s=='l' else -1,1,1]*k; tip=np.maximum(tip,.95*step(.046*k,.026*k,np.linalg.norm(p-e,axis=1)))
-        r=mix(r,'#b8404e',tip*.72); a=S.m(p); r=mix(r,'#c25a64',step(.20,.27,a[:,2])*.7); blot=step(.18,.5,nz(p,8,31)); r=mix(r,'#c88a88',blot*.45); r=mix(r,'#6a5a30',step(.30,.62,nz(p,24,4)-.3*q.cav)*.55)
-        w=step(.0,.09,.93-p[:,1]+.05*nz(p,14))*0+step(.34,.0,p[:,1])*.55; r=mix(r,'#5c4a30',w*np.clip(.6+nz(p,18,6),0,1)); return np.clip(r*A([.98,.90,.90]),0,1),np.clip(g+.12,.1,.95)
-    P=hide_paint(c,'#d6c2b8','#ecdccb','#b9a09c',seed=11,sc=.013,wet=.42,extra=ex); c.parts[0]['paint']=P; headpart(c,S,P,(-.13,-.16,-.21),(.13,.225,.30),bump=.0055,amt=.8,tris=10000)
-    for s,m in (('l',1),('r',-1)): c.eye(s,S.er,iris='#e2455e',white='#e8b8b0',pupil='round',psize=.24,isize=.80,glow=.35,look=(m*.62,.02,.78),pos=hd+S.E*[m,1,1]*k,veins=1.)
-    cc=('#c4596a','#ead0c4'); headcomb(c,S,[.055,.020,-.020,-.058],[.05,.12,.19,.21,.19,.15,.11],cc,r=.0062,lean=(0,.05,-.55),nape=(.86,.62,.36),seed=8); armcomb(c,[.05,.09,.12,.13,.11,.08,.05],cc,r=.0046,seed=3); armcomb(c,[.03,.06,.07,.05],cc,r=.004,bone='uparm_',to='forearm_',seed=9,u=(.4,.92))
-    tail(c,P,L=.50,r=.043,n=3,side=.10,res=.006,sc=.006); claws(c,.040,.0040,col=('#7a3a30','#d8c08c'),hook=.55)
+        bk=step(.35,-.5,n[:,2]); r=mix(r,'#6d5f80',bk*np.clip(.5+.9*nz(p,6,41),0,1)*.55); v=np.maximum(vein(p,4.2,.045,2),.6*vein(p,10,.06,7)); r=mix(r,'#3f5a96',np.clip(v,0,1)*.60*(1-.5*bk)); r=warm(p,c,r,'#a83a48',.70); a=(p-w.at(0,.118,.07))/w.k
+        for m in (1,-1): r=mix(r,'#a03444',step(2.4,1.1,np.linalg.norm(p-w.eye(m),axis=1)/(w.er*w.k))*.8)
+        r=soft(p,c,.0075,r,.35); r=mix(r,'#b85862',step(.10,.20,a[:,2])*.6); r=mix(r,'#5a4c2c',step(.28,.6,nz(p,20,4)-.5*q.cav)*.5); r=mix(r,'#4c3c26',step(.45,.0,p[:,1])*.55*np.clip(.6+nz(p,14,6),0,1)); return r,g
+    P,Bm=reptile_skin(c,'#c9aeb0','#e2ccb6','#7a5f70','#c98a84',lip='#a03e4c',size=.0075,seed=11,wet=.40,bands=.35,extra=ex); c.parts[0].update(paint=P,bump=lambda p:Bm(p)*.55,photok=.45,shade=1.)
+    fangs(c,w,44,(.008,.012),r=.0032,col_=('#e0d2a8','#6a4a28'),seed=3,big=(.02,.10,1.7)); maw(c,w,('#b84a5c','#4a1420'),r=.011,u=.9); eyes(c,w,iris='#e2455e',white='#d8a8a0',pupil='round',psize=.24,isize=.80,glow=.3,veins=1.)
+    cc=('#b04a5a','#dcc0b4'); crest(c,w,[.055,.020,-.020,-.058],[.05,.12,.19,.21,.19,.15,.11,.07],cc,r=.0070,lean=(0,.05,-.55),nape=(1.0,.75,.45,.12),seed=8); armcomb(c,[.05,.09,.12,.13,.11,.08,.05],cc,r=.0046,seed=3); armcomb(c,[.03,.06,.07,.05],cc,r=.004,bone='uparm_',to='forearm_',seed=9,u=(.4,.92))
+    tail(c,P,L=.50,r=.050,n=3,side=.10,res=.006,sc=.006); claws(c,.040,.0040,col=('#7a3a30','#d8c08c'),hook=.55)
     # rings, thimbles
     G,Sv,J,Th=Mesh(),Mesh(),[],Mesh(); g=np.random.default_rng(4); M={'l':[Mesh(),Mesh(),Mesh()],'r':[Mesh(),Mesh(),Mesh()]}
     for s,l in (('l',[(1,.16,0),(1,.30,1),(2,.18,1),(2,.55,0),(3,.17,0),(4,.20,0),(4,.36,1)]),('r',[(1,.18,1),(2,.20,0),(3,.16,1),(3,.32,0),(3,.58,1),(4,.22,1)])):
@@ -239,4 +278,51 @@ def nancy_fingers():
     L_={'spine':(6,8,0),'head':(10,16,16),'uparm_l':(-40,0,-22),'forearm_l':(-46,0,0),'hand_l':(-40,0,0),'uparm_r':(-26,0,26),'forearm_r':(-36,0,0)}
     X('sig_rings',3.4,None,[(.5,L_),(1.1,{**L_,'hand_l':(-50,34,0),'head':(8,22,-12)}),(1.7,{**L_,'hand_l':(-30,-34,0),'uparm_r':(-34,0,32)}),(2.3,{**L_,'uparm_l':(-56,0,-28),'forearm_l':(-60,0,0),'head':(4,6,4),'jaw':(16,0,0)}),(2.8,{**L_,'hand_l':(-50,24,0)})],ev={'voice':.6})
     return c
-ALL=[old_gregg,nancy_fingers]
+# ================================================================== Tomfool
+def tomfool():
+    """book: never stops its gurgling giggle; guzzles rotten fish off the chains. Ours: a pot-bellied toad of a troglodyte, the fool of the bully: a mouth that goes round the whole head, eyes that look two ways, a tongue it has forgotten to put away, three floppy crests with fish skulls for bells, a necklace of fish heads and a creel of ammunition"""
+    c=Creature('tomfool','Tomfool','trogs','a16',8,note='Constant gurgling giggles. Fish skulls on his crests for bells; throws rotten fish.',weapon='rotten fish',mass=92,tex=2048)
+    w=rept(up=[(-.108,.105,.052),(-.060,.142,.080),(0,.152,.093),(.050,.140,.096),(.095,.116,.088),(.140,.096,.072),(.175,.084,.052),(.196,.074,.036)],lo=[(-.10,-.010,.056),(-.03,-.026,.086),(.03,-.024,.094),(.09,-.014,.084),(.14,.000,.066),(.186,.018,.042)],line=[(.012,.080),(.055,.052),(.11,.040),(.190,.046)],brow=(.012,.012,.002),nose=.0055,neck=(.070,.080),lips=.0085,cheek=.9,taper=.16,ex=2.6,dew=1.1,size=1.10)
+    human(c,H=1.72,gender=1,age=.68,muscle=.35,weight=1.1,hunch=12,neckf=14,armdown=46,elbow=30,stance=11,toeout=34,curl_l=.40,curl_r=1.,warp=w,skin='old_lightskinned_male_diffuse',prop={'thigh':(1.16,.88),'shin':(1.28,.86),'uparm':(.92,.86),'forearm':(1.16,.96),'hand':1.22,'finger':(1.25,1.12),'foot':1.55,'torso':(.90,1.02),'neck':(.70,1.25)},
+        face={**WIDE,'stomach/stomach-pregnant-incr':1.5,'torso/torso-scale-horiz-decr':.4},disp=lambda p,n:.0085*step(.42,.12,worley(p/.052+3)[0])*step(-.25,.25,nz(p,5,2)+.25-.6*n[:,2])*step(.12,.3,p[:,1])+.050*step(.2,.8,n[:,2])*np.exp(-((p-c.at('spine',.2)-[0,0,.12])**2/A([.10,.10,.2])**2).sum(1)))
+    from creatures.heads import reptile_skin,fangs
+    wart=lambda p:step(.42,.16,worley(p/.052+3)[0])
+    def ex(p,n,q,r,g):
+        b=step(.45,-.35,n[:,2]-.25*np.abs(n[:,0])); f1,f2,i=worley(p/.105+.25*np.stack([noise3(p*9+o) for o in(2,6,8)],1)); e=f1; ro=step(.52,.44,e)*(1-step(.30,.22,e)*.65); r=soft(p,c,.0125,r,.45); r=mix(r,'#26200f',ro*np.clip(b+.25,0,1)*.80); r=mix(r,'#a86a28',step(.24,.16,e)*b*.5)
+        W_=wart(p)*step(-.25,.25,nz(p,5,2)+.25-.6*n[:,2]); r=mix(r,'#b8a050',W_*.55); r=mix(r,'#8a3a20',W_*step(.2,.05,worley(p/.052+3)[0])*.7); r=warm(p,c,r,'#8a4a28',.55); a=(p-w.at(0,.118,.07))/w.k; r=lids(p,w,r,'#1e180c'); L_=step(.016,.006,np.abs((p[:,1]-w.at(0,.044,0)[1])/w.k)+.4*np.clip(-(a[:,2]),0,1)); r=mix(r,'#7a2c30',L_*step(-.10,-.02,a[:,2])*.55)
+        r=mix(r,'#3a2c18',step(.40,.0,p[:,1])*.6*np.clip(.6+nz(p,14,6),0,1)); return r,np.clip(g+.25*W_,0,.9)
+    P,Bm=reptile_skin(c,'#6f7030','#c6b468','#22240f','#9a6a2a',lip='#7a3030',size=.0125,seed=21,wet=.45,bands=.25,extra=ex); c.parts[0].update(paint=P,bump=Bm,photok=.3,shade=1.)
+    fangs(c,w,34,(.007,.010),r=.0052,col_=('#c8b060','#4a3a12'),seed=9,gap=.30,big=(.3,.42,1.5)); eyes(c,w,scale=1.0,look={'l':(.70,.42,.55),'r':(-.62,-.45,.62)},iris={'l':'#d88a18','r':'#c8b428'},white='#c8b878',pupil='goat',psize=.40,isize=.85,glow=.12,veins=1.)
+    zc,z1,l1=w.z; maw(c,w,('#a03a5c','#4a1428'),r=.024,u=.80,tip=[(.018,.040,.212),(.034,-.010,.222),(.044,-.075,.205),(.040,-.125,.196)])
+    # three jester crests, fish skulls as bells
+    hd=c.h('head'); cc=('#a04a2c','#3a3014'); sk=Mesh()
+    for nm,b0,m,z in (('l',(.050,.150,-.02),1,.0),('r',(-.050,.150,-.02),-1,.0),('b',(0,.150,-.05),0,-1.)):
+        p0=c.pts['surf'](w.at(*b0)); d0=unit(A([m*.62,1.,-.30 if m else -.95])); pts=spline([p0-d0*.03,p0+d0*.10,p0+d0*.18+A([m*.09,.00,-.02 if m else -.09]),p0+d0*.17+A([m*.16,-.10,.01 if m else -.15])],10); pts=A(pts); c.bone('crest_'+nm,'head',pts[1],pts[4],.02,spring=(.40,.25,.35),skin=False); c.bone('crestt_'+nm,'crest_'+nm,pts[4],pts[-1],.02,spring=(.30,.2,.6),skin=False)
+        M=tube('x',list(pts),list(np.interp(np.linspace(0,1,10),[0,.4,1],[.021,.012,.004])),8); sd_=unit(A([-d0[2]*(0 if m else 1)+(0 if m else 1),0,0])) if not m else A([0,0,1.])
+        for i in range(1,8): dv=unit(pts[i+1]-pts[i]); ou=unit(np.cross(dv,[0,0,1.]) if m else np.cross(dv,[1.,0,0])); ou=ou if (ou[0]*m+ou[1]*(.3 if m else 1))>0 else -ou; M+=spikes([pts[i]],[ou+dv*.5],.050-.004*i,.0045,seed=i)
+        bs=pts; c.mesh('crest_'+nm,M,lambda p,n,k,b=pts[1]:(mix(mix(cc[0],cc[1],np.clip(np.linalg.norm(p-b,axis=1)*4+.4*nz(p,40),0,1)),'#c8a838',step(.2,.5,nz(p,60,4))*.5)*(.7+.5*lum(photo(p,n,'horn',.12)))[:,None],.3),bones=['crest_'+nm,'crestt_'+nm],p=3,dens=1.3)
+        e=pts[-1]; F_,E_=fish(e+A([0,.012,0]),(0,-1,.25),(0,.2,1),.20,head=True); c.mesh('bell_'+nm,F_,lambda p,n,k:(c_bone(p,n,3,'#c8bc90','#4a3a20'),.2),rigid='crestt_'+nm,dens=1.2); c.mesh('belleye_'+nm,E_,lambda p,n,k:(mix('#1a120a','#3a2a18',.5+nz(p,90)),.1),rigid='crestt_'+nm)
+    armcomb(c,[.05,.08,.09,.085,.07,.05],cc,r=.0085,seed=5); tail(c,P,L=.34,r=.092,n=3,res=.007,sc=.012); claws(c,.026,.0062)
+    # necklace of fish heads
+    q=necklace(c,.012,.20,.17)
+    c.mesh('neckcord',tube('x',q,.0055,6,cap=False),lambda p,n,k:(mix('#6a5230','#241a0e',.5+nz(p,90)),.15),bones=['chest'],p=4); FH,FE=Mesh(),Mesh()
+    for i in (0,1,2,3,4,20,21,22,23): v=A(q[i]); o_=c.pts['N'](v); a_,b_=fish(v+o_*.030+A([0,-.080-.010*(i%2),.012]),(.10*(i%3-1),1.,-.25),o_+A([0,.0,.0]),.24+.05*(i%3==0),head=True); FH+=a_; FE+=b_
+    c.mesh('fishheads',FH,fishpaint,rigid='chest',dens=1.); c.mesh('fisheyes',FE,fisheye,rigid='chest')
+    # breeches of sacking, creel on a strap
+    hy=c.h('hips')[1]; dress(c,'breeches',trunks(c,lambda p:hy+.01+.03*np.sin(p[:,0]*8),lambda p:np.where(p[:,0]>0,hy-.40,hy-.24)),off=.016,push=lambda p,n:.030*step(hy+.0,hy-.14,p[:,1])*step(hy-.42,hy-.2,p[:,1]),paint=lambda p,n,k:(mix(mix(photo(p,n,'cloth_sack',.30)*A([.92,.84,.66]),photo(p,n,'cloth_green',.25)*.9,step(.02,.04,noise3(np.round(p*[9,7,9])*3.3+7)-.15)),'#2c2412',np.clip(step(.05,.5,nz(p,8,4))*.55+.6*step(hy-.2,hy-.42,p[:,1]),0,.85)),.10),sub=0)
+    cord(c,'belt',c.h('hips')+[0,.0,0],.022,.17,.006,['hips','spine'],r=.010)
+    cr=c.at('spine',.75)+A([-.06,.02,-.235]); c.mesh('creel',lathe('x',[(.0,-.150),(.085,-.150),(.112,-.09),(.118,.0),(.100,.085),(.086,.120),(.096,.128),(.082,.126),(.070,.06),(.0,.05)],16).move(*cr),lambda p,n,k:(photo(p,n,'wicker',.16)*A([.85,.75,.6])*(.75+.25*np.sin(p[:,1]*330))[:,None],.12),rigid='spine',dens=1.1)
+    FM,FY=Mesh(),Mesh()
+    for i,(x,z,b,d) in enumerate([(-.03,.02,.3,(.2,-1,.1)),(.035,-.02,-.3,(-.35,-1,-.2)),(.0,-.04,.2,(.1,-1,-.45))]): a_,b_=fish(cr+A([x,.12,z])-unit(d)*.27,d,(i-1,.2,1),.36,bend=b); FM+=a_; FY+=b_
+    c.mesh('creelfish',FM,fishpaint,rigid='spine'); c.mesh('creeleyes',FY,fisheye,rigid='spine'); st_=[]; tsf=trunksurf(c)
+    for t in np.linspace(0,2*np.pi,28): v=cr*[1,1,0]+A([math.sin(t)*.22,.10+.23*math.sin(t)*1.0,.24*math.cos(t)-.02]); s_=tsf(v); st_.append(s_+c.pts['N'](s_)*.008 if math.cos(t)>-.62 else v*A([1,1,0])+A([0,0,cr[2]+.05]))
+    c.mesh('strap',loft([(p_,unit(np.cross(st_[(i+1)%28]-st_[i-1],c.pts['N'](p_)))*.016,c.pts['N'](p_)*.004) for i,p_ in enumerate(st_)]+[(st_[0],unit(np.cross(st_[1]-st_[-2],c.pts['N'](st_[0])))*.016,c.pts['N'](st_[0])*.004)],6),lambda p,n,k:(c_leather(p,n,'#5a3e22','#1c120a'),.15),bones=['chest','spine'],p=4)
+    # the slapping fish
+    o,ax,f=c.grip('r'); ax=ax if ax[2]>0 else -ax; F_,E_=fish(o+ax*.42,-ax,f*-1.,.50,bend=.10); c.mesh('slapfish',F_,fishpaint,rigid='hand_r',dens=1.2); c.mesh('slapeye',E_,fisheye,rigid='hand_r')
+    c.std_cuts(waist=True,hands=True); c.cut('tail','tail1',.5)
+    st=dict(pose={'hips@':(0,-.10,.03),'spine':(-8,0,0),'neck':(-6,0,0),'head':(4,0,-9),'jaw':(9,0,0),'thigh_l':(0,14,0),'thigh_r':(0,-14,0)},arm_l=(6,34,40),arm_r=(26,20,48),breath=2.6,sway=8,twitch=1.,stride=.50,step=.86,lift=.13,waddle=13,bob=.05,swing=26,lean=-3,runlean=6,runstep=.5,look=1.8); biped_clips(c,**st); X=acts(c,st)
+    X('atk1',1.15,.54,[(.40,{'hips@':(0,-.02,-.06),'spine':(-16,-34,0),'head':(0,26,14),'uparm_r':(-150,0,-30),'forearm_r':(-30,0,0),'jaw':(18,0,0)}),(.56,{'hips@':(0,-.12,.16),'spine':(26,34,0),'head':(-12,-20,-12),'uparm_r':(-40,0,26),'forearm_r':(10,0,0),'jaw':(26,0,0),'leg_l>':(0,0,.24)},'snap'),(.76,{'hips@':(0,-.12,.13),'spine':(28,46,0),'head':(-12,-20,12),'uparm_r':(-10,0,34),'jaw':(26,0,0),'leg_l>':(0,0,.24)})])
+    X('atk2',1.30,.70,[(.25,{'hips@':(0,-.10,0),'spine':(4,24,0),'uparm_l':(30,0,30),'forearm_l':(-70,0,0),'head':(0,-10,0)}),(.52,{'spine':(-14,40,0),'uparm_l':(-140,0,40),'forearm_l':(-70,0,0),'head':(-4,-30,0),'jaw':(22,0,0)}),(.72,{'hips@':(0,-.06,.14),'spine':(22,-30,0),'uparm_l':(-80,0,-10),'forearm_l':(16,0,0),'head':(-12,20,0),'jaw':(28,0,0),'leg_r>':(0,0,.22)},'snap'),(.95,{'hips@':(0,-.06,.12),'spine':(24,-36,0),'uparm_l':(-30,0,-24),'head':(-12,20,16),'jaw':(28,0,0),'leg_r>':(0,0,.22)})],ev={'throw':.70})
+    def gig(P,t,u): e=ease(t/.4)*(1-ease((t-2.8)/.5)); b=abs(wave(t*3.4)); P.move('hips',0,-.05*b*e,0); P.rot('chest',10*b*e); P.rot('head',-22*e+9*b*e,0,18*wave(t*.7)*e); P.rot('jaw',(16+12*b)*e); P.rot('uparm_l',10*b*e,0,0); P.rot('uparm_r',10*b*e,0,0)
+    X('sig_giggle',3.3,None,[(.5,{'spine':(10,0,8),'uparm_l':(-36,0,-26),'forearm_l':(-46,0,0),'uparm_r':(-30,0,-30)}),(1.6,{'spine':(16,0,-8),'uparm_l':(-36,0,-26),'forearm_l':(-46,0,0),'uparm_r':(-70,0,-50)}),(2.6,{'spine':(-6,0,8),'uparm_l':(-30,0,-20),'forearm_l':(-40,0,0),'uparm_r':(-40,0,-30)})],ev={'voice':.3},after=gig); return c
+ALL=[old_gregg,nancy_fingers,tomfool]

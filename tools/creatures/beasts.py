@@ -80,16 +80,16 @@ def crab_spider():
         d=smin(d,a,.010); d=smin(d,cap(q,(0,.36,-.05),(0,.372,-.10),.028,.032),.012); g=step(.30,.41,p[:,1])
         return d-(.0050*np.abs(noise3(p*[34,34,26]))+.0032*noise3(p*85))*g-.0012*noise3(p*150)
     def stone(p,n,k,s=0):
-        """the cave wall itself, worn as a skin: photo rock, wet black patches, lichen, moss"""
-        a=photo(p,n,'cave_wall',.34)*1.42; b=photo(p,n,'cave_wet',.30)*1.15; r=mix(a,b,step(.02,.38,nz(p,7,s+3))*.85); r=mix(r,tint(photo(p,n,'leather',.10),'#a59a84',.96),step(.10,.42,nz(p,11,s+8))*.72)
-        r=mix(r,photo(p,n,'moss',.20)*[1.05,1.,.8],step(.20,.45,nz(p,10,s+5))*step(-.1,.6,n[:,1])*.75); r=mix(r,'#17130f',np.clip(-k.cav*1.5,0,.75)); return r
+        """the cave wall worn as a skin: big soft patches of cool grey, warm ochre and wet black, lichen rings, moss; the photo gives only the grain"""
+        a=.55*T_(p,n,'cave_wall',.42,.55,1.5)+.45*T_(p,n,'leather',.16,.7,1.3); w=nz(p,5,s+3)*1.1+nz(p,15,s+4)*.5; r=mix('#6f6d66','#8d7f66',np.clip(.45+1.3*w,0,1)); r=mix(r,'#33322f',step(.10,.50,nz(p,6.5,s+8)+.3*nz(p,24,s))*.75); l=nz(p,9,s+5); r=mix(r,'#b3ab92',step(.17,.27,l)*step(.55,.40,l)*.75); r=mix(r,'#8d8c78',step(.40,.55,l)*.6); r=mix(r,'#525c2c',step(.12,.42,nz(p,8,s+11))*step(-.1,.6,n[:,1])*.75)
+        return r*a*(.80+.32*n[:,1])[:,None]
     EP=A([v for v,_ in EY])
     def pt(p,n,k):
         r=stone(p,n,k); q=sym(p); x=q[:,0]; z=-p[:,2]; y=p[:,1]; top=step(-.15,.35,n[:,1]); un=step(.15,-.55,n[:,1]); r=mix(r,tint(photo(p,n,'leather',.13),'#6e5344',.95),un*.85)
         t=(z-.11)/.27; on=step(0,.12,t)*step(1.1,.9,t)*top; w=.026+.075*np.clip(t,0,1)+.022*np.abs(np.sin(t*math.pi*4))+.02*nz(p,18); r=r*(1-.55*step(.020,-.010,x-w)*on)[:,None]; r=mix(r,tint(photo(p,n,'bone_old',.12),'#b9ad90',.8),step(.020,.004,np.abs(x-w-.006))*on*.55)        # dark leaf with a pale worn edge
         an=np.arctan2(x,p[:,2]-.03); rr=np.hypot(x,p[:,2]-.03); r=r*(1-.45*step(.2,.9,np.cos(an*9+.6))*step(.03,.06,rr)*step(-.09,-.04,p[:,2])*top)[:,None]
         e=np.min([np.linalg.norm(q-v,axis=1)/s for (v,s) in EY],0); r=mix(r,'#1d0c0a',step(2.0,1.2,e)*.9); wet=.16+.5*un*step(0,.4,nz(p,14,6))+.5*step(1.9,1.3,e); return r,np.clip(wet+.25*step(.1,.4,nz(p,9,3)),0,.9)
-    c.part('body',sk,(-.25,.24,-.49),(.25,.56,.28),.0046,4000,pt,focus=[(A([0,.38,.19]),.09,5)],bones=['hips','head','abdomen'],dens=1.35,p=8,bump=lambda p:.0024*fbm(p*75,2)+.0020*(1-worley(p*95)[0]))
+    c.part('body',sk,(-.25,.24,-.49),(.25,.56,.28),.0046,4000,pt,focus=[(A([0,.38,.19]),.09,5)],bones=['hips','head','abdomen'],dens=1.35,p=8,bump=lambda p:.0012*fbm(p*60,2)+.0010*(1-worley(p*80)[0]))
     E=Mesh(); E2=Mesh()
     for m in (1,-1):
         for j,(v,r) in enumerate(EY): glasseye(E,(m*v[0],v[1],v[2]),r,14 if j<2 else 10)
@@ -99,12 +99,12 @@ def crab_spider():
     for s,m in (('l',1),('r',-1)):
         a,b=c.h('mand_'+s),c.t('mand_'+s); d=b-a; X=A([m,0,0]); ax=[a-d*.30-[0,0,.03],a+d*.12+[m*.002,.006,.020],a+d*.55+[m*.005,0,.018],b+[0,.006,.002]]
         f=lambda p,ax=ax,b=b,m=m: smax(smin(chain(p,ax,[.022,.030,.0305,.019],.02),chain(p,[b+[-m*.016,.022,.004],b+[-m*.012,.004,.008]],[.010,.007],.01),.008),-cap(p,b+[-m*.022,.010,.012],b+[m*.010,-.014,.008],.0065),.004)-.0014*noise3(p*120)
-        def mp(p,n,k): r=tint(photo(p,n,'leather',.10),'#6d6656',.92); u=(p[:,1]-.245)/.09; r=mix(r,'#241c18',step(.55,.05,u)*.8); r=mix(r,tint(photo(p,n,'bone_old',.08),'#a59a80',.8),step(.35,.7,nz(p,22))*.6); return r*(.85+.3*nz(p*[1,.2,1],160))[:,None],.30+.4*step(.3,0,u)
-        c.part('mand_'+s,f,np.minimum(a,b)-.055,np.maximum(a,b)+.05,.0035,650,mp,rigid='mand_'+s,dens=1.8,bump=lambda p:.0016*fbm(p*[150,60,150],2)); D=g.normal(0,1,(70,3)); D[:,2]+=.6; P,N=on_skin(f,a+d*.45,D,.12); c.mesh('mandhair_'+s,hairs(P,N,g.uniform(.012,.030,len(P)),.0011,lean=(0,-.9,.1),seed=3),hair,rigid='mand_'+s,dens=.6)
+        def mp(p,n,k): u=(p[:,1]-.245)/.09; r=stone(p,n,k,2)*[.92,.84,.76]; r=mix(r,'#231a15',step(.75,.05,u)*.85); return r*(.85+.3*nz(p*[1,.2,1],110))[:,None],.12+.25*step(.3,0,u)
+        c.part('mand_'+s,f,np.minimum(a,b)-.055,np.maximum(a,b)+.05,.0035,650,mp,rigid='mand_'+s,dens=1.8,bump=lambda p:.0007*fbm(p*[120,40,120],2)); D=g.normal(0,1,(70,3)); D[:,2]+=.6; P,N=on_skin(f,a+d*.45,D,.12); c.mesh('mandhair_'+s,hairs(P,N,g.uniform(.012,.030,len(P)),.0011,lean=(0,-.9,.1),seed=3),hair,rigid='mand_'+s,dens=.6)
         F=tube('x',spline([b+[m*.006,.014,0],b+[m*.013,-.026,.012],b+[-m*.002,-.062,.006],b+[-m*.024,-.090,-.018]],9),[.0125,.0122,.0108,.0092,.0074,.0056,.0038,.0022,.0005],8); F+=spikes([(b+[-m*(.012-.004*i),.022-.012*i,.008],b+[-m*(.029-.004*i),.008-.012*i,.014],.0042) for i in range(3)])
         c.mesh('fang_'+s,F,lambda p,n,k:(mix('#3e0c07','#080505',np.clip(step(.0,-.045,p[:,1]-.245)+.25*nz(p,60),0,1))*T_(p,n,'horn',.05,.6,1.4),.96),rigid='mand_'+s,dens=2.)
         a,b=c.h('palp_'+s),c.t('palp_'+s); path=spline([a-[m*.02,0,.02],a+[m*.035,.050,.040],b+[m*.004,.030,-.01],b+[-m*.018,-.030,.022]],13)
-        c.mesh('palp_'+s,tube('x',path,[.012,.0125,.0125,.0095,.0112,.0100,.0080,.0105,.0100,.0085,.0125,.0125,.003],8),lambda p,n,k:(stone(p,n,k,2)*[.85,.8,.75],.3),rigid='palp_'+s,flesh=True,dens=1.4,bump=lambda p:.0012*fbm(p*140,2)); i=g.integers(2,13,46); th=g.normal(0,1,(46,3)); c.mesh('palphair_'+s,hairs(path[i]+rows(th)*.008,rows(th),g.uniform(.010,.022,46),.0009,lean=(0,-.3,.6),seed=5),hair,rigid='palp_'+s,dens=.5)
+        c.mesh('palp_'+s,tube('x',path,[.012,.0125,.0125,.0095,.0112,.0100,.0080,.0105,.0100,.0085,.0125,.0125,.003],8),lambda p,n,k:(stone(p,n,k,2)*[.85,.8,.75],.3),rigid='palp_'+s,flesh=True,dens=1.4,bump=lambda p:.0006*fbm(p*100,2)); i=g.integers(2,13,46); th=g.normal(0,1,(46,3)); c.mesh('palphair_'+s,hairs(path[i]+rows(th)*.008,rows(th),g.uniform(.010,.022,46),.0009,lean=(0,-.3,.6),seed=5),hair,rigid='palp_'+s,dens=.5)
     # legs: thigh, short knee-piece, shin, long foot, padded toe with two claws; bare dark skin in every joint
     for n,m,i,R,K,An,T in legs:
         f=1.18 if i<3 else 1.; sd=unit(np.cross(K-R,An-K)); up=unit(np.cross(sd,K-R)); up=up if up[1]>0 else -up; o2=unit(np.cross(sd,An-K)); o2=o2 if o2@(K-R)>0 else -o2; L=lambda a,b,u,o=0.,v=up: a+(b-a)*u+v*o
@@ -112,7 +112,7 @@ def crab_spider():
         pth=[L(R,K,u,o) for u,_,o in S1]+[L(K,An,u,o,o2) for u,_,o in S2]+[L(An,T,u,o,o2) for u,_,o in S3]; rad=A([r for S_ in (S1,S2,S3) for _,r,_ in S_])*f; JT=[R,L(R,K,.965),L(K,An,.0),L(K,An,.13,.004,o2),L(K,An,.98),An,L(An,T,.79)]; L1,L2,L3=np.linalg.norm(K-R),np.linalg.norm(An-K),np.linalg.norm(T-An)
         def lp(p,n_,k,R=R,K=K,An=An,T=T,i=i,JT=JT,L1=L1,L2=L2,L3=L3,o2=o2):
             b=unit(An-K); e=unit(T-An); a=unit(K-R); s2=step(0,.03,(p-K)@b); s=((p-R)@a)*(1-s2)+(L1+(p-K)@b)*s2; r=stone(p,n_,k,i); r=r*(1-.62*step(-.1,.6,np.sin(s*33+i)+1.0*nz(p,22,i)))[:,None]; j=np.min([np.linalg.norm(p-v,axis=1) for v in JT],0); r=mix(r,tint(photo(p,n_,'leather',.06),'#7d5140',.9),step(.019,.009,j)*.85); r=mix(r,tint(photo(p,n_,'bone_old',.10),'#b3a88c',.8),step(.036,.026,j)*step(.018,.024,j)*.45); r=mix(r,'#15100d',step(L3*.45,L3*.95,(p-An)@e)*.85); return r*(.85+.25*np.clip(n_@o2,-1,1))[:,None],np.clip(.22+.5*step(.02,.01,j)+.3*step(.1,.4,nz(p,12,i)),0,.8)
-        c.mesh(n,tube('x',pth,rad,8),lp,bones=[n+'a',n+'b',n+'c'],flesh=True,p=8,dens=1.05,bump=lambda p:.0013*fbm(p*120,2)+.0009*(1-worley(p*160)[0]))
+        c.mesh(n,tube('x',pth,rad,8),lp,bones=[n+'a',n+'b',n+'c'],flesh=True,p=8,dens=1.05,bump=lambda p:.0006*fbm(p*90,2))
         S=[]; inn=unit(A([-m,0,.0])+A([0,0,.6])) if i<3 else unit(A([-m,0,0])); inn=inn-unit(An-K)*(inn@unit(An-K)); q=np.random.default_rng(i)
         if i<3:
             for u in np.linspace(.24,.92,8): w=L(K,An,u,.004,o2); S.append((w,w+unit(inn*.9-o2*.5+unit(An-K)*.5)*(.036+.014*q.random()),.0042))
@@ -436,8 +436,9 @@ def jawset(q,hd,eye,hinge,chin,mouth,soft):
     """jaw and eye bones for a head that points forward (c.face is meant for upright ones)"""
     q.bone('jaw','head',hd+A(hinge),hd+A(chin),.05,skin=False); q.c.jawdef=((hd+A(hinge))*q.S,(hd+A(mouth))*q.S,soft*q.S,'head')
     for s,m in (('l',1),('r',-1)): e=hd+A([m*eye[0],eye[1],eye[2]]); q.bone('eye_'+s,'head',e,e+[0,0,.03],.02,skin=False)
-def tuatara(id,name,note,S=1.,G=1.,B=0.,jowl=1.,snout=1.,wattle=1.,folds=1.,base='#5f6038',dark='#232613',alt='#8f7d3c',belly='#b8a878',band='#1c2014',crest=lambda u,i:(.09+.05*math.sin(math.pi*u),.5,0.),nc=20,crestc=('#4a3a24','#c9b27a'),eye=dict(iris='#8a4cff',white='#5a3a86',glow=.55),stump=None,over=None,extra=None,sculpt=None,toes=None,sty={}):
-    hide=base; c=Creature(id,name,'beasts','a46',27,gore='flesh',tex=1024,note=note,mass=190*S**3*G); q=Scaled(c,S); c.H=.62*S; st=dict(step=1.,low=0.,sway=1.,limp=0.,droop=0.,own=None); st.update(sty)
+def tuatara(id,name,note,S=1.,G=1.,B=0.,jowl=1.,snout=1.,wattle=1.,folds=1.,base='#5d6130',dark='#1f230f',alt='#8a6a38',belly='#b3a576',band='#14180d',crest=lambda u,i:(.09+.05*math.sin(math.pi*u),.5,0.),nc=20,crestc=('#8f8160','#f2eddd'),eye=dict(iris='#8a5cd8',white='#4a3568',glow=.6),stump=None,over=None,extra=None,sculpt=None,toes=None,sty={}):
+    """book: iguana-like, 8 ft long, olive scales, ridge of WHITE spikes along the back, misty purple hypnotic eyes, lies in heaps of muck. One sculpture from snout to tail, two meshes of the same skin that meet under the neck folds"""
+    hue=base; c=Creature(id,name,'beasts','a46',27,gore='flesh',tex=2048,note=note,mass=190*S**3*G); q=Scaled(c,S); c.H=.62*S; st=dict(step=1.,low=0.,sway=1.,limp=0.,droop=0.,own=None); st.update(sty)
     q.bone('hips',None,(0,.335,-.34),(0,.350,-.12),.19); q.bone('spine','hips',(0,.350,-.12),(0,.365,.12),.21); q.bone('chest','spine',(0,.365,.12),(0,.370,.34),.19); q.bone('neck','chest',(0,.370,.34),(0,.405,.52),.13); q.bone('head','neck',(0,.405,.52),(0,.400,.86),.12)
     Z=[(-.34,.335),(-.60,.290),(-.84,.205),(-1.08,.120),(-1.30,.065),(-1.52,.036)]; nt=5 if stump is None else stump
     for i in range(nt): (z0,y0),(z1,y1)=Z[i],Z[i+1]; q.bone(f'tail{i+1}',f'tail{i}' if i else 'hips',(0,y0,z0),(0,y1,z1),[.13,.10,.075,.055,.04][i])
@@ -446,61 +447,98 @@ def tuatara(id,name,note,S=1.,G=1.,B=0.,jowl=1.,snout=1.,wattle=1.,folds=1.,base
     for s,m in (('l',1),('r',-1)):
         for n,(R,K,An,T) in (('leg_f'+s,((.135*G,.345,.285),(.330,.330,.165),(.345,.085,.300),(.395,.0,.430))),('leg_b'+s,((.115*G,.315,-.330),(.345,.385,-.180),(.355,.090,-.370),(.420,.0,-.245)))):
             P_=[A(v)*[m,1,1] for v in (R,K,An,T)]; L[n]=(m,*P_); q.bone(n+'a','chest' if 'f' in n else 'hips',P_[0],P_[1],.075); q.bone(n+'b',n+'a',P_[1],P_[2],.05); q.bone(n+'c',n+'b',P_[2],P_[3],.05); c.limb(n,n+'a',n+'b',n+'c')
-    feet_={n:foot_sdf(None,v[3],(v[4]-v[3])[[0,2]],'claw',1.18,.050) if False else (lambda p,n=n,v=v:foot_sdf(p,v[3],(v[4]-v[3])[[0,2]],'claw',1.18,.050)) for n,v in L.items()}
+    TOE={}                                                                                              # five long knuckled toes, each with a hooked claw
+    for n,(m,R,K,An,T) in L.items():
+        f=unit((T-An)*[1,0,1]); s_=A([f[2],0,-f[0]])*m; w=A([An[0],.030,An[2]])+f*.030; LT=(.070,.105,.120,.110,.060) if 'f' in n else (.060,.095,.125,.150,.075); TOE[n]=[]
+        for j,(a,l) in enumerate(zip((-52,-24,2,28,62),LT)):
+            if toes and n in toes and j in toes[n]: l=.028
+            d=f*math.cos(math.radians(a))+s_*math.sin(math.radians(a)); b=w+d*.028; TOE[n].append((b,b+d*l*.45+[0,.012,0],b+d*l-[0,.012,0],d,l))
     def trunk(p):
-        a=sym(p); x,y,z=p.T; d=chain(a,[(0,.345,-.36),(0,.350,-.16),(0,.345,.06),(0,.360,.26),(0,.385,.42),(0,.405,.54)],[.140*G,.165*G,.178*G,.168*G,.128*(.5+.5*G),.100],.03)
-        d=smin(d,ell(a,(0,.275-.02*B,-.03),(.200*G+.09*B,.150+.05*B,.27+.03*B)),.05); d=smin(d,ell(a,(.105*G,.345,.285),(.090,.095,.105)),.04); d=smin(d,ell(a,(.095*G,.325,-.330),(.090,.090,.110)),.04)
-        tl=[(0,yy,zz) for zz,yy in Z[:nt+1]]; tr=[.128,.100,.074,.050,.030,.010][:nt+1]; d=smin(d,chain(a,tl,tr,.03),.04)
-        rg=np.clip(1-np.abs(x)/.03,0,1); d=d-.012*rg*step(.30,.40,y+.35*np.maximum(0,-z-.4))                                                        # ridge
-        f=folds; w=noise3(np.stack([x*0,y*7,z*5],1)); fl=step(.08,.16,np.abs(x))*step(.44,.36,y); d=d+.0075*f*fl*fold(z*58+7*w+6*y,.8)*step(-.36,-.2,z)*step(.30,.20,z)-.004*f*fl
-        nk=step(.32,.40,z)*step(.57,.50,z); d=d+.011*f*nk*fold(z*92-34*y+4*w,.75)*step(.47,.40,y)-.004*f*nk; d=d+.004*step(-.40,-.5,z)*fold(z*62,.8)*step(.02,.05,np.abs(x))
-        dw=smax(ell(a,(0,.285,.475),(.052,.105+.06*wattle,.115)),-(y-.0),.01)+.006*np.sin(z*75+y*30); d=smin(d,dw,.035); return d
+        a=sym(p); x,y,z=p.T; d=chain(a,[(0,.345,-.36),(0,.350,-.16),(0,.345,.06),(0,.360,.26),(0,.385,.42),(0,.405,.54)],[.132*G,.160*G,.176*G,.160*G,.112*(.5+.5*G),.094],.03)
+        d=smin(d,ell(a,(0,.268-.02*B,-.03),(.196*G+.09*B,.145+.05*B,.27+.03*B)),.05); d=smin(d,ell(a,(.112*G,.350,.262),(.078,.105,.105)),.035); d=smin(d,ell(a,(.092*G,.330,-.330),(.088,.092,.120)),.035)     # shoulder blades, haunches
+        d=smin(d,chain(a,[(.040,.468,.30),(.052*G,.475,.05),(.050*G,.465,-.20),(.036,.42,-.42)],[.026,.036,.034,.024],.03),.030)                                                                                       # long muscles beside the backbone
+        tl=[(0,yy,zz) for zz,yy in Z[:nt+1]]; tr=[.122,.092,.066,.045,.027,.009][:nt+1]; d=smin(d,chain(a,tl,tr,.03),.04); d=smin(d,chain(a,[(.05,.33,-.42),(.034,.27,-.68),(.018,.18,-.90)],[.058,.044,.026],.03),.03)
+        rg=np.clip(1-np.abs(x)/.034,0,1); d=d-.016*rg*step(.28,.40,y+.35*np.maximum(0,-z-.4)); ax=np.abs(x); w=noise3(np.stack([x*0,y*6,z*5],1))
+        rib=step(.09,.16,ax)*step(.47,.38,y)*step(.20,.27,y)*step(-.26,-.16,z)*step(.22,.12,z); d=d-.006*rib*np.sin(z*92+y*22+2*w)                                                                                    # ribs under the hide
+        fl=step(.07,.15,ax)*step(.36,.27,y); d=d+.013*folds*fl*fold(y*46-9*np.abs(z+.02)+5*w,.75)*step(-.38,-.2,z)*step(.34,.2,z)                                                                                       # belly skin hangs in long folds
+        ar=np.exp(-(((ax-.17)/.06)**2+((y-.30)/.09)**2+((np.abs(z+.035)-.215)/.035)**2)); d=d+.012*folds*ar                                                                                                              # armpit and groin creases
+        nk=step(.33,.40,z)*step(.60,.50,z); d=d+.017*folds*nk*fold(z*70-30*y+4*w,.72)*step(.47,.39,y)-.005*folds*nk; d=d+.0045*step(-.42,-.52,z)*fold(z*56,.8)*step(.015,.05,ax)
+        dw=smax(chain(a,[(0,.375,.70),(0,.300,.60),(0,.245-.05*wattle,.50),(0,.250,.40)],[.018,.034,.046,.040],.03),ax-.020-.010*np.sin(z*70+y*34)-.004*np.sin(y*130),.014); d=smin(d,dw,.030); return d                # throat fan
     def limbs(p):
         d=np.full(len(p),9.)
         for n,(m,R,K,An,T) in L.items():
-            f='f' in n; r=[.074,.066,.050] if f else [.090,.082,.053]; e=chain(p,[R,R+(K-R)*.5,K],r,.02); e=smin(e,chain(p,[K,K+(An-K)*.38,An],[.050,.055,.036] if f else [.053,.062,.038],.02),.022); e=e+.004*fold((p-R)@unit(K-R)*75,.8); e=smin(e,feet_[n](p),.02)
-            if toes and n in toes: e=smax(e,-sd_sphere(p,T+A(toes[n]),.055)+.006*noise3(p*50),.006)
-            d=np.minimum(d,e)
+            def g(p,n=n,m=m,R=R,K=K,An=An,T=T):
+                f='f' in n; u=unit(K-R); v=unit(An-K); e=chain(p,[R,R+(K-R)*.45,K],[.082,.066,.047] if f else [.098,.084,.050],.03); e=smin(e,ell(p,R+(K-R)*.42+[0,.022,0],(.075,.055,.062) if f else (.095,.066,.075)),.03); e=smin(e,chain(p,[K-u*.01,K+(An-K)*.33,K+(An-K)*.75,An],[.045,.052,.034,.031] if f else [.048,.060,.036,.032],.02),.022)
+                e=smin(e,cap(p,K-v*.012-u*.0,K+[m*.012,.012,0],.034,.018),.02); r=(p-R)@u; e=e+.0055*fold(r*62+3*noise3(p*9),.75)*step(.06,.10,r)*step(.30,.2,r)
+                w=np.exp(-((((p-K)@v)-.02)/.03)**2); e=e+.006*w*fold(((p-K)@v)*170,.7); h=An*[1,0,1]+A([0,.036,0]); e=smin(e,ell(p,h+unit((T-An)*[1,0,1])*.020,(.044,.030,.044)),.022)
+                for b,k_,t,dv,l in TOE[n]: tt=chain(p,[b-dv*.025,b,k_,t],[.017,.0165,.0150,.0105],.008); tt=np.minimum(tt,sd_sphere(p,k_+[0,.001,0],.0168)); e=smin(e,tt,.008)
+                if toes and n in toes: e=e-.0*r
+                return np.maximum(e,.004-p[:,1])
+            d=np.minimum(d,local(p,(R+T)/2+[0,.03,0],.34,g))
         return d
+    ER=.0395
     def head(p):
         def fn(p):
-            a=p-hd; h=sym(a); d=ell(a,(0,.022,.075),(.108,.088,.140)); d=smin(d,ell(a,(0,.004,.225),(.076*snout,.060,.120)),.04); d=smin(d,ell(a,(0,.006,.325),(.046*snout,.050,.036)),.025)
-            d=smin(d,chain(h,[(.092,.082,.080),(.090,.102,.150),(.058,.066,.245)],[.020,.022,.012],.01),.022); d=smin(d,ell(h,(.082,-.045,.045),(.062*jowl,.080*jowl,.095*jowl)),.035)
-            j=smin(ell(a,(0,-.058,.175),(.080*snout,.034,.165)),ell(h,(.060,-.050,.07),(.045,.04,.08)),.03); d=smin(d,j,.012); d=smax(d,-chain(h,[(0,-.034,.375),(.052*snout,-.028,.325),(.082*snout,-.022,.215),(.100,-.008,.095)],[.0085,.0085,.008,.006],.004),.008); d=smax(d,-ell(a,(0,-.028,.205),(.064*snout,.013,.150)),.008)
-            d=smin(d,chain(h,[(0,-.012,.360),(.050*snout,-.010,.318),(.084*snout,-.004,.215),(.104,.012,.095)],[.014,.013,.012,.009],.006),.010); d=smin(d,chain(h,[(0,-.054,.345),(.050*snout,-.050,.305),(.084*snout,-.044,.205),(.104,-.026,.090)],[.013,.012,.012,.009],.006),.010)
-            d=smin(d,ell(a,(0,-.010,.368),(.020,.030,.012)),.012); d=smax(d,-cap(h,(.020,.030,.352),(.030,.036,.325),.0085,.005),.006); e=(.080,.058,.150); d=smax(d,-sd_sphere(h,e,.0425),.008); q_=h-A(e); lid=smax(np.abs(np.linalg.norm(q_,axis=1)-.0445)-.0060,-(q_[:,1]-.016+.25*(q_[:,2])),.004); d=smin(d,lid,.006); lid2=smax(np.abs(np.linalg.norm(q_,axis=1)-.0440)-.0050,-(-q_[:,1]-.024),.004); d=smin(d,lid2,.006)
-            f1,f2,_=worley(a*24); return d-.0050*np.clip((f2-f1)*2.2,0,1)*step(-.02,.04,a[:,1])
+            a=p-hd; h=sym(a); x=h[:,0]; d=ell(a,(0,.022,.070),(.096,.084,.135)); d=smin(d,chain(a,[(0,.030,.150),(0,.012,.255),(0,-.002,.328)],[.070*snout,.053*snout,.036*snout],.03),.035)
+            d=smin(d,ell(h,(.074,-.030,.050),(.050*jowl,.082*jowl,.092*jowl)),.030); d=smin(d,chain(h,[(.096,.070,.060),(.094,.102,.120),(.082,.106,.180),(.050,.062,.262),(.026,.040,.318)],[.014,.0205,.0190,.0125,.010],.01),.016)                       # jaw muscle; heavy brow running down to the nostril
+            j=smin(chain(a,[(0,-.058,.080),(0,-.060,.200),(0,-.052,.312)],[.052*snout,.046*snout,.030*snout],.02),ell(h,(.060,-.052,.07),(.044,.042,.08)),.03); d=smin(d,j,.010); d=smax(d,-chain(h,[(0,-.034,.375),(.052*snout,-.028,.325),(.080*snout,-.022,.215),(.104,-.004,.095)],[.0080,.0080,.0075,.0055],.004),.006); d=smax(d,-ell(a,(0,-.028,.205),(.060*snout,.013,.145)),.008)
+            for y0,y1,r in ((-.011,.006,.0125),(-.054,-.030,.0125)):                                                                                                                                                                         # lips: a row of separate plates
+                pl=[(0,y0,.358),(.050*snout,y0+.003,.316),(.082*snout,y0+.008,.215),(.105,y1+.010,.095)]; li=chain(h,pl,[r,r,r*.95,r*.7],.006); li=li+.0022*fold(h[:,2]*190+x*60,.6); d=smin(d,li,.007)
+            d=smin(d,ell(a,(0,-.008,.362),(.022,.030,.014)),.012); d=smin(d,sd_sphere(h,(.030,.030,.338),.0135),.008); d=smax(d,-cap(h,(.036,.034,.356),(.028,.030,.330),.0072,.005),.004)                                                    # beak, nostril rims
+            e=A([.080,.058,.150]); d=smin(d,sd_sphere(h,e-[.006,0,0],ER+.010),.014); d=smax(d,-sd_sphere(h,e+[.004,0,.002],ER+.001),.005); q_=h-e; rr=np.linalg.norm(q_,axis=1); u=q_@unit(A([.80,.14,.62])); o=np.abs(q_[:,1]-.10*q_[:,2]-.002)
+            lid=smax(np.abs(rr-ER-.0050)-.0046,-(o-.0185+.30*np.maximum(0,.030-u)),.004); lid=smax(lid,-(u+.004),.006); d=smin(d,lid,.006); d=d+.0030*np.exp(-((rr-ER-.018)/.0045)**2)+.0022*np.exp(-((rr-ER-.029)/.004)**2)                              # two lids, rings of loose skin round them
+            d=smax(d,-ell(h,(.110*(.6+.4*jowl),.016,.004),(.012,.020,.016)),.006); d=smin(d,ell(h,(.101*(.5+.5*jowl)+.012,-.046,.022),(.016,.033,.031)),.006)                                                                                         # ear drum, the big round cheek plate
+            f1,f2,_=worley(a*27); d=d-.0062*np.clip((f2-f1)*2.2,0,1)*step(.01,.05,a[:,1])*step(.42,.30,a[:,2])*step(.0,.02,rr-ER-.012); return d
         return local(p,hd+[0,0,.15],.34,fn)
-    def full(p): d=smin(smin(trunk(p),head(p),.03),limbs(p),.035); return sculpt(p,d) if sculpt else d
-    eyes=[hd+A([m*.080,.058,.150]) for m in (1,-1)]
+    def full(p): d=smin(smin(trunk(p),head(p),.03),limbs(p),.030); return sculpt(p,d) if sculpt else d
+    eyes=[hd+A([m*.080,.058,.150]) for m in (1,-1)]; sz=.0165
+    warp_=lambda p,s:p/s+.18*np.stack([noise3(p/s*.5+o) for o in (1,5,9)],1)
+    def bsize(p): return np.where(np.abs(p[:,0])>9,sz,sz)
+    def bump(p):
+        f1,f2,_=worley(warp_(p,sz)); g1,g2,_=worley(p/(sz*.45)); return sz*(.15*np.clip((f2-f1)*2.4,0,1)**.8+.04*np.clip((g2-g1)*2.4,0,1))
     def pt(p,n,k):
-        x,y,z=np.abs(p[:,0]),p[:,1],p[:,2]; up=step(-.35,.25,n[:,1]+.5*nz(p,6,2)); w=worley(p*A([9,9,9]))
-        r=c_scales(p,n,hide,dark,.0155,1,alt=mix(hide,alt,A([.45]))[0]); s2=c_scales(p,n,belly,mix(belly,dark,A([.6]))[0],.026,4); bd=step(.15,.62,np.sin(z*15.5+2.2*nz(p,4,7)+1.1*x)+.6*nz(p,9,3))*step(-.2,.3,n[:,1])*step(.16,.24,y+.35*np.maximum(0,-z-.4)); r=mix(r,mix(band,dark,.5+nz(p,20)),bd*.88); r=mix(r,alt,step(.62,.40,w[0])*step(.0,.4,nz(p,5,11))*.7)
-        r=mix(s2,r,up); r=mix(r,'#6e3a34',step(-.02,-.12,k.cav)*.0+step(.20,.55,nz(p,15,6))*step(.42,.30,y)*.30); r=mix(r,'#5a4a34',step(.10,.0,y)*.6)                                      # dust on the feet
-        a=p-hd; hm=np.linalg.norm(a-[0,0,.15],axis=1)<.33; ed=np.min([np.linalg.norm(p-e,axis=1) for e in eyes],0); r=mix(r,'#5b3a86',step(.095,.045,ed)*.62); r=mix(r,'#7b52b8',step(.018,.006,np.abs(x-.080-.10*np.maximum(0,.02-a[:,1])*.0-.012*np.sin(a[:,1]*60)))*step(.03,.0,a[:,1])*step(-.12,-.05,a[:,1])*step(.04,.02,np.abs(a[:,2]-.165))*hm*.65)
-        ins=hm&(np.abs(a[:,1]+.026)<.020)&(np.hypot(a[:,0]/(.078*snout),(a[:,2]-.17)/.175)<1); r=np.where(ins[:,None],mix('#8a3440','#3a0f1c',.5+nz(p,30)),r); lip=hm&~ins&(np.abs(a[:,1]+.026)<.036)&(a[:,2]>.06); r=mix(r,mix(belly,'#5a3a30',A([.35]))[0],lip*.55*step(-.3,.3,nz(p,30)))
-        cl=np.min([np.linalg.norm(p-v[4]*[1,0,1]-A([0,.012,0]),axis=1) for v in L.values()],0); r=mix(r,'#17120e',step(.085,.055,cl)*step(.035,.015,y)*.9); g=np.where(ins,.8,.20+.25*step(.1,.5,nz(p,8,9))*(1-up)); e=0*x
+        x,y,z=np.abs(p[:,0]),p[:,1],p[:,2]; f1,f2,i=worley(warp_(p,sz)); g1,g2,j=worley(p/(sz*.45)); e_=np.clip((f2-f1)*2.6,0,1); top=step(-.35,.45,n[:,1]+.30*nz(p,6,2)); w=nz(p,3.2,3)*1.1+nz(p,10,5)*.5; tl=np.maximum(0,-z-.4)
+        r=mix(hue,mix(hue,alt,A([.75]))[0],np.clip(.35+1.0*w,0,1)); bd=step(.10,.70,np.sin(z*14.5+2.4*nz(p,3.6,7)-1.3*x)+.55*nz(p,9,3))*step(.10,.24,y+.35*tl); r=mix(r,dark,np.clip(bd*.80+.40*step(.15,.7,nz(p,20,4)),0,.9)); r=mix(r,mix(hue,belly,A([.6]))[0],step(.55,.85,-np.sin(z*14.5+2.4*nz(p,3.6,7)-1.3*x)+.5*nz(p,9,3))*top*.55)   # broad dark saddles, pale edges between them
+        r=r*(.74+.46*i)[:,None]*(.92+.16*j)[:,None]; r=mix(r,mix(belly,hue,A([.3]))[0],(i>.90)*top*.55)
+        yy=(z*30+.4*nz(p,8,7))%1; xx=(x*22+(np.floor(z*30)%2)*.5+.3*nz(p,9,6))%1; pl=step(0,.15,np.minimum(yy,1-yy))*step(0,.10,np.minimum(xx,1-xx)); b=mix(mix(belly,alt,A([.35]))[0],mix(belly,'#8a5a48',A([.45]))[0],np.clip(.4+nz(p,6,8),0,1))*(.60+.40*pl)[:,None]*(.90+.18*j)[:,None]
+        r=r*(.60+.40*e_)[:,None]; un=(1-top)*step(-.75,-.45,z+0*x); r=mix(r,b,un*.92); fo=np.clip(-k.cav*1.0-(.45*k.form[:,1] if hasattr(k,'form') and k.form is not None else 0),0,1); r=mix(r,'#33201a',fo*.60)
+        r=mix(r,'#3a3220',step(.13,.0,y+.03*nz(p,12))*.75); r=mix(r,'#37401c',step(.10,.40,nz(p,8,13))*step(.34,.20,y)*.65)                                                                                                    # muck from the floor
+        a=p-hd; hm=np.linalg.norm(a-[0,0,.15],axis=1)<.33; ed=np.min([np.linalg.norm(p-e,axis=1) for e in eyes],0); r=mix(r,'#3d2a4e',step(.085,.045,ed)*.70); r=mix(r,'#120c14',step(.0455,.0415,ed)*.9); pt_=np.linalg.norm(np.stack([x,a[:,1],a[:,2]],1)-A([.101*(.5+.5*jowl)+.020,-.046,.022]),axis=1); r=mix(r,mix(belly,'#8d8aa0',A([.35]))[0],step(.034,.026,pt_)*hm*.75); r=r*(1-.7*np.exp(-((pt_-.034)/.004)**2)*hm)[:,None]
+        ins=hm&(np.abs(a[:,1]+.026)<.019)&(np.hypot(a[:,0]/(.074*snout),(a[:,2]-.17)/.170)<1); r=np.where(ins[:,None],mix('#7a2c38','#2c0b14',.5+nz(p,30)),r); lip=hm&~ins&(np.abs(a[:,1]+.028)<.036)&(a[:,2]>.06); r=mix(r,mix(belly,'#6b4238',A([.35]))[0]*(.7+.3*j)[:,None],lip*.70*step(-.4,.3,nz(p,30))); dl=step(.33,.24,y)*step(.36,.42,z)*step(.72,.66,z)*step(.06,.04,x); r=mix(r,mix('#7a3f35','#5a3f6a',np.clip(.5+nz(p,14,5),0,1))*(.6+.5*e_)[:,None],dl*.62)
+        dr=step(.42,.75,noise3(p*[42,2.4,42])); r=r*(1-.20*dr*top)[:,None]; g=np.where(ins,.75,np.clip(.13+.10*e_+.30*step(.15,.5,nz(p,8,9))*(1-top)+.12*dr,0,.6)); e=0*x
         if over: r,g,e=over(p,n,k,r,g)
         return r,g,e
-    q.part('body',full,(-.56,-.01,-1.56 if stump is None else Z[nt][0]-.08),(.56,.66,.92),.0112,2900,pt,focus=[(hd+[0,.0,.17],.20,6)]+[(v[4]+[0,.03,0],.10,2.5) for v in L.values()],bump=lambda p:b_scales(p,.0155)*1.3,dens=1.)
-    # eyes: violet fog with a slit
-    for s,m in (('l',1),('r',-1)): E=dict(pupil='slit',psize=.34,isize=1.05,veins=0.,look=(m*.80,.14,.62)); E.update(eye); E.update(E.pop('one',{}).get(s,{})); c.eye(s,.0395*S,**E)
+    zc=.468; foc=[(v[3]*[1,0,1]+[0,.03,0],.13,2.2) for v in L.values()]
+    q.part('body',lambda p:np.maximum(full(p),p[:,2]-zc-.012),(-.56,-.01,-1.56 if stump is None else Z[nt][0]-.08),(.56,.64,zc+.03),.0088,7000,pt,focus=foc,bump=bump,dens=1.)
+    q.part('headskin',lambda p:np.maximum(full(p),zc-.012-p[:,2]),(-.20,.12,zc-.03),(.20,.64,.92),.0052,4600,pt,focus=[(e,.062,4) for e in eyes],bump=bump,dens=1.7)
+    M=Mesh()
+    for n in L:
+        for b,k_,t,d,l in TOE[n]:
+            if l>.03: M+=tube('x',spline([t-d*.020+[0,.004,0],t+d*.004+[0,.007,0],t+d*.022+[0,.001,0],t+d*.034-[0,.012,0]],6),[.0095,.0098,.0085,.0062,.0036,.0006],6)
+    q.mesh('claws',M,lambda p,n,k:(mix('#1a130d','#6d5638',np.clip(.25+.6*nz(p,40)+.4*n[:,1],0,1))*T_(p,n,'horn',.10,.6,1.4),.40),bones=[n+'c' for n in L],dens=.8)
+    if stump is None: q.mesh('tailtip',tube('x',[(0,.052,-1.42),(0,.040,-1.50),(0,.034,-1.57),(0,.034,-1.66)],[.0165,.0125,.0075,.0010],8),pt,rigid='tail5',flesh=True)
+    # eyes: violet fog
+    for s,m in (('l',1),('r',-1)): E=dict(pupil='slit',psize=.34,isize=1.05,veins=0.,look=(m*.80,.14,.62)); E.update(eye); E.update(E.pop('one',{}).get(s,{})); c.eye(s,ER*S,**E)
     T=Mesh(); r=np.random.default_rng(6)
-    for i in range(18):                                                                                     # saw-edge jaws and a beak of two chisels
-        u=(i-8.5)/8.5; g=abs(u); x=math.copysign(min(.070,.018+.070*g**.62),u)*snout; z=.338-.20*g**1.7
-        if r.random()<.88: T+=spike((x,-.012,z),(x*.99,-.032-.006*r.random(),z+.002),.0095,4)
-    for m in (-1,1): T+=tube('x',[(m*.012,-.006,.350),(m*.012,-.035,.362),(m*.010,-.052,.358)],[.012,.010,.003],5)
-    q.mesh('teeth_up',T.move(*hd),lambda p,n,k:(mix('#d8c794','#6a4a26',step(-.028,-.010,p[:,1]-hd[1])+.4*nz(p,60)),.6),rigid='head'); T=Mesh()
-    for i in range(16): u=(i-7.5)/7.5; g=abs(u); x=math.copysign(min(.066,.015+.068*g**.62),u)*snout; z=.322-.19*g**1.7; T+=spike((x,-.046,z),(x*.98,-.026+.004*r.random(),z),.0085,4)
-    q.mesh('teeth_low',T.move(*hd),lambda p,n,k:(mix('#c9b67c','#6a4a26',step(-.034,-.048,p[:,1]-hd[1])+.4*nz(p,60)),.6),rigid='jaw')
-    q.mesh('tongue',tube('x',[hd+v for v in ((0,-.040,.06),(0,-.034,.14),(0,-.032,.22),(0,-.036,.285))],[.024,.030,.026,.008],6,flat=.38),lambda p,n,k:(mix('#b0566a','#6a2440',.4+nz(p,30)),.85),bones=['jaw','tongue'],p=3)
-    # crest from the nape to the tail
-    zz=np.linspace(.60,Z[nt][0]+.22,nc); M=Mesh(); by=[]
+    for i in range(26):                                                                                     # saw-edge jaws and a beak of two chisels
+        u=(i-12.5)/12.5; g=abs(u); x=math.copysign(min(.070,.018+.070*g**.62),u)*snout; z=.338-.20*g**1.7
+        if r.random()<.88: T+=spike((x,-.012,z),(x*.99,-.034-.008*r.random(),z+.002),.0068,5)
+    for m in (-1,1): T+=tube('x',[(m*.012,-.006,.350),(m*.012,-.035,.362),(m*.010,-.052,.358)],[.012,.010,.003],6)
+    q.mesh('teeth_up',T.move(*hd),lambda p,n,k:(mix('#c9b88a','#4c3418',step(-.030,-.010,p[:,1]-hd[1])+.5*nz(p,60)),.5),rigid='head'); T=Mesh()
+    for i in range(24): u=(i-11.5)/11.5; g=abs(u); x=math.copysign(min(.066,.015+.068*g**.62),u)*snout; z=.322-.19*g**1.7; T+=spike((x,-.046,z),(x*.98,-.024+.005*r.random(),z),.0062,5)
+    q.mesh('teeth_low',T.move(*hd),lambda p,n,k:(mix('#bfae7c','#4c3418',step(-.032,-.048,p[:,1]-hd[1])+.5*nz(p,60)),.5),rigid='jaw')
+    q.mesh('tongue',tube('x',[hd+v for v in ((0,-.040,.06),(0,-.034,.14),(0,-.032,.22),(0,-.036,.285))],[.024,.030,.026,.008],8,flat=.38),lambda p,n,k:(mix('#8a4656','#4a1a2c',.4+nz(p,30))*T_(p,n,'flesh_raw',.12,.7,1.3),.65),bones=['jaw','tongue'],p=3)
+    # the white ridge from the nape to the tail: horn spikes, each out of its own fold of skin
+    zz=np.linspace(.60,Z[nt][0]+.22,nc); M=Mesh(); W=Mesh(); rn=np.random.default_rng(12); by=[]
     for i,z in enumerate(zz):
         h,back,lean=crest(i/(nc-1),i)
-        if h>.012: M+=fin((0,surf_y(full,0.,z,.75),z),h,.034+.19*h,.014+.045*h,back,lean); by.append((z,h))
-    def cp(p,n,k): t0=np.interp(p[:,2],zz[::-1],[surf_y(full,0.,z,.75) for z in zz[::-1]]); u=np.clip((p[:,1]-t0)/.12,0,1); return mix(mix(crestc[0],crestc[1],step(.05,.95,u+.35*nz(p,24))),'#8a4a44',step(.2,.5,nz(p,18,4))*.35),.3
-    if by: q.mesh('crest',M,cp,bones=['hips','spine','chest','neck','head']+[f'tail{i+1}' for i in range(nt)],p=6,flesh=False)
+        if h<=.012: continue
+        y=surf_y(full,0.,z,.75); h*=1.12; r=.0085+.105*h; o=A([0,y-.014,z]); tip=A([lean*h,h,-h*back]); pa=spline([o,o+tip*[.35,.40,.22]+[0,.008,0],o+tip*[.70,.76,.62],o+tip+[0,.012,0]],7); M+=tube('x',pa,r*A([1.25,1.05,.86,.66,.45,.24,.03]),7,flat=1.); W+=tube('x',[o-[0,.012,.0],o+tip*.03+[0,.010,0],o+tip*.09+[0,.013,0],o+tip*.14+[0,.013,0]],r*A([3.6,2.5,1.6,1.10]),8); by.append((z,y,h))
+        if i+1<nc and h>.05:                                                                                   # small spikes between and beside the big ones
+            for m in (-1,1): z2=z+(zz[1]-zz[0])*rn.uniform(.25,.75); x2=m*rn.uniform(.016,.034); y2=surf_y(full,x2,z2,.75); M+=tube('x',[(x2,y2-.008,z2),(x2*1.25,y2+.014,z2-.004),(x2*1.5,y2+rn.uniform(.024,.040),z2-.016)],[.0085,.0065,.0006],5)
+    by=A(by) if by else np.zeros((0,3)); foot=lambda p:np.interp(p[:,2],by[::-1,0],by[::-1,1]); hh=lambda p:np.interp(p[:,2],by[::-1,0],by[::-1,2])
+    def cp(p,n,k): u=np.clip((p[:,1]-foot(p))/(hh(p)*.95+.01),0,1); t=T_(p,n,'horn',.16,.55,1.35); r=mix(mix(crestc[0],crestc[1],step(.0,.42,u+.22*nz(p,20))),'#fffaf0',step(.6,1.,u)*.6)*(.35+.65*t); return mix(r,'#4a3a22',step(.22,.02,u)*.7+.35*step(.2,.5,nz(p,16,4))*(1-u)),.24
+    if len(by): B_=['hips','spine','chest','neck','head']+[f'tail{i+1}' for i in range(nt)]; q.mesh('crest',M,cp,bones=B_,p=6,flesh=False); q.mesh('crestskin',W,lambda p,n,k:(pt(p,n,k)[0]*.85,.12),bones=B_,p=6)
     if extra: extra(c,q,full,L,hd)
     for n in L: c.cut(n,n+'a',.42)
     c.cut('head','neck',.55); c.cut('tail','tail1',.45); nt>3 and c.cut('tail_tip','tail3',.35)
@@ -541,7 +579,7 @@ def tuatara_king():
     """idol of the lizard men: gold through his crest, a collar of obsidian and bronze"""
     cr=lambda u,i:((.085+.105*math.sin(math.pi*min(1,u*1.7+.12)) if u<.52 else .10*(1-u)+.035)*(.45 if i in (7,) else 1),.55,.10*(-1)**i*.4)
     def ov(p,n,k,r,g):
-        z,y=p[:,2],p[:,1]; mk=step(.35,.65,n[:,1]); f=worley(p*A([22,22,22])); r=mix(r,'#c9a640',step(.30,.12,f[0])*step(.05,.40,nz(p,5,21))*step(.18,.30,y)*.85); r=mix(r,'#8a2f22',step(.012,.005,np.abs(np.abs(p[:,0])-.055-.012*np.sin(z*60)))*mk*step(-.45,-.38,z)*step(.36,.30,z)*step(-.2,.1,nz(p,26))*.8); return r,g,0*z   # ritual ochre lines along the back
+        z,y=p[:,2],p[:,1]; mk=step(.35,.65,n[:,1]); f=worley(p*A([22,22,22])); r=mix(r,'#a88a3a',step(.30,.12,f[0])*step(.05,.40,nz(p,5,21))*step(.18,.30,y)*.85); r=mix(r,'#8a2f22',step(.012,.005,np.abs(np.abs(p[:,0])-.055-.012*np.sin(z*60)))*mk*step(-.45,-.38,z)*step(.36,.30,z)*step(-.2,.1,nz(p,26))*.8); return r,g,0*z   # ritual ochre lines along the back
     def ex(c,q,full,L,hd):
         G_=lambda p,n,k:(c_metal(p,n,'#d0a03c','#5a6a3a',.35,2),.75); M=Mesh(); zz=np.linspace(.60,-1.30,22)
         for i in (2,3,4,6,8,9):
@@ -562,7 +600,7 @@ def tuatara_king():
         def f(P,t,u):                                                                   # lizard push-ups, then the roar
             base(P,0); k=ease(t/.3)*(1-ease((t-2.7)/.5)); b=abs(wave(t*.9))*step(1.75,1.6,t); r=ease((t-1.7)/.25)*(1-ease((t-2.6)/.4)); P.move('hips',0,.03*S*k,0); P.rot('spine',-9*k*b-8*r); P.rot('chest',-13*k*b-14*r); P.rot('neck',-10*k-14*r); P.rot('head',10*k-12*r,0,6*wave(t*8)*r); P.rot('jaw',46*r+4*k); P.rot('dewlap',-18*k*b); wag(P,t*.7,12*k,-3*k); plant(P)
         clip(c,'sig_bellow',3.2,f,events={'voice':1.8})
-    return tuatara('tuatara_king','The King Under Violet Fog','Idol of the lizard men, fed on virgins and later on rats. Still wears the collar and the gold.',S=1.06,G=1.10,B=.25,jowl=1.22,wattle=1.2,base='#5c6130',dark='#1e2310',alt='#93803a',belly='#bda974',band='#14180d',crest=cr,nc=22,crestc=('#4a2c1e','#d8bc72'),over=ov,extra=ex,sty=dict(own=own,step=.9))
+    return tuatara('tuatara_king','The King Under Violet Fog','Idol of the lizard men, fed on virgins and later on rats. Still wears the collar and the gold.',S=1.06,G=1.10,B=.25,jowl=1.22,wattle=1.2,base='#5b6030',dark='#1b200d',alt='#8d6f36',belly='#b8a672',crest=cr,nc=22,over=ov,extra=ex,sty=dict(own=own,step=.9))
 def tuatara_scar():
     """lean, slate blue, bitten and shot at: no tail tip, one eye, two toes gone"""
     rn=np.random.default_rng(3); gone={4,5,9,13,14}; cr=lambda u,i:(0. if i in gone else (.075+.05*math.sin(math.pi*u*1.2))*(.45 if i in (3,10) else 1),.60,.25*((i*7)%5-2)/2)
@@ -583,7 +621,7 @@ def tuatara_scar():
     def own(c,S,K,base,wag,plant):
         def f(P,t,u): base(P,0); k=ease(t/.3)*(1-ease((t-1.9)/.5)); w=wave(t*3.1); P.move('hips',.02*S*w*k,-.02*S*k,-.05*S*k); P.rot('spine',-4*k,8*w*k,0); P.rot('chest',4*k,9*w*k,4*w*k); P.rot('neck',10*k,22*w*k,14*w*k); P.rot('head',4*k,24*wave(t*3.1,-.08)*k,26*w*k); P.rot('jaw',12*k*abs(w)); wag(P,t*1.55,16*k); plant(P)
         clip(c,'sig_thrash',2.4,f,events={'voice':.3,'hit':.6})
-    return tuatara('tuatara_scar','Half-Tail','The one who fights the others. No tail tip, one eye, gnome bolts in his back and a shackle he tore out of the wall.',S=1.0,G=.90,jowl=.85,wattle=.4,folds=1.2,base='#4d5c68',dark='#1a2129',alt='#7f9490',belly='#a8a594',band='#11151b',crest=cr,crestc=('#33262c','#b0604c'),stump=3,sculpt=sc,toes={'leg_fr':(-.030,.02,.0)},eye=dict(iris='#a24cff',white='#4a3068',glow=.65,one={'r':dict(iris='#8d8f98',white='#a7a6a8',pupil='none',glow=0.)}),over=ov,extra=ex,sty=dict(step=1.2,limp=.9,sway=1.4,own=own))
+    return tuatara('tuatara_scar','Half-Tail','The one who fights the others. No tail tip, one eye, gnome bolts in his back and a shackle he tore out of the wall.',S=1.0,G=.90,jowl=.85,wattle=.4,folds=1.2,base='#535a40',dark='#171b15',alt='#75624a',belly='#98907a',crest=cr,crestc=('#7d7060','#e6dfd0'),stump=3,sculpt=sc,toes={'leg_fr':(0,1)},eye=dict(iris='#a24cff',white='#4a3068',glow=.65,one={'r':dict(iris='#8d8f98',white='#a7a6a8',pupil='none',glow=0.)}),over=ov,extra=ex,sty=dict(step=1.2,limp=.9,sway=1.4,own=own))
 def tuatara_gravid():
     """terracotta mother, belly full of eggs, first child already riding"""
     EG=[(.255,.235,-.17),(.285,.215,-.02),(.265,.230,.12),(.245,.33,-.09),(.250,.325,.06)]
@@ -607,7 +645,7 @@ def tuatara_gravid():
     def own(c,S,K,base,wag,plant):
         def f(P,t,u): base(P,0); k=ease(t/.5)*(1-ease((t-3.4)/.6)); w=(t*1.3)%2; a=math.sin(math.pi*(w%1))*k; P.move('hips',.025*S*k*(1 if w<1 else -1)*abs(a),-.02*S*k,.02*S*k); P.rot('hips',4*k,0,5*a*(1 if w<1 else -1)); P.rot('chest',0,14*k,0); P.rot('neck',-6*k,34*k,0); P.rot('head',4*k,30*k,-8*k); P.rot('jaw',6*k); wag(P,t*.5,10*k,-2*k); plant(P,{'leg_bl':(0,.07*S*a*(w<1),(-.14*(w%1)+.05)*S*k*(w<1)),'leg_br':(0,.07*S*a*(w>=1),(-.14*(w%1)+.05)*S*k*(w>=1))})
         clip(c,'sig_nest',4.,f,events={'step':.4})
-    return tuatara('tuatara_gravid','Mother Brood','Full of eggs, short of temper. One hatchling rides on her back and does everything she does.',S=1.02,G=1.10,B=1.0,jowl=1.0,snout=1.05,wattle=.9,folds=.7,base='#94573a',dark='#3a1c12',alt='#b97a45',belly='#dfc79c',band='#5a2a1c',crest=lambda u,i:(.040+.030*math.sin(math.pi*u),.15,0.),nc=26,crestc=('#6a3322','#ecc894'),sculpt=sc,over=ov,extra=ex,sty=dict(step=.75,low=.35,sway=.8,own=own))
+    return tuatara('tuatara_gravid','Mother Brood','Full of eggs, short of temper. One hatchling rides on her back and does everything she does.',S=1.02,G=1.10,B=1.0,jowl=1.0,snout=1.05,wattle=.9,folds=.7,base='#6e6434',dark='#2b2410',alt='#9a6c38',belly='#cdb684',crest=lambda u,i:(.040+.030*math.sin(math.pi*u),.15,0.),nc=26,sculpt=sc,over=ov,extra=ex,sty=dict(step=.75,low=.35,sway=.8,own=own))
 def tuatara_blind():
     """ash white, oldest of them, milk in the eyes, skin two sizes too big, a bell so that nobody trips over her"""
     cr=lambda u,i:(.085+.075*math.sin(math.pi*min(1,u*1.5)),1.25,.85*(1 if (i*5)%3 else -.7))
@@ -623,6 +661,6 @@ def tuatara_blind():
         def f(P,t,u):
             base(P,0); k=ease(t/.6)*(1-ease((t-4.3)/.7)); w=wave(t*.42); fl=max(0,wave(t*1.25))*k; P.move('hips',0,-.02*S*k,.02*S*k); P.rot('chest',7*k,9*w*k,0); P.rot('neck',16*k,20*w*k,0); P.rot('head',-14*k+5*k*wave(t*2.5),20*wave(t*.42,-.06)*k,12*w*k); P.rot('jaw',9*k); P.move('tongue',0,-.003*S*fl,.15*S*fl); P.rot('tongue',14*fl*wave(t*5)); wag(P,t*.3,12*k); plant(P)
         clip(c,'sig_sniff',5.,f,events={'bell':.6})
-    return tuatara('tuatara_blind','Old Milk','So old that the violet went out of her eyes. Smells you. The priests tied a bell to her.',S=.97,G=.86,jowl=1.05,snout=.95,wattle=2.1,folds=1.9,base='#a39c8c',dark='#4c463e',alt='#c9c2ae',belly='#d9ccb6',band='#6f6c68',crest=cr,crestc=('#6a6258','#ece6d8'),eye=dict(iris='#efe8f6',white='#cfc4dc',pupil='none',glow=.22),over=ov,extra=ex,sty=dict(step=.7,droop=7,sway=1.7,low=.4,own=own))
+    return tuatara('tuatara_blind','Old Milk','So old that the violet went out of her eyes. Smells you. The priests tied a bell to her.',S=.97,G=.86,jowl=1.05,snout=.95,wattle=2.1,folds=1.9,base='#8a8a6a',dark='#3f3f30',alt='#a3906c',belly='#c6bb9a',crest=cr,eye=dict(iris='#efe8f6',white='#cfc4dc',pupil='none',glow=.22),over=ov,extra=ex,sty=dict(step=.7,droop=7,sway=1.7,low=.4,own=own))
 TUATARAS=[tuatara_king,tuatara_scar,tuatara_gravid,tuatara_blind]
 ALL=[crab_spider]+BEETLES+TUATARAS

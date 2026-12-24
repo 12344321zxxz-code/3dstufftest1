@@ -75,6 +75,7 @@ export function creatureMaterial(def, U, { baked = false } = {}) {
 const goreMats = new Map();
 export function goreMaterial(def) { let m = goreMats.get(def.goreMap); if (!m) { m = new THREE.MeshPhongMaterial({ map: def.goreMap, shininess: 46, specular: 0x8a7a78, side: THREE.DoubleSide }); goreMats.set(def.goreMap, m); } return m; }
 
+let blobG, blobM; const blob = () => { if (!blobM) { const n = 64, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n + .5) / n * 2 - 1, ((i / n | 0) + .5) / n * 2 - 1); d[i * 4 + 3] = 255 * Math.max(0, 1 - r) ** 1.1; } const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; blobG = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); blobM = new THREE.MeshBasicMaterial({ map: t, color: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); } return blobM; };   // soft dark spots under feet and body: they glue a figure to the floor
 const _m = new THREE.Matrix4(), _a = v3(), _b = v3(), _c = v3(), _d = v3(), _q = q4(), _r = q4(), _w = q4(), _p = q4();
 export class Actor {
   constructor(def) {
@@ -85,6 +86,7 @@ export class Actor {
     this.mat = creatureMaterial(def, this.U); this.mesh = new THREE.SkinnedMesh(share(def.geo), [this.mat]); this.mesh.castShadow = def.fx?.kind !== 'ghost'; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.root.add(this.mesh); this.mesh.bind(sk, new THREE.Matrix4());
     if (def.fx) { const pm = new THREE.MeshBasicMaterial({ colorWrite: false }); this.pre = new THREE.SkinnedMesh(this.mesh.geometry, [pm]); this.pre.frustumCulled = false; this.pre.renderOrder = -1; this.mesh.renderOrder = 2; this.root.add(this.pre); this.pre.bind(sk, new THREE.Matrix4()); }
     if (def.capGeo) { this.caps = new THREE.SkinnedMesh(share(def.capGeo), [goreMaterial(def)]); this.caps.frustumCulled = false; this.caps.castShadow = true; this.root.add(this.caps); this.caps.bind(sk, new THREE.Matrix4()); }
+    this.spots = def.fx?.kind === 'ghost' ? [] : def.bones.map((b, i) => i && /^(foot|paw|hoof|toe|claw)/.test(b.n) ? [i, .15 * Math.max(.35, def.H / 1.75), .85] : i ? null : [0, Math.min(.9, Math.max(def.hi[0] - def.lo[0], def.hi[2] - def.lo[2]) * .42), .72]).filter(Boolean).map(([i, r, a]) => { const m = new THREE.Mesh(blobG ?? (blob(), blobG), blob().clone()); m.renderOrder = -2; m.frustumCulled = false; this.root.add(m); return { i, r, a, m }; });
     this.gone = new Set(); this.groups(); this.rig = new THREE.Group(); this.prox = def.bones.map((b, i) => { const o = new THREE.Object3D(); o.name = b.n; o.position.copy(this.restPos[i]); this.rig.add(o); return o; }); this.mixer = new THREE.AnimationMixer(this.rig); this.act = null; this.kick = this.bones.map(() => null); this.spr = [];
     def.bones.forEach((b, i) => { if (b.sp) this.spr.push({ i, k: b.sp[0], d: b.sp[1], g: b.sp[2], L: Math.hypot(b.t[0] - b.h[0], b.t[1] - b.h[1], b.t[2] - b.h[2]), dir: v3(b.t[0] - b.h[0], b.t[1] - b.h[1], b.t[2] - b.h[2]).normalize(), tip: null, v: v3() }); });
     this.bi = Object.fromEntries(def.bones.map((b, i) => [b.n, i])); this.look = null; this.lookK = 0; this.hy = 0; this.hp_ = 0; this.t = 0; this.onEvent = null;
@@ -105,6 +107,7 @@ export class Actor {
     if (this.act && this.onEvent) { const T = this.act.time, ev = this.act.getClip().userData.ev; for (const e in ev) if ((this.lastT <= ev[e] && T > ev[e]) || (T < this.lastT && (ev[e] > this.lastT || ev[e] < T))) this.onEvent(e); this.lastT = T; }
     this.kick.forEach((k, i) => { if (!k) return; k.v.addScaledVector(k.r, -190 * dt).multiplyScalar(Math.exp(-11 * dt)); k.r.addScaledVector(k.v, dt); const l = k.r.length(); if (l > .9) k.r.multiplyScalar(.9 / l); if (l > 1e-4) this.bones[i].quaternion.multiply(_q.setFromAxisAngle(_a.copy(k.r).normalize(), Math.min(l, .9))); });
     this.root.updateMatrixWorld(true); this.gaze(dt); this.dangle(Math.min(dt, .033));
+    for (const s of this.spots) { const b = this.def.bones[s.i]; _a.set((b.t[0] - b.h[0]) * .5, 0, (b.t[2] - b.h[2]) * .5); this.bones[s.i].localToWorld(_a); this.root.worldToLocal(_a); const h = Math.max(0, _a.y - (s.i ? b.h[1] : b.h[1] * .9)) / (s.r * (s.i ? 1.6 : 3)); s.m.position.set(_a.x, .004, _a.z); s.m.scale.setScalar(s.r * (1 + h * .5) * (s.i ? 1.5 : 1.6)); s.m.material.opacity = s.a / (1 + h * h * 2); s.m.visible = !this.gone.has(this.segOf(b.n)); }
   }
   gaze(dt) {
     const want = this.look && this.bi.head != null && !this.gone.has(this.segOf('head')) ? 1 : 0; this.lookK += (want * (this.lookW ?? 1) - this.lookK) * Math.min(1, dt * 4); if (this.lookK < .01 || !this.look) return;
