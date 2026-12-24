@@ -1,0 +1,84 @@
+{
+"first": "ramius",
+"groups": [
+{
+"id": "burrow",
+"name": "The burrow and its guests",
+"note": "Fauns, furniture and wizards of the west side."
+},
+{
+"id": "gnomes",
+"name": "Heretic gnomes",
+"note": "The twenty who worship the stump."
+},
+{
+"id": "trogs",
+"name": "Troglodytes",
+"note": "They fish. They do not mind what they catch."
+},
+{
+"id": "ogre",
+"name": "The ogre and his mutants",
+"note": "Area 25. Do not wake him."
+},
+{
+"id": "undead",
+"name": "Drowned and buried",
+"note": "The river gives them back."
+},
+{
+"id": "skeletons",
+"name": "Black skeletons",
+"note": "Seven guards. They wait for lever 2."
+},
+{
+"id": "old_war",
+"name": "The old war",
+"note": "The White League against the reptile cult."
+},
+{
+"id": "beasts",
+"name": "Beasts and vermin",
+"note": "What crawls, flies and hops."
+},
+{
+"id": "roots",
+"name": "Things that grow",
+"note": "The Evil Stump and its relations."
+},
+{
+"id": "babies",
+"name": "Evil tree babies",
+"note": "All twenty-four of them."
+}
+],
+"creatures": [
+{
+"id": "old_gregg",
+"name": "Old Gregg",
+"group": "trogs",
+"where": "Area 16, Troglodytes",
+"hp": 12,
+"weapon": "hook and chain",
+"note": "The bully. One eye. A landing hook on a chain.",
+"tris": 7302,
+"kb": 829,
+"cuts": 12,
+"clips": [
+"idle",
+"walk",
+"run",
+"hit_l",
+"hit_r",
+"stagger",
+"block",
+"die_back",
+"die_fwd",
+"atk1",
+"sig_bellow"
+],
+"t": null
+}
+],
+"thumbs": null
+}

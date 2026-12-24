@@ -182,6 +182,6 @@ def export(c,dir=None):
             if np.abs(T).max()>1e-4: tr.append([c.bi[b['n']],'t',put(T,np.float32),len(T)])
         j['clips'].append(dict(name=k['name'],dur=k['dur'],loop=k['loop'],speed=round(k['speed'],3),n=k['n'],ev=k['ev'],tr=tr))
     def url(im,q): ok,b=cv2.imencode('.webp',im,[cv2.IMWRITE_WEBP_QUALITY,q]); return base64.b64encode(b.tobytes()).decode()
-    j['tex']=dict(c=url(c.C[...,[2,1,0]],88),m=url(c.M[...,[2,1,0]],80)); 
+    j['tex']=dict(c=url(c.C[...,[2,1,0]],80),m=url(c.M[...,[2,1,0]],55)); 
     if c.emis>.02: e=c.C[...,3]; j['tex']['e']=url(e,80)
     j['data']=base64.b64encode(zlib.compress(bytes(raw),9)).decode(); f=os.path.join(d,c.id+'.json'); json.dump(j,open(f+'.tmp','w'),separators=(',',':')); os.replace(f+'.tmp',f); return os.path.getsize(f)
