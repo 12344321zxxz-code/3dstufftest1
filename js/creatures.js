@@ -45,16 +45,18 @@ export async function loadCreature(id, { base = 'assets/creatures/', maxTex = 0 
 const NOISE = /* glsl */`
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+// light for creatures: matte like the rest of the dungeon. The form is painted into the colour map; relief only helps, and only wet things shine
+const LAMBERT = THREE.ShaderChunk.lights_lambert_pars_fragment.replace('saturate( dot( geometryNormal, directLight.direction ) )', 'saturate( dot( geometryNormal, directLight.direction )*.80+.20 )').replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor ); reflectedLight.directSpecular += irradiance*gSpec*pow(saturate(dot(geometryNormal,normalize(directLight.direction+geometryViewDir))),34.);');
 /** skin material: painted colour + relief + gloss + glow, and up to NW wounds given in rest-pose metres (xyz, radius) */
 export function creatureMaterial(def, U, { baked = false } = {}) {
-  const fx = def.fx?.kind, m = new THREE.MeshStandardMaterial({ map: def.map, normalMap: def.mrMap, roughness: 1, metalness: 0, envMapIntensity: .7 }), row = GORE.indexOf(def.gore), wet = BLOOD[def.gore];
+  const fx = def.fx?.kind, m = new THREE.MeshLambertMaterial({ map: def.map, normalMap: def.mrMap }), row = GORE.indexOf(def.gore), wet = BLOOD[def.gore];
   if (baked) m.defines = { ...m.defines, BAKED: '' };
   if (fx) { m.transparent = true; m.depthFunc = THREE.LessEqualDepth; }
-  m.customProgramCacheKey = () => `crt|${fx || ''}|${!!def.eMap}|${baked}|${!!wet}`;
+  m.customProgramCacheKey = () => `crt2|${fx || ''}|${!!def.eMap}|${baked}|${!!wet}`;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, { tGore: { value: def.goreMap }, uRow: { value: row }, uWet: { value: new THREE.Vector3(...(wet || CHIPS[def.gore] || [.3, .3, .3]).map(x => x * (wet ? 1 : .45))) }, uGhost: { value: new THREE.Vector3(...(def.fx?.color || [.5, .8, 1])) }, uA: { value: def.fx?.a ?? .75 }, tEmit: { value: def.eMap } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vRest;\n#ifdef BAKED\nattribute vec3 rest;\n#endif`).replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef BAKED\nvRest=rest;\n#else\nvRest=position;\n#endif`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRest;uniform vec4 uW[${NW}];uniform float uBlood,uT,uRow,uA,uFlash;uniform sampler2D tGore,tEmit;uniform vec3 uWet,uGhost;float gWet=0.;${NOISE}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRest;uniform vec4 uW[${NW}];uniform float uBlood,uT,uRow,uA,uFlash;uniform sampler2D tGore,tEmit;uniform vec3 uWet,uGhost;float gWet=0.,gSpec=0.;${NOISE}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       { float n1=vn(vRest*62.)*.65+vn(vRest*150.)*.35,n2=vn(vRest*vec3(80.,5.,80.)),blood=0.,raw=0.;
         for(int i=0;i<${NW};i++){ vec4 w=uW[i]; if(w.w<=0.) continue; vec3 d=vRest-w.xyz; float r=w.w,l=length(d)/r; blood=max(blood,smoothstep(1.25,.55,l+.55*(n1-.5))); raw=max(raw,smoothstep(.62,.42,l+.45*(n1-.5)));
@@ -62,8 +64,8 @@ export function creatureMaterial(def, U, { baked = false } = {}) {
         blood=max(blood,uBlood*smoothstep(.62-.5*uBlood,.72-.4*uBlood,vn(vRest*17.)*.7+n2*.3));
         vec2 g=fract(abs(vRest.x)>abs(vRest.z)?vRest.yz*7.:vRest.xy*7.)*.92+.04; vec3 meat=texture2D(tGore,vec2((3.+g.x)/4.,(uRow+g.y)/${GORE.length}.)).rgb;
         diffuseColor.rgb=mix(diffuseColor.rgb,uWet*(.55+.6*n1),blood*${wet ? '.93' : '.55'}); diffuseColor.rgb=mix(diffuseColor.rgb,meat*.9,raw); gWet=max(blood*${wet ? '1.' : '0.'},raw*.8); }`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(.97,.20,max(texture2D(normalMap,vNormalMapUv).b,gWet*.92));`)
-      .replace('#include <normal_fragment_maps>', `vec3 mapN=vec3(texture2D(normalMap,vNormalMapUv).xy*2.-1.,0.); mapN.xy*=.95*(1.-.6*gWet); mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy))); normal=normalize(tbn*mapN);`)
+      .replace('#include <lights_lambert_pars_fragment>', LAMBERT).replace('reflectedLight.indirectDiffuse + totalEmissiveRadiance;', 'reflectedLight.indirectDiffuse + reflectedLight.directSpecular + totalEmissiveRadiance;')
+      .replace('#include <normal_fragment_maps>', `vec3 mapN=vec3(texture2D(normalMap,vNormalMapUv).xy*2.-1.,0.); { float g=texture2D(normalMap,vNormalMapUv).b; gSpec=max(g*g*.34,gWet*.55); } mapN.xy*=.62*(1.-.4*gWet); mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy))); normal=normalize(tbn*mapN);`)
       .replace('#include <emissivemap_fragment>', `${def.eMap ? 'totalEmissiveRadiance+=texture2D(tEmit,vMapUv).r*texture2D(map,vMapUv).rgb*3.2;' : ''} totalEmissiveRadiance+=vec3(.55,.1,.05)*uFlash*.35;`)
       .replace('#include <opaque_fragment>', fx === 'ghost' ? `{ float fr=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.),l=dot(diffuseColor.rgb,vec3(.4)),sm=vn(vRest*vec3(5.,3.,5.)+vec3(0.,-uT*.5,uT*.2)); outgoingLight=outgoingLight*.30+uGhost*(l*1.1+fr*1.5)*(.55+.7*sm)+totalEmissiveRadiance; diffuseColor.a=clamp((.30+l*.75+fr*.8)*(.55+.7*sm),0.,1.)*uA; }\n#include <opaque_fragment>`
         : fx === 'shadow' ? `{ float fr=pow(1.-abs(dot(normalize(vViewPosition),normal)),1.5),sm=vn(vRest*vec3(9.,5.,9.)+vec3(0.,uT*.8,uT*.3)); outgoingLight=outgoingLight*.22+vec3(.10,.05,.20)*fr*sm*1.5+totalEmissiveRadiance; diffuseColor.a=clamp(1.15-fr*(.55+.9*sm),.05,.97); }\n#include <opaque_fragment>` : '#include <opaque_fragment>');
@@ -71,7 +73,7 @@ export function creatureMaterial(def, U, { baked = false } = {}) {
   return m;
 }
 const goreMats = new Map();
-export function goreMaterial(def) { let m = goreMats.get(def.goreMap); if (!m) { m = new THREE.MeshStandardMaterial({ map: def.goreMap, roughness: .26, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 1.2 }); goreMats.set(def.goreMap, m); } return m; }
+export function goreMaterial(def) { let m = goreMats.get(def.goreMap); if (!m) { m = new THREE.MeshPhongMaterial({ map: def.goreMap, shininess: 46, specular: 0x8a7a78, side: THREE.DoubleSide }); goreMats.set(def.goreMap, m); } return m; }
 
 const _m = new THREE.Matrix4(), _a = v3(), _b = v3(), _c = v3(), _d = v3(), _q = q4(), _r = q4(), _w = q4(), _p = q4();
 export class Actor {

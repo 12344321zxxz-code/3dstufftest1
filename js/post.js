@@ -72,8 +72,8 @@ export class Post {
     let up = L[L.length - 1][0];
     for (let i = L.length - 2; i >= 0; i--) { const m = this.mUp.uniforms; m.t.value = up.texture; m.big.value = L[i][0].texture; m.px.value.set(1 / up.width, 1 / up.height); m.mixK.value = 1.0; this.run(this.mUp, L[i][1]); up = L[i][1]; }
     const g = this.mGrade.uniforms, ps2 = this.quality === '480'; g.t.value = this.rt.texture; g.bloom.value = up.texture; g.res.value.set(this.W, this.H); g.uBloom.value = this.bloom * 1.7 / L.length * 2; g.uExp.value = this.exposure; g.uBright.value = this.bright;
-    g.uSat.value = this.sat; g.uCon.value = this.con; g.uVig.value = this.vig; g.uDither.value = ps2 ? .45 : 0; g.uGrain.value = this.grain; g.uTime.value = time % 100; g.uWarp.value = this.warp; g.uFlash.value = this.flash; g.uFade.value = this.fade;
+    g.uSat.value = this.sat; g.uCon.value = this.con; g.uVig.value = this.vig; g.uDither.value = this.dither ?? (ps2 ? .45 : 0); g.uGrain.value = this.grain; g.uTime.value = time % 100; g.uWarp.value = this.warp; g.uFlash.value = this.flash; g.uFade.value = this.fade;
     this.run(this.mGrade, this.ldr);
-    const o = this.mOut.uniforms; o.t.value = this.ldr.texture; o.res.value.set(this.W, this.H); o.outRes.value.set(this.outW, this.outH); o.soft.value = ps2 ? .3 : 0; o.lace.value = ps2 && this.outH >= this.H * 1.6 ? .025 : 0; this.run(this.mOut, null);
+    const o = this.mOut.uniforms; o.t.value = this.ldr.texture; o.res.value.set(this.W, this.H); o.outRes.value.set(this.outW, this.outH); o.soft.value = this.soft ?? (ps2 ? .3 : 0); o.lace.value = ps2 && this.outH >= this.H * 1.6 ? .025 : 0; this.run(this.mOut, null);
   }
 }
