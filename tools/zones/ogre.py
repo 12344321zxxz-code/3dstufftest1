@@ -68,6 +68,9 @@ def build(z):
         if x!='x': hang(n,x,q,HC-.27)
     for x,q,yf,s in ((X0,Q0,45,1.5),(X1,Q0,-45,1.6),(X1,Q1,-135,1.4),(X0,Q1,135,1.5)): h.cob(x,q,yf,HC-.02,s,a,.25)
     z.put(card('cobweb_sheet',1.6,.9),-4.85,HC-1.15,.9,88,area=a)
+    # one lamp over the pens: bars throw long shadows, the bed is readable from the door
+    z.put(chain('iron_chain',[(0,0,0),(0,-.78,0)],.09,.05,.008,3),-4.85,HC-.25,.12,area=a); hang('lantern_iron',-4.85,.12,HC-1.03); z.light(-4.85,HC-1.03-top['lantern_iron']+.13,.12,(1,.62,.30),13,.05,'F',.30,7,'lantern'); z.fx('flame',-4.85,HC-1.03-top['lantern_iron']+.08,.12,(.035,.06,.035))
+    h.p('lantern_iron',-9.62,.98,20,None,'c25'); z.light(-9.55,.42,.86,FIRE,4.8,.04,'F',.28,5,'lantern'); z.fx('flame',-9.62,.11,.98,(.03,.055,.03))
     h.skirt(a,.26,.08,seed=5); h.stains(a,20,3.4,4,('decal_mud','decal_soot','decal_scratches','decal_water_stain','decal_fishguts','decal_crack_1','decal_blood_old'),(.8,1.6),away=[(hx,Q0,1.6)])
     for i,(m_,x,q,w,d) in enumerate((('decal_puddle',-4.3,.45,1.4,1.0),('decal_puddle',4.25,.35,1.2,.9),('decal_puddle',5.9,.9,1.3,1.2),('decal_mud',-1.3,.4,1.8,1.4),('decal_mud',2.0,.5,1.8,1.5),('decal_mud',5.1,.1,1.7,1.5),('decal_blood_old',-1.6,-.2,1.1,1.0),('decal_blood_old',1.6,.75,1.0,1.0),('decal_blood_drag',-.7,.55,.9,2.6),('decal_fishguts',1.35,-.95,1.0,.9),('decal_slime',5.4,1.75,1.2,1.0),('decal_slime',-5.0,-.7,1.1,.9),('decal_mud',-7.3,-1.3,1.6,1.1),('decal_bootprints',-4.6,-.55,.9,1.8),('decal_dust',6.1,-.6,1.3,1.2))): h.fd(m_,x,q,w,d,(84 if 'drag' in m_ else r.uniform(0,360)),a=a)
     h.heap(('bone_long','bone_vertebra','bone_rib','tr_rag_a','bone_long','skull_rat','bone_jaw'),4.6,.0,1.3,9,8,a); h.heap(('bone_rib','rock_small_b','bone_vertebra','tr_rag_b'),-5.0,-1.2,.8,5,9,a); h.heap(('bone_long','bone_vertebra','bone_rib'),1.6,.9,.8,5,10,a); h.p('barrel',X1-.40,1.55,0,None,a); h.p('barrel_broken',X0+.42,1.65,40,None,a)
@@ -110,7 +113,7 @@ def build(z):
     h.p('glove_leather',-5.3,Q6+.35,0,None,a); h.p('skull_human_jaw',-3.5,Q7-.32,160,None,a); h.p('bone_rib',-4.2,Q6+.4,0,None,a); h.p('sword_rusty',-2.6,Q7-.42,95,None,a)
     glow=[]
     def shroom(x,q,s,sd,col,pw,area): z.put(PL.mushroom_cluster(sd,'glow',7,s,.16),x,0,q,sd*40,area=area); z.light(x,.22,q,col,pw,.07,'A',.22,3.6,'glow cap'); z.fx('fireflies',x,.8,q,(1.2,1.4,.9),col,.35)
-    shroom(-5.6,Q7-.24,1.1,3,GREEN,1.5,a); shroom(-2.2,Q6+.24,1.2,5,VIO,2.4,a); z.light(-4.0,2.05,qm,VIO,3.2,.15,'A',0,5,'violet air',glow=False)
+    shroom(-5.6,Q7-.24,1.1,3,GREEN,1.5,a); shroom(-2.2,Q6+.24,1.2,5,VIO,2.4,a); z.light(-4.0,2.05,qm,VIO,4.6,.15,'A',0,5,'violet air',glow=False)
     z.mood(a,(.015,.012,.020),2,15,'amb_jungle',.35); z.sound('root_creak',-4.5,1.5,qm,.6,2); z.fx('dust',-8.8,1.3,qm,(4,2,1.4),(1,.8,.5),.5); z.fx('mist',-4,.15,qm,(4.5,.35,3),(.6,.5,.8),.6)
     # ================================================================ a27  the black fruits
     a='a27'; h.paths[:]=[[(X7,qm),(X8,qm)],[(1.52,qm),(1.52,Q6)]]
@@ -123,7 +126,7 @@ def build(z):
     for x,q,yw in ((-.4,Q7-.36,0),(3.3,Q6+.36,0),(5.9,Q7-.34,0),(8.2,Q6+.36,0)):
         for j in range(3): h.p('fruit_black',x+r.normal(0,.16),q+r.normal(0,.10),None,None,a)
     for i,(x,q,sd,c,pw) in enumerate(((.2,Q6+.24,1,VIO,2.4),(3.1,Q7-.24,2,GREEN,1.6),(5.3,Q6+.24,4,VIO,2.6),(7.6,Q7-.24,6,GREEN,1.7),(9.4,Q6+.22,7,VIO,2.2))): shroom(x,q,1.25,sd,c,pw,a)
-    for x in (1.5,4.4,7.0): z.light(x,2.0,qm,(.58,.38,1),3.6,.2,'A',0,4.5,'violet air',glow=False)
+    for x in (1.5,4.4,7.0): z.light(x,2.0,qm,(.58,.38,1),6.0,.2,'A',0,4.5,'violet air',glow=False)
     z.light(1.52,2.2,Q6+.1,(.40,.75,.45),2.2,.2,'A',0,4,'jungle light',glow=False)
     h.p('bucket_wood',2.75,Q6+.30,0,None,a); h.p('basket_empty',4.3,Q7-.36,0,None,a)
     for j in range(4): z.prop('fruit_black',4.3+r.normal(0,.07),.06+.05*j,Q7-.36+r.normal(0,.05),r.uniform(0,360),area=a)

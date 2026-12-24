@@ -2,6 +2,7 @@
 a little more wrong in every room, down to the weeping stump. Everything is made for people three feet tall."""
 from holelib import *
 from holelib.world import *
+from zones._softmoss import soft_moss,MP
 CANDLE=(1,.56,.24); WARM=(1,.60,.30); RED=(1,.22,.09); COLD=(.34,.60,1); MOSS=(.45,1,.26); ROSE=(1,.46,.30)
 COLOURS=('cloth_red_felt','cloth_mustard','cloth_green','cloth_purple_felt','cloth_blue','cloth_polka','cloth_patch')
 def build(z):
@@ -169,7 +170,7 @@ def build(z):
     P_=[(.07,.95+.18*0,.75)]; R.put(tube('rope',spline([(.05,.62,.70),(.20,.50,1.3),(.05,.63,2.0),(.22,.50,2.8),(.05,.62,3.5)],16),.005,5,cap=False).move(0,0,0),R.W-.28,0)      # tins on a string: a poor man's alarm
     for v,y in((1.05,.525),(1.55,.51),(2.45,.52),(3.1,.52)): R.prop('bell_tin',R.W-.12,v,y-.115,hang=True); 
     for i in range(16): v=4.3-abs(g.normal(0,1.1)); s=g.choice([.12,R.W-.12])+g.uniform(-.05,.08); R.put(KT.rock('cave_wall',g.uniform(.02,.06),i,40,.7),s,max(.2,v),0,g.uniform(0,360))
-    R.fd('decal_mud',.7,3.7,1.1,1.1,20); R.fd('decal_gnome_footprints',.65,2.4,.42,.9,3); R.fd('decal_gnome_footprints',.72,.9,.42,.9,-5); RT.moss_patches(z,'c51',6,3,True,(.10,.24),'wall|floor',lump=.03); R.light(.25,3.6,.6,MOSS,.8,'A',0,2.6,'moss',False)
+    R.fd('decal_mud',.7,3.7,1.1,1.1,20); R.fd('decal_gnome_footprints',.65,2.4,.42,.9,3); R.fd('decal_gnome_footprints',.72,.9,.42,.9,-5); MP(z,'c51',6,3,True,(.10,.24),'wall|floor',lump=.03); R.light(.25,3.6,.6,MOSS,.8,'A',0,2.6,'moss',False)
     R.fx('dust',.7,2.4,1.2,(1.2,1.8,4),(.6,.8,1),.6); R.fx('drip',.9,2.9,R.H,(.1,0,.1),rate=.5); R.snd('wind_tunnel_far',.7,4.2,1.2,.4,2.); R.prop('bucket_wood',.24,3.05,0,sc=.75); R.prop('stick',1.15,.95,0,80)
     # ================================================================ 52 gnome home I
     R=Room('a52'); z.mood('a52',(.034,.024,.013),2,14,'amb_gnome',.16)
@@ -200,7 +201,7 @@ def build(z):
     R.fd('decal_straw',.95,2.7,.6,.5,40); R.fd('decal_gnome_footprints',2.25,3.4,.42,.9,2); R.fd('decal_dust',3.6,3.0,1,1,20); R.fx('dust',2.2,2.1,1.3,(3.8,1.8,3.8),(1,.8,.5),1.); R.snd('candle_flutter',tu,tv,.7,.35,1.)
     # ================================================================ c52 the locked back door
     R=Room('c52'); z.mood('c52',(.014,.018,.022),1.5,13,'amb_gnome',.4); skirt(R,.2,.06,seed=2); R.put(BB.doormat(.62,.38),R.W/2,1.20); R.prop('bu_welly_small',.22,1.15,0,10); R.prop('bu_welly_small',.36,1.18,0,-8); R.prop('bu_umbrella',1.2,.85,0,8,sc=.7); R.prop('sack',.26,.45,0,sc=.62); R.prop('pail_water',1.12,.36,0,sc=.8)
-    sconce(R,'E',1.05,1.15,2.2,3); R.fd('decal_mud',.7,.8,.9,.8,10); R.fd('decal_gnome_footprints',.7,.7,.40,.86,4); webs(R,'NW',.4) if False else None; R.wd('chalk_arrow','W',.75,.95,.34,.17); RT.moss_patches(z,'c52',3,2,True,(.08,.18),'wall|floor',lump=.03)
+    sconce(R,'E',1.05,1.15,2.2,3); R.fd('decal_mud',.7,.8,.9,.8,10); R.fd('decal_gnome_footprints',.7,.7,.40,.86,4); webs(R,'NW',.4) if False else None; R.wd('chalk_arrow','W',.75,.95,.34,.17); MP(z,'c52',3,2,True,(.08,.18),'wall|floor',lump=.03)
     # ================================================================ 53 communal kitchen
     R=Room('a53'); z.mood('a53',(.040,.022,.011),2,14,'amb_gnome',.18); z.swap('a53','floor','cobble')
     beam(R,1.15,0,1.15,R.D,seed=6); beam(R,3.45,0,3.45,R.D,seed=7)
@@ -234,7 +235,7 @@ def build(z):
     # ================================================================ little doorways
     for a,u,v,ax in (('c53w',1.33,.69,90),('c53w',.45,.69,90),('c53e',.02,.69,90),('c53n',.665,.69,0)): R=Room(a); R.put(A.rib(1.36,R.H,'wood',seed=int(u*9)+len(a)),u if ax==90 else R.W/2,v if ax==90 else .69,0,ax)
     for a in ('c53w','c53e','c53n','c57w','c57e','c58'): z.mood(a,(.026,.020,.014),2,13,'amb_gnome',.25); skirt(Room(a),.18,.05,seed=len(a))
-    R=Room('c53w'); R.prop('sack_flour',.88,1.18,0,sc=.62); R.prop('crate_small',.95,.20,0,4,sc=.75)
+    R=Room('c53w'); sconce(R,'N',.89,1.12,2.6,3); R.light(.89,.75,2.05,WARM,1.6,'F',0,3,'candle',False); R.prop('sack_flour',.88,1.18,0,sc=.62); R.prop('crate_small',.95,.20,0,4,sc=.75)
     R=Room('c53n'); R.fd('decal_flour',.7,.4,.6,.5,30)
     # ================================================================ 54 hall of portraits
     R=Room('a54'); R.D=1.38; z.mood('a54',(.028,.018,.012),2,17,'amb_gnome',.35); skirt(R,.24,.07,seed=8)
@@ -250,7 +251,7 @@ def build(z):
     R.put(F.bench(1.05,.24,.29,2),7.62,1.38-.17,0,180,col='box'); R.prop('bu_hat_purple_a',7.30,1.20,.29,sc=.72); R.prop('book_d',7.85,1.21,.29,30,sc=.8); R.prop('gn_paint_red',7.62,1.20,.29,40,sc=.9)
     R.put(F.picture_frame('portrait_nook',.38,.475,'wood',5).rot(-14,0,0),6.72,1.31,.0,180)                                                  # and here it is, face out, on the floor
     for u,yw,s in((1.55,90,1),(4.55,90,2),(7.35,90,3)): rug(R,'rug_runner',u,.69,.80,2.7,yw,s)
-    R.put(A.wall_niche(.36,.50,.18,seed=2).scale(1),R.W,.70,.78,-90); R.put(pm('gn_idol_black').scale(1.5),R.W-.11,.70,.852,-90); cands(R,R.W-.10,.58,.852,1,3,'wax_red',p=2.2,sc=.55,col=RED,reach=3); flame(R,R.W-.10,.83,.852+.05,False,.04); R.put(KT.candle(.05,.013,3,'wax_red'),R.W-.10,.83,.852); R.put(pm('fruit_black_small'),R.W-.07,.76,.852)
+    R.put(A.wall_niche(.36,.50,.18,seed=2).scale(1),R.W,.70,.78,-90); R.put(pm('gn_idol_black').scale(1.5),R.W-.11,.70,.852,-90); cands(R,R.W-.10,.58,.852,1,3,'wax_red',p=5.0,sc=.55,col=RED,reach=3); flame(R,R.W-.10,.83,.852+.05,False,.04); R.put(KT.candle(.05,.013,3,'wax_red'),R.W-.10,.83,.852); R.put(pm('fruit_black_small'),R.W-.07,.76,.852)
     R.prop('crate_small',10.32,1.22,0,5,sc=.7) if False else None; R.put(KT.block('wood_dark',.5,.32,.30,.01,3),R.W-.17,.70,0,-90) if False else None
     bunt(R,(4.5,.10,2.16),(8.2,1.28,2.16),10,.12,4); webs(R,'NW',.5); R.fd('decal_gnome_footprints',9.9,1.0,.40,.86,5); R.fx('dust',2.8,.7,1.3,(5,1.6,1.2),(1,.75,.5),.8); R.fx('dust',7.6,.7,1.3,(5,1.6,1.2),(1,.75,.5),.8); R.snd('stone_murmur',10.4,.7,1.,.22,1.2); R.snd('candle_flutter',3.6,.1,1.,.3,1.)
     z.put(lite(A.arch_portal(1.0,2.05,.30,'wood',4,(1.47,2.44)),.62),*(lambda c:(c.x,0,c.y))(AREAS['a54']['W'].exterior.intersection(AREAS['a57']['W'].buffer(.012)).centroid),0,area='a57'); c=AREAS['a54']['W'].exterior.intersection(AREAS['a57']['W'].buffer(.012)).centroid
@@ -278,7 +279,7 @@ def build(z):
     R.fx('drip',2.7,2.2,1.72,(1.4,0,.05),rate=1.2); R.fx('drip',4.6,3.4,R.H,(.4,0,.3),rate=.7); R.fx('mist',2.6,1.6,.15,(4.5,.4,3.2),(.45,.7,1),.6)
     lantern(R,2.20,3.05,1.60,7.0); 
     for u,v,w,a in((2.9,1.5,1.7,10),(1.6,2.5,1.3,70),(4.4,3.3,1.3,130),(.9,3.7,1.2,200),(3.6,2.7,1.1,40)): R.fd('decal_puddle',u,v,w,w*.8,a)
-    R.fd('decal_gnome_footprints',2.15,3.9,.42,.9,8); R.fd('decal_gnome_footprints',2.4,2.6,.42,.9,24); R.wd('decal_water_stain','E',3.4,1.3,1.6,1.4); R.wd('decal_water_stain','N',1.1,1.5,1.4,1.2); R.wd('decal_moss','W',2.4,.5,1.1,.8); R.wd('decal_moss','S',4.6,.4,1.1,.7); RT.moss_patches(z,'a55',12,4,False,(.12,.34),'wall|floor',lump=.035); RT.moss_patches(z,'a55',4,9,True,(.10,.2),'wall',lump=.03); webs(R,'SE',.5)
+    R.fd('decal_gnome_footprints',2.15,3.9,.42,.9,8); R.fd('decal_gnome_footprints',2.4,2.6,.42,.9,24); R.wd('decal_water_stain','E',3.4,1.3,1.6,1.4); R.wd('decal_water_stain','N',1.1,1.5,1.4,1.2); R.wd('decal_moss','W',2.4,.5,1.1,.8); R.wd('decal_moss','S',4.6,.4,1.1,.7); MP(z,'a55',12,4,False,(.12,.34),'wall|floor',lump=.035); MP(z,'a55',4,9,True,(.10,.2),'wall',lump=.03); webs(R,'SE',.5)
     portal(R,'a55','c55','z',1.10,2.18,'brick',2,(1.47,2.44))
     # ================================================================ c55
     R=Room('c55'); R.vN=1.61; z.mood('c55',(.018,.020,.020),2,16,'amb_gnome',.4); skirt(R,.2,.06,seed=14)
@@ -293,6 +294,7 @@ def build(z):
     R.wd('decal_water_stain','N',2.0,1.7,1.5,1.0); R.wd('decal_soot','W',2.2,1.75,.8,.9)
     R.put(F.bunk_bed(4,mats=('cloth_blue','cloth_patch')).scale(-1,1,1),.80,.46,0,90,col='box'); R.put(F.bunk_bed(5,mats=('cloth_patch','cloth_purple_felt')),3.42,.46,0,-90,col='box'); R.put(F.bunk_bed(6,mats=('cloth_tweed','cloth_green')),3.77,3.42,0,180,col='box')
     for i,(u,v,y,c,s) in enumerate(((.95,.42,.44,'cloth_mustard',.62),(.62,.44,1.14,'cloth_red_felt',.66),(3.25,.42,.45,'cloth_patch',.62),(3.60,.44,1.14,'cloth_tweed',.6),(3.75,3.15,.45,'fur_wool',.6),(3.76,3.45,1.14,'cloth_patch',.66))): R.put(F.cloak_heap(c,i,s,.20),u,v,y,i*77)
+    plaster(R,'N',.05,4.18,1.02,2.30,'paper_old',.36,51,3); plaster(R,'E',.05,4.18,1.02,2.30,'paper_old',.36,52,3); lantern(R,2.02,1.98,1.62,9.0); R.light(.95,3.2,1.9,(1,.62,.32),3.0,'F',0,4,'bounce',False)
     tu,tv=2.02,2.22; R.put(F.table(1.2,.70,.5,'rough',12),tu,tv,0,4,q=0,col='box'); T=Top(R,tu,tv,.503,4); T.put(decal('decal_sawdust',.95,.62,.003),0,0); T.prop('gn_idol_wip',-.02,.05,12,sc=1.5); T.prop('gn_idol_pale',.30,-.12,-20,sc=1.1); T.prop('knife_kitchen',.18,.18,50,sc=.55); T.prop('hammer_gnome',-.34,.16,20,sc=.6); T.prop('mug',-.46,-.18,None,sc=.72); T.prop('bread_loaf',.46,.16,None,sc=.55)
     ch=lambda i:tube('wood_fancy',[(0,.010,0),(.035,.011,0),(.075,.010,0)],[.008,.011,.008],6)+box('steel',.065,.003,.008+.003*i,.001).move(.105,.009,0)
     for i in range(4): T.put(ch(i),-.20+.035*i,-.24,0,-80+7*i)
@@ -309,7 +311,7 @@ def build(z):
     for i in range(5): R.put(KT.rod('bark_oak',(0,.05,-.28),(0,.05,.28),.045+.006*(i%3),8).move(.10*(i%3)+.05*(i//3),.088*(i//3),0),.18,3.62,0,4*i-6)
     R.put(KT.block('bark_oak',.30,.30,.30,.05,4,.01).map(lambda v:v),.36,2.98 if False else 4.02,0,20) if False else None; R.prop('axe',.45,3.15,0,40,sc=.6); R.prop('gn_slipper_blue',2.95,2.55,0); R.prop('gn_slipper_blue',2.88,2.70,0); R.prop('gn_slipper_red',1.35,.98,0); R.prop('bu_hat_purple_a',3.0,1.05,0,sc=.76); R.prop('gn_idol_pale',2.72,3.75,0,200,sc=1.6); R.prop('book_b',.40,3.98,0,sc=.8) if False else None
     R.put(box('wood_fancy',.26,.05,.18,.006)+quad('copper',(-.12,.0515,.08),(.12,.0515,.08),(.12,.0515,-.08),(-.12,.0515,-.08)),3.28,3.62,.285,82); R.put(coins(6,.09),3.10,3.62,0,q=0)     # a flat box under the mattress, not quite pushed back
-    sconce(R,'S',2.30,1.24,2.4,2); R.light(2.9,1.9,2.0,(.42,.58,1),1.1,'A',0,4.5,'gloom',False); herbs(R,((1.3,2.7),(2.95,1.9)),seed=4); bunt(R,(.1,3.9,2.2),(4.1,2.75,2.2),10,.16,7,mats=('cloth_tweed','cloth_green','cloth_purple_felt','cloth_sack')); webs(R,'NW NE',.45); R.wall(F.picture_frame('parchment_3',.24,.21,'bark',4),'S',3.0,1.3,.02) ; R.fd('decal_gnome_footprints',1.2,3.5,.42,.9,4)
+    sconce(R,'S',2.30,1.24,2.4,2); R.light(3.2,1.0,2.0,(.42,.58,1),1.8,'A',0,4.5,'gloom',False); herbs(R,((1.3,2.7),(2.95,1.9)),seed=4); bunt(R,(.1,3.9,2.2),(4.1,2.75,2.2),10,.16,7,mats=('cloth_tweed','cloth_green','cloth_purple_felt','cloth_sack')); webs(R,'NW NE',.45); R.wall(F.picture_frame('parchment_3',.24,.21,'bark',4),'S',3.0,1.3,.02) ; R.fd('decal_gnome_footprints',1.2,3.5,.42,.9,4)
     R.fx('dust',2.1,2.1,1.2,(3.6,1.8,3.6),(1,.8,.5),1.1); R.snd('candle_flutter',tu,tv,.7,.3,1.); R.sign('They are all of the same face.',.1,2.3,1.35,.4)
     # ================================================================ 57 tactical room
     R=Room('a57'); z.mood('a57',(.022,.013,.009),2,15,'amb_gnome',.25); skirt(R,.26,.08,seed=17)
@@ -320,7 +322,7 @@ def build(z):
         a=i/10*6.283+.3; dx,dz=.80*cos(a),.46*sin(a); n=2 if i%3==0 else 1
         T.put(D.candle_cluster(n,i+3,'wax_red' if i%4==1 else 'wax_white',.62),dx,dz,q=.42); tp=D.candle_tops(n,i+3,.62)
         for k,(x,y,q) in enumerate(tp): u,v=T.at(dx+x,dz+q); flame(R,u,v,.525+y,False,.046)
-    for dx,dz in((-.55,.0),(.55,.05)): u,v=T.at(dx,dz); R.light(u,v,.525+.26,CANDLE,2.4,reach=4.5,halo=.0,glow=False)
+    for dx,dz in((-.55,.0),(.55,.05)): u,v=T.at(dx,dz); R.light(u,v,.525+.42,CANDLE,2.0,reach=4.5,halo=.0,glow=False)
     for i in range(7): T.prop(('gn_peg_black','gn_peg_red')[i%2 if i<6 else 0],-.35+.10*i+g.uniform(-.03,.03),g.uniform(-.25,.25),None,.012)
     T.prop('chess_king_black',.30,-.12,20,.012,sc=.55); T.prop('dagger_serrated',-.18,.18,35,.012,sc=.55); T.prop('gn_idol_black',.02,.03,-90,.012,sc=1.25); T.prop('mug',.86,.30,None,0,sc=.72); T.prop('quill',.62,.36,20,sc=.8)
     R.sign('The Magical Forest. Every red pin is a tree they want.',tu,tv,.55,.45)
@@ -385,21 +387,21 @@ def build(z):
     lu,lv=2.42,3.12; R.put(KT.chain('iron_chain',[(lu,.10,lv),(lu+.18,.012,lv-.15),(lu+.42,.012,lv-.10),(lu+.62,.012,lv+.14),(lu+.95,.012,lv+.12)],.050,.030,.0050,2),0,0); R.put(KT.torus('leather',.085,.012,16,6,'y').scale(1,1.6,1).move(0,.02,0)+KT.torus('iron_cast',.018,.004,8,4,'y').move(-.10,.02,0)+box('brass',.03,.022,.008,.002).move(.085,.009,0),lu+1.06,lv+.12); R.put(PL.nest_straw(.36,3,True),3.62,3.85,0,20); R.prop('bowl',3.30,3.98,0,sc=.8); [R.prop(n,3.55+g.normal(0,.18),3.70+g.normal(0,.16),.03,sc=.4) for n in('tr_fishbone_b','tr_fishskull','tr_fishbone_a')]; R.fd('decal_straw',3.5,3.8,1.1,1.,70); R.wd('decal_scratches','E',3.75,.45,.6,.5); R.sign('BISCUIT',3.30,3.98,.06,.12)
     # the embroidered forest does not quite cover what it should
     R.wall(F.wall_hanging('hanging_forest',2.05,2.02,2,6,True,.04),'E',1.50,.16,.165,q=0); [R.wall(KT.beam('wood_dark',(0,0,0),(0,0,.20),.05,.05,.008,3),'E',t,2.17) for t in(.58,2.44)]; R.sign('There is a draught behind this cloth.',R.W-.1,2.55,1.1,.3)
-    R.light(R.W-.10,2.66,.55,RED,1.3,'F',0,2.6,'behind',False); R.light(R.W-.09,2.70,1.55,MOSS,.8,'A',0,2.4,'behind',False); R.fd('decal_blood_old',3.85,2.72,.5,.5,40); R.fd('decal_blood_drag',3.75,2.45,.34,1.0,86); z.put(RT.root([[R.x0+R.W,.02,R.z0+3.02],[R.x0+3.95,.05,R.z0+3.10],[R.x0+3.65,.03,R.z0+2.98],[R.x0+3.35,.02,R.z0+3.08]],.035,.006,8,mat='bark_black'),0,0,0,area='a59')
+    R.light(R.W-.16,2.62,.35,RED,5.5,'F',0,4,'behind',False); R.light(R.W-.14,2.70,1.55,(1,.20,.08),2.4,'F',0,3,'behind',False); R.wall(quad('ember',(-.40,.004,0),(.40,.004,0),(.40,.026,0),(-.40,.026,0)),'E',2.37,0,.02,q=0); R.fx('embers',R.W-.25,2.5,.05,(.2,.8,.7),(1,.35,.2),.6); R.fx('mist',R.W-.5,2.5,.08,(3,.25,3),(1,.30,.18),.35); R.fd('decal_blood_old',3.85,2.72,.5,.5,40); R.fd('decal_blood_drag',3.75,2.45,.34,1.0,86); z.put(RT.root([[R.x0+R.W,.02,R.z0+3.02],[R.x0+3.95,.05,R.z0+3.10],[R.x0+3.65,.03,R.z0+2.98],[R.x0+3.35,.02,R.z0+3.08]],.035,.006,8,mat='bark_black'),0,0,0,area='a59')
     R.wall(F.shelf_wall(1.5,2,12,'wood_dark',.30,.20),'N',1.55,1.05)
     for i in (0,2,3,5): u,v,_=R.w('N',.95+.24*i,.12); R.prop(('tankard','gn_plate','mug','tankard','jar_sweets','bottle_wine')[i],u,v,1.253,sc=.72 if i!=5 else .8); R.prop(('bowl','monkey_brass','gn_idol','bowl','gn_idol_black','teapot')[i],u,v,1.553,sc=.8)
     R.put(pm('barrel').scale(.66).rot(90,0,0).move(0,.27,0)+KT.block('wood_dark',.5,.10,.12,.01,4).move(0,0,-.16)+KT.block('wood_dark',.5,.10,.12,.01,5).move(0,0,.16),.42,4.12,.0,90,col='box'); R.fd('decal_puddle',.85,4.05,.5,.45,0); R.put(K.dish_stack(7,5).scale(.8),.34,.34,.29); R.put(F.bench(.8,.26,.29,6),.45,.36,0,0,col='box')
-    lantern(R,2.05,2.18,1.72,5.0); bunt(R,(.1,.6,2.2),(3.9,3.6,2.2),11,.18,11); shrooms(R,.5,3.45,R.H-.18,.6,21); herbs(R,((3.2,1.0),(3.3,3.45)),seed=8); webs(R,'NW SW NE',.4)
+    lantern(R,2.05,2.18,1.72,3.4); bunt(R,(.1,.6,2.2),(3.9,3.6,2.2),11,.18,11); shrooms(R,.5,3.45,R.H-.18,.6,21); herbs(R,((3.2,1.0),(3.3,3.45)),seed=8); webs(R,'NW SW NE',.4)
     R.wall(F.picture_frame('portrait_2',.30,.375,'gold',6),'S',3.0,1.2,.03); R.wall(F.picture_frame('rug_animal',.34,.26,'wood',7),'S',1.2,1.32,.03) if False else None; sconce(R,'S',1.45,1.2,2.2,7)
     R.fd('decal_gnome_footprints',3.3,2.2,.42,.9,90); R.fx('dust',2.1,2.2,1.3,(3.8,1.8,3.8),(1,.75,.5),1.); R.snd('candle_flutter',2.1,1.1,.7,.3,1.); R.snd('stump_laugh_far',4.4,2.4,1.,.35,1.); R.snd('rat_scratch_far',3.7,4.3,.2,.3,1.)
     # ================================================================ 60 altar of the evil stump
     R=Room('a60'); z.mood('a60',(.022,.010,.008),1.2,10,'amb_crypt',.5); su,sv=2.42,2.22
-    R.put(stump_face(ST.evil_stump(1.78,0)).scale(1.04),su,sv,0,-84,q=0); X,Q=R.at(su,sv); [z.cyls.append(dict(c=np.array([X,h/2,Q]),r=r_,hh=h/2,q=[0,0,0,1],surface='wood')) for r_,h in((.44,.92),(.62,.26))]
+    R.put(stump_face(ST.evil_stump(1.34,0)).scale(1.44),su,sv,.33,-84,q=0); R.put(lathe('stone_floor',[(1.06,0),(1.06,.15),(1.02,.17),(.93,.17),(.93,.32),(.89,.34),(0,.34)],22).jitter(.012,3,5).boxuv(),su,sv,0,0,q=0); X,Q=R.at(su,sv); [z.cyls.append(dict(c=np.array([X,h/2,Q]),r=r_,hh=h/2,q=[0,0,0,1],surface='wood')) for r_,h in((.60,1.60),(.80,.68),(1.04,.17),(.92,.34))]
     skirt(R,.24,.08,seed=23); wallroots(R); RT.cards_on_surface(z,'a60',list(RT.ROOT_CARDS),14,(.22,.55),'ceil',6,clear=1.75)
     pile=[N.bone_pile(.52,1),N.bone_pile(.44,2),N.bone_pile(.52,4)]
     for i,(u,v,k,a) in enumerate(((.46,.44,0,20),(3.82,.44,1,100),(3.80,4.06,2,200),(.46,4.06,0,250))):
         R.put(pile[k],u,v,0,a,q=.42); c=(u-.05 if u<2 else u+.05,v-.05 if v<2 else v+.05); z.cyls.append(dict(c=np.array([R.x0+u,.13,R.z0+v]),r=.36,hh=.13,q=[0,0,0,1],surface='bone')); y=.225 if k!=1 else .19
-        cands(R,c[0],c[1],y,5,31+i,'wax_red',p=4.4,live=2,sc=.95,col=RED,reach=4.5,halo=.26); q=(u+(.46 if u<2 else -.46),v+(.12 if v<2 else -.12)); cands(R,q[0],q[1],.0,2,41+i,'wax_red',sc=.7,live=0)
+        cands(R,c[0],c[1],y,5,31+i,'wax_red',p=2.3,live=2,sc=.95,col=RED,reach=4.5,halo=.20); q=(u+(.46 if u<2 else -.46),v+(.12 if v<2 else -.12)); cands(R,q[0],q[1],.0,2,41+i,'wax_red',sc=.7,live=0)
         for j in range(2): R.prop(('bone_long','skull_human','bone_rib','bone_vertebra','skull_gnome','bone_jaw')[(i*3+j)%6],u+(.55 if u<2 else -.55)*g.uniform(.6,1.2),v+(.30 if v<2 else -.30)*g.uniform(.2,1.6),0,sc=.85)
     # one more, under a sheet. somebody has put flowers on it
     hu,hv=2.35,4.02; R.put(G.shroud(1.30,.50,2).scale(.94),hu,hv,0,2,q=.7); R.solid(hu,hv,1.25,.2,.42,0,2,'cloth'); R.put(BB.herb_bundle(3,.30,2).rot(0,0,84).move(-.10,.02,0),hu+.06,hv-.02,.235,25); R.prop('jar_hair',1.42,4.18,0,sc=.9); R.put(lump_('hair_ginger',.10,.045,.08),1.30,3.88); R.prop('dagger_serrated',1.52,3.66,0,60,sc=.5); R.prop('gn_paint_white',3.12,3.70,0) 
@@ -407,8 +409,8 @@ def build(z):
     for u,v,s,a in((1.72,2.25,1.1,20),(2.35,3.05,1.2,140),(3.2,2.5,.9,250),(2.1,1.35,.9,60),(.55,2.7,.6,10)): R.fd('decal_blood_old',u,v,s,s,a)
     R.wd('decal_blood_old','N',2.3,.9,.8,.8,40); R.wd('decal_scratches','S',2.4,1.1,1.1,.8); R.wd('decal_scratches','W',3.6,1.0,.9,.8,20); R.put(RT.root_drape(1.2,1.6,3,'bark_black'),R.W/2,0,.35,0) if False else None
     for i,(t,mt) in enumerate(((1.2,'gn_idol'),(1.75,'gn_idol_pale'),(2.95,'gn_idol_black'),(3.4,'gn_idol'))): R.prop(mt,t,.22,0,math.degrees(math.atan2(su-t,sv-.22)),sc=1.3)
-    R.prop('gn_crown',su+.03,sv-.02,.80,sc=1.25); R.prop('hammer_gnome',3.35,3.2,0,sc=.9); R.prop('bowl',1.28,3.05,0,sc=.9); R.put(lathe('wax_red',[(.066,.050),(0,.050)],12),1.28,3.05)
-    cands(R,su-1.02,sv-.42,0,3,61,'wax_red',p=4.0,sc=.8,col=(1,.40,.18),reach=3.5,halo=.12); cands(R,su-1.00,sv+.50,0,4,62,'wax_red',p=4.0,sc=.8,col=(1,.40,.18),reach=3.5,halo=.12); R.light(su+.55,sv-.55,.20,MOSS,1.8,'A',0,3.6,'sap glow',False); R.light(su,sv,1.45,MOSS,1.6,'A',.0,4,'stump',False); RT.moss_patches(z,'a60',9,6,True,(.08,.24),'wall|floor|ceil',lump=.03)
+    R.prop('gn_crown',su+.03,sv-.02,1.45,sc=1.7); R.prop('hammer_gnome',3.35,3.2,0,sc=.9); R.prop('bowl',1.28,3.05,0,sc=.9); R.put(lathe('wax_red',[(.066,.050),(0,.050)],12),1.28,3.05)
+    cands(R,su-1.20,sv-.44,0,3,61,'wax_red',p=5.5,sc=.8,col=(1,.40,.18),reach=3.5,halo=.12); cands(R,su-1.18,sv+.50,0,4,62,'wax_red',p=5.5,sc=.8,col=(1,.40,.18),reach=3.5,halo=.12); R.light(su-1.30,sv+.02,.62,(1,.42,.16),5.5,'F',0,4,'face light',False); R.light(su+1.15,sv-.75,.45,MOSS,3.2,'A',0,4,'sap glow',False); R.light(su+1.05,sv+.8,.9,(.35,.95,.40),2.4,'A',0,4,'sap glow',False); MP(z,'a60',9,6,True,(.08,.24),'wall|floor|ceil',lump=.03)
     R.fx('mist',su,sv,.12,(3.8,.35,3.8),(.55,.9,.45),.7); R.fx('embers',su,sv,.8,(.5,1.2,.5),(.5,1,.4),.8); R.fx('motes',su,sv,1.2,(3.4,1.6,3.4),(1,.4,.3),.8); R.fx('drip',su+.5,sv+.8,R.H,(.4,0,.4),rate=.4); webs(R,'NW NE SE SW',.5)
     R.snd('stone_murmur',su,sv,.6,.8,1.6); R.snd('stump_laugh_far',su,sv,.6,.9,1.8); R.snd('root_creak',3.4,1.0,1.4,.7,1.6)
 def lite(m,q=.5,floor=60):
@@ -445,7 +447,7 @@ def stump_face(m):
         if a!='bark_black': o.add(a,*b)
     o.add('bark_black',v,f[~k],u); w=Mesh().add('wood_grey',v[f[k]].reshape(-1,3),np.arange(k.sum()*3).reshape(-1,3),np.zeros((k.sum()*3,2))).boxuv(); a,b,c=w.parts['wood_grey']; o.add('wood_grey',a,b,c[:,::-1]*.55)
     sz=lambda x,y,r=.022:float(v[(np.abs(v[:,0]-x)<r)&(np.abs(v[:,1]-y)<r)&(v[:,2]>.2)][:,2].max(initial=.40))
-    for sd in(-1,1): o+=sphere('coal',1,10,8).move(0,-1,0).scale(.040,.021,.016).rot(0,sd*16,-sd*20).move(sd*.074,.446,sz(sd*.074,.446)-.006)      # eyes: two wet black slants
+    for sd in(-1,1): o+=sphere('ember',1,10,8).move(0,-1,0).scale(.040,.021,.016).rot(0,sd*16,-sd*20).move(sd*.074,.446,sz(sd*.074,.446)-.006)      # eyes: two wet black slants
     return o+sphere('coal',1,12,8).move(0,-1,0).scale(.036,.046,.014).rot(14,0,0).move(0,.318,sz(0,.318)-.006)                                       # and a mouth that never closes
 def lump_(mat,x,y,q,seed=1):
     from props._home import lump

@@ -312,14 +312,15 @@
 "tile":1.2,
 "mode":"opaque",
 "double":false,
-"emissive":0.9,
+"emissive":0.495,
 "env":0,
 "sway":0,
 "scroll":[
 0,
 0
 ],
-"surface":"foliage"
+"surface":"foliage",
+"eased":true
 },
 "root_bark":{
 "tex":"root_bark.webp",
@@ -2757,7 +2758,7 @@
 "tile":1.0,
 "mode":"cutout",
 "double":true,
-"emissive":0.9,
+"emissive":0.495,
 "env":0,
 "sway":0.3,
 "scroll":[
@@ -2766,7 +2767,8 @@
 ],
 "surface":"foliage",
 "aspect":0.5,
-"anchor":"top"
+"anchor":"top",
+"eased":true
 },
 "cobweb_corner":{
 "tex":"cobweb_corner.webp",

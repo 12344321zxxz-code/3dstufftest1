@@ -2,6 +2,7 @@
 the east river with the slippery ledge and the waterfall viewpoint over the gorge temple. Emerald, turquoise, sandstone gold."""
 from zones._lizards_kit import *
 from zones._lizards_kit import _tang,_xtal,_peb,_W
+from zones._softmoss import soft_moss,MP
 GG=(.72,1,.26); TURQ=(.18,1,.80); EMER=(.25,1,.42); AMBER=(1,.42,.10); WARM=(1,.60,.26); ICE=(.50,.78,1); ROSE=(1,.42,.60); MOSS=(.42,1,.28)
 def build(z):
     import props.arch as A, props.rocks as K, props.roots as RT, props.plants as PL, props.statues as ST, props.bones as B, props.dungeon as D, props.trogs as T, props.loot as L
@@ -21,8 +22,7 @@ def build(z):
             placed.append((x,q)); z.prop(names[i%len(names)],x,y,q,R.uniform(0,360),R.uniform(-tilt,tilt)*.4,R.uniform(-tilt,tilt)*.4,area=a)
     def glow_moss(p,n,s=.35,power=1.6,seed=0,col=MOSS,a=None,reach=4):
         """self-lit moss cushion on a real surface plus its light"""
-        a=a or area_at(p[0],p[2]) or z.ids[0]; m=Mesh()
-        for k in range(4): t=_tang(n[None],np.array([math.cos(k*2.1+seed),math.sin(k*2.1+seed),.4]))[0]; m+=patch_on_surface('moss_glow',p+t*s*(0 if k==0 else 1.1),n,s*(1 if k==0 else .45),seed*9+k,.05,3,10)
+        a=a or area_at(p[0],p[2]) or z.ids[0]; m=soft_moss(p,n,s*1.1,seed)
         if m.parts: z.put(m,0,0,0,area=a)
         c=p+n*.28; z.light(c[0],c[1],c[2],col,power,.10,'A',.34,reach,'moss'); seed%3==0 and z.fx('motes',c[0],c[1]+.2,c[2],(.9,.9,.9),(.6,1,.5),.35)
     def moss_at(x,y,q,yf,s=.35,power=1.6,seed=0,**k):
@@ -59,7 +59,7 @@ def build(z):
         """ragged algae, plane z=0, top edge uneven around y=h"""
         R=rs(seed); b=Mesh(); n=max(2,int(w/.24)); 
         for i in range(n):
-            u=(i+.5+R.uniform(-.3,.3))/n-.5; hh=h*R.uniform(.45,1.)*(1.15-1.3*abs(u)); top=h*(1.02-.55*u*u)+R.uniform(-.14,.05)*h; b+=hang_card('algae_hang' if i%4!=3 else 'moss_hang',[u*w,top,.025+.05*R.random()],hh*.55+.10,hh,R.normal(0,14),.10,seed*7+i)
+            u=(i+.5+R.uniform(-.3,.3))/n-.5; hh=h*R.uniform(.45,1.)*(1.15-1.3*abs(u)); top=h*(1.02-.55*u*u)+R.uniform(-.14,.05)*h; b+=hang_card(('algae_hang','moss_hang','moss_hang')[i%3],[u*w,top,.025+.05*R.random()],hh*.55+.10,hh,R.normal(0,14),.10,seed*7+i)
         for i in range(n): u=R.uniform(-.5,.5); s=R.uniform(.05,.13); b+=lathe('algae',[(s,0),(s*.75,.02),(0,.03)],8).rot(90,0,0).scale(1,R.uniform(.6,1.4),1).move(u*w,h*(1.0-.5*u*u)+R.uniform(-.1,.05),-.004)
         return b
     def slime_wall(x,q,yf,seed=0,w=1.2,h=1.4,y=.8,a=None): X,Y,Z,yw=z.on_wall(x,q,yf,1.2,0); z.put(curtain(w,h,seed),X,y,Z,yw,area=a)
@@ -78,7 +78,7 @@ def build(z):
     for i,(x,q,s,pw) in enumerate(((cx+.15,cq-.62,.13,4.5),(cx-1.25,cq+.55,.10,2.6),(43.35,26.5,.11,3.0),(39.55,27.4,.09,2.4),(41.2,29.55,.12,3.0),(37.6,25.75,.075,1.7),(35.6,26.65,.07,1.4),(42.75,24.75,.06,1.2))): glob(x,q,s,None,pw)
     for x,q,s in ((cx+.7,cq+.5,.05),(cx-.5,cq-.9,.05),(40.6,28.3,.05),(38.7,26.0,.045),(43.1,27.6,.06)): glob(x,q,s,lit=False)
     rocks(a,edge(a,.95,.20,seed=1,skip=door_near(a,.8)),(.35,1.0),moss=.25,seed=1); rocks(a,[(43.1,29.0),(39.6,29.1),(38.9,27.75)],(.8,1.2),moss=.3,seed=2)
-    K.stalactite_field(z,a,18,1,.15,1.1,gap=.8,away=[(42,24.6,.8)]); K.pebble_scatter(z,a,60,1); RT.moss_patches(z,a,12,1,size=(.15,.45),where='wall|floor'); RT.cards_on_surface(z,a,['roots_hang_1','roots_hang_2','moss_hang'],12,(.3,.7),'ceil',2)
+    K.stalactite_field(z,a,18,1,.15,1.1,gap=.8,away=[(42,24.6,.8)]); K.pebble_scatter(z,a,60,1); MP(z,a,12,1,size=(.15,.45),where='wall|floor'); RT.cards_on_surface(z,a,['roots_hang_1','roots_hang_2','moss_hang'],12,(.3,.7),'ceil',2)
     moss_at(39.5,1.6,27.0,205,.34,1.5,3,col=(.35,.95,.75)); moss_at(42.6,2.1,27,60,.28,1.2,4,col=(.35,.95,.75)); K.flowstone_on_walls(z,a,4,2)
     heap(['tr_bone_a','bone_rib','tr_bone_b','bone_vertebra','bone_jaw','rock_small_b','tooth_big'],cx-.4,cq+.4,2.0,13,1,a); heap(['tr_helmet','tr_spear','tr_boot_flat','tr_leather','tr_belt'],39.6,28.0,.8,5,2,a); heap(['rock_small_a','rock_small_b','rock_small_c','stick'],37.2,26.3,1.8,6,3,a)
     z.put(card('cobweb_sheet',1.1,.8),43.3,2.0,28.6,230,area=a)
@@ -93,7 +93,7 @@ def build(z):
         p,n=wall_at(x,.45,q,yf)
         if p is None: continue
         z.put(join(*[_xtal(.05+.05*(k%3),.009,i*5+k,'crystal_blue').rot(z=-55+k*22).rot(y=k*40) for k in range(6)]).rot(0,0,0),p[0],p[1]-.05,p[2],yf+180,area=a); z.light(p[0]+n[0]*.14,p[1]+.05,p[2]+n[2]*.14,ICE if i%2 else TURQ,.42,.03,'A',.14,2.2,'crystal')
-    K.pebble_scatter(z,a,45,2,size=(.012,.05)); K.stalactite_field(z,a,16,2,.05,.14,mites=0,thick=.6); RT.moss_patches(z,a,9,2,size=(.08,.22),hang=False)
+    K.pebble_scatter(z,a,45,2,size=(.012,.05)); K.stalactite_field(z,a,16,2,.05,.14,mites=0,thick=.6); MP(z,a,9,2,size=(.08,.22),hang=False)
     heap(['tr_bone_b','rock_small_b','stone_small','tr_boot_flat'],42.4,22.3,1.4,6,4,a,free=True,mind=.35); z.fx('drip',42.3,1.0,21.6,(.4,0,1.2),rate=.8); z.sound('drip_cave',42.3,.6,21.8,.4,1.2)
     z.mood(a,(.012,.030,.030),1.5,12,'amb_cavern',.35)
 
@@ -107,7 +107,7 @@ def build(z):
     K.crystals_on_surface(z,a,11,3,(.08,.26)); K.crystals_on_surface(z,a,8,5,(.08,.2),mat='glass_purple')
     for i,(x,q,rx,rz) in enumerate(((40.9,17.6,.85,.7),(39.2,16.0,.6,.8),(38.6,19.4,.8,.5),(41.6,19.6,.7,.45),(40.6,14.6,.5,.6),(36.3,19.7,.75,.4))): puddle(z,x,q,rx,rz,floor_y(x,q,area=a)+.028,seed=i,area=a)
     for x,q in((40.4,18.9),(39.8,13.9),(37.3,20.0)): fd('decal_puddle',x,q,1.1,.9,r.uniform(0,360),a)
-    z.light(40.2,2.2,16.4,(.42,.66,1),2.2,.35,'A',0,6,'seep',False); K.flowstone_on_walls(z,a,7,3,(.03,.10)); K.pebble_scatter(z,a,60,3); RT.moss_patches(z,a,10,3,size=(.12,.36))
+    z.light(40.2,2.2,16.4,(.42,.66,1),2.2,.35,'A',0,6,'seep',False); K.flowstone_on_walls(z,a,7,3,(.03,.10)); K.pebble_scatter(z,a,60,3); MP(z,a,10,3,size=(.12,.36))
     heap(['stalactite_shard','crystal_shard','rock_small_b','stone_flat','crystal_shard'],40.2,16.8,2.6,13,5,a); heap(['mushroom_glow','mushroom_b'],37.6,19.0,.7,6,6,a); z.prop('bucket_iron',42.55,None,18.7,40,area=a); z.prop('tr_boot',35.4,None,19.55,70,area=a)
     for i in range(7): x,q=way[int(r.integers(len(way)))][:2] if i<4 else (r.uniform(38.2,42.6),r.uniform(14.2,19.6)); z.fx('drip',x,2.7,q,(.25,0,.25),rate=.8+.5*r.random())
     z.fx('mist',40.2,.35,17,(4.5,.6,5.5),(.7,.9,1),.6); z.sound('drip_cave',40.3,1.8,16.6,1.0,3.5); z.sound('drip_cave',36.5,1.5,19.8,.6,2)
@@ -116,6 +116,8 @@ def build(z):
     # ================================================================== a43  holes and crevices
     a=a43='a43'; ln=lambda q:(lambda b:(b[0]+b[2])/2)(W(a43).intersection(LineString([(30,q),(50,q)])).bounds)
     paths[:]=[[(ln(q),q) for q in np.arange(-8.2,13.1,1.5)]]; H=Holes(); jobs=[]
+    for i,q in enumerate((10.2,6.9,3.6,-2.6,-5.6)): z.light(ln(q)+.35*(-1)**i,2.15,q,((.34,.90,.62),(.30,.62,.95))[i%2],4.2,.25,'A',0,6,'seep',False)
+    lx=ln(1.9)-.62; lantern(lx,floor_y(lx,1.9,area=a43),1.9,7.5,a=a43); heap(['rope_coil','tr_bone_a','stick'],lx+.05,2.4,.4,3,41,a43,free=True)      # somebody marked the low side passage
     items=[('gem_emerald',(.2,1,.35),1.3),('statuette_unicorn',(1,.72,.25),.9),(None,None,0),('dagger_serrated',(.55,.8,1),.45),('key_iron',(1,.62,.25),.5),(None,TURQ,.45),('scroll',(1,.8,.45),.55),('mummified_rat',None,0),('star_brass',(1,.75,.3),.7),('glove_leather',(.6,.9,.7),.35),(None,None,0),('tr_bone_b',(.9,.3,.25),.35),(None,MOSS,.5),('coin_silver',(.6,.8,1),.4)]
     for i,(nm,col,pw) in enumerate(items):
         q=11.6-i*1.42+(.25 if i%3 else -.2); yf=90 if i%2 else -90; y=(1.28,1.05,1.5,1.18,.92)[i%5]
@@ -143,7 +145,7 @@ def build(z):
         if i%3==0: z.put(hang_card('moss_hang',p+n*.10+[0,rr*1.2,0],.34,.30,yaw_to(n[0],n[2]),.1,i),0,0,0,area=a)
         if i%4==1: wd('decal_slime',ln(p[2]),p[1]-.45,p[2],90 if n[0]<0 else -90,.5,.7,a=a)
     for i,(q,yf,y,c,pw) in enumerate(((10.6,90,2.0,MOSS,1.9),(7.0,-90,1.9,(.3,1,.75),2.0),(3.2,90,2.1,MOSS,1.9),(-2.4,90,1.9,(.3,1,.75),2.0),(-3.9,-90,2.2,MOSS,1.7),(-7.3,90,1.8,TURQ,1.8))): moss_at(ln(q),y,q,yf,.32,pw,i+20,col=c)
-    rocks(a,edge(a,1.5,.16,seed=3,skip=door_near(a,.7)),(.25,.6),moss=.35,seed=3,tris=130); K.stalactite_field(z,a,32,6,.15,1.0,mites=.12,gap=.95); K.flowstone_on_walls(z,a,6,4); K.pebble_scatter(z,a,75,4); RT.moss_patches(z,a,16,4,size=(.12,.4)); RT.cards_on_surface(z,a,['roots_hang_1','roots_hang_3','moss_hang'],20,(.25,.7),'ceil',4)
+    rocks(a,edge(a,1.5,.16,seed=3,skip=door_near(a,.7)),(.25,.6),moss=.35,seed=3,tris=130); K.stalactite_field(z,a,32,6,.15,1.0,mites=.12,gap=.95); K.flowstone_on_walls(z,a,6,4); K.pebble_scatter(z,a,75,4); MP(z,a,16,4,size=(.12,.4)); RT.cards_on_surface(z,a,['roots_hang_1','roots_hang_3','moss_hang'],20,(.25,.7),'ceil',4)
     z.put(K.column_drip(z.ceil(37.95,6.0)-floor_y(37.95,6.0,area=a),8,.16),37.95,None,6.0,area=a,col=None); z.cyls.append(dict(c=np.array([37.95,1.4,6.0]),r=.24,hh=1.4,q=[0,0,0,1],surface='stone')); K.crystals_on_surface(z,a,10,6,(.07,.2))
     for q in(9.5,5.1,1.8,-2.6,-6.4): fd('decal_puddle' if int(q)%2 else 'decal_guano',ln(q)+r.uniform(-.4,.4),q,.9,.8,r.uniform(0,360),a); fd('decal_slime',ln(q),q-1,.7,1.4,r.uniform(-20,20),a); int(q)%2 and z.fx('drip',ln(q)+.3,2.8,q-.6,(.3,0,.6),rate=.6)
     heap(['rock_small_a','stick','tr_bone_b','rock_small_b','stone_flat'],ln(8),8,2.2,6,8,a); heap(['rock_small_b','tr_bone_a','bone_vertebra','stone_small'],ln(-3),-3,2.6,6,9,a); heap(['star_brass','pouch'],ln(3.4),3.4,.7,3,10,a)
@@ -152,9 +154,9 @@ def build(z):
 
     # ================================================================== portals between masonry and cave / rooms
     z.put(A.rib(1.56,2.1,'flat',.30,'sandstone',1),37.50,0,.26,90,area='c44'); z.put(A.rib(1.56,2.1,'flat',.30,'sandstone',2),31.42,0,.26,90,area='c44')
-    z.put(A.arch_portal(1.16,2.16,.42,'pale',3),37.55,0,-6.03,90,area='c45e'); z.put(A.arch_portal(1.16,2.16,.42,'pale',4),27.02,0,-6.03,90,area='c45e')
-    z.put(A.arch_portal(1.16,2.16,.42,'pale',5),22.28,0,-5.94,90,area='c45w'); z.put(A.arch_portal(1.12,2.16,.42,'stone',6),20.62,0,-5.94,90,area='c45w')
-    z.put(A.arch_portal(1.24,2.18,.42,'pale',7),36.05,0,-12.17,90,area='c47'); z.put(A.arch_portal(1.24,2.18,.46,'pale',8),29.78,0,-12.17,90,area='c47'); z.put(A.arch_portal(1.14,2.16,.42,'stone',9),19.89,0,-8.02,0,area='c48')
+    z.put(A.arch_portal(1.04,2.04,.42,'pale',3,fill=(1.42,2.42)),37.55,0,-6.03,90,area='c45e'); z.put(A.arch_portal(1.04,2.04,.42,'pale',4,fill=(1.42,2.42)),27.02,0,-6.03,90,area='c45e')
+    z.put(A.arch_portal(1.04,2.04,.42,'pale',5,fill=(1.42,2.42)),22.28,0,-5.94,90,area='c45w'); z.put(A.arch_portal(1.04,2.04,.42,'stone',6,fill=(1.42,2.42)),20.62,0,-5.94,90,area='c45w')
+    z.put(A.arch_portal(1.12,2.06,.42,'pale',7,fill=(1.54,2.42)),36.05,0,-12.17,90,area='c47'); z.put(A.arch_portal(1.12,2.06,.46,'pale',8,fill=(1.54,2.42)),29.78,0,-12.17,90,area='c47'); z.put(A.arch_portal(1.04,2.04,.42,'stone',9,fill=(1.42,2.42)),19.89,0,-8.02,0,area='c48')
     for s in(-1,1): z.put(A.pillar(2.62,'square',.19,'sandstone',5+s),39.2+s*1.52,0,-8.33,0,area='a46',col='box',surface='stone')
     z.put(A.ceiling_beam(3.5,.34,.36,'sandstone',4,0,False),39.2,3.0,-8.33,0,area='a46')
 
@@ -207,19 +209,19 @@ def build(z):
 
     # ================================================================== corridors c45e c45w c47 c48
     a='c45e'; qc=-6.03; paths[:]=[[(27,qc),(37.6,qc)]]; courses(a,.22,.07,1.8)
-    for i,x in enumerate((29.0,31.1,33.2,35.4)): z.put(A.rib(1.43,2.44,'vault',.24,'sandstone' if i%2 else 'statue_dark',i),x,0,qc,90,area=a)
+    for i,x in enumerate((29.0,31.1,33.2,35.4)): z.put(A.rib(1.34,2.35,'vault',.24,'sandstone' if i%2 else 'statue_dark',i),x,0,qc,90,area=a)
     sconce(30.0,qc,0,1.5,4.2,a); sconce(34.3,qc,180,1.5,4.2,a); moss_at(32.2,.9,qc,180,.24,1.1,41,col=TURQ,a=a); None
     for i,x in enumerate((28.0,32.0,36.5)): slime_wall(x,qc,180*(i%2),i+7,1.1,1.2,.45,a); fd('decal_puddle',x+.7,qc+.1,1.2,.9,i*60,a); wd('decal_water_stain',x+.9,1.0,qc,180*((i+1)%2),1.1,1.3,a=a)
     wd('serpent_panel',28.3,1.1,qc,180,.9,.9,a=a); wd('sign_jorg',32.15,1.35,qc,0,1.7,.26,a=a); [z.put(A.broken_block(k+2,.3),35.0+(k%3-1)*.34,-.02,qc+.60-(k//3)*.2,k*50,area=a) for k in range(5)]; z.put(RT.root_drape(1.0,1.3,3),33.9,1.05,qc-.70,0,area=a)
     heap(['brick_loose','rock_small_b','tr_bone_b','stick','tr_fishbone_b','stone_flat'],32.2,qc,4.6,10,16,a); z.fx('mist',32.3,.25,qc,(9,.35,1.1),(.6,1,.8),.5); z.fx('drip',31.8,2.3,qc,(1,0,.4),rate=.7); z.mood(a,(.014,.030,.018),2,16,'amb_lizard',.55)
     a='c45w'; courses(a,.2,.06); fd('decal_puddle',21.4,-5.9,1.1,.9,20,a); slime_wall(21.4,-5.9,180,3,.9,1.1,.5,a); sconce(21.45,-5.9,0,1.5,3.2,a); heap(['stone_flat','tr_fishbone_b'],21.4,-5.9,.6,3,17,a,free=True); z.mood(a,(.012,.034,.026),2,14,'amb_lizard',.55)
     a='c47'; qc=-12.17; paths[:]=[[(29.7,qc),(36.1,qc)]]; courses(a,.22,.07)
-    for i,x in enumerate((31.4,34.2)): z.put(A.rib(1.57,2.44,'vault',.26,'sandstone',i+4),x,0,qc,90,area=a)
+    for i,x in enumerate((31.4,34.2)): z.put(A.rib(1.47,2.35,'vault',.26,'sandstone',i+4),x,0,qc,90,area=a)
     for s in(0,180): sconce(35.1,qc,s,1.5,3.6,a)
     for i,x in enumerate((30.5,32.8,35.2)): slime_wall(x,qc,180*(i%2),i+11,1.0,1.2,.45,a); fd('decal_slime' if i%2 else 'decal_guano',x,qc,1.2,1.0,i*70,a)
     [z.put(A.broken_block(k+2,.3),32.7+(k%3-1)*.34,-.02,qc+.64-(k//3)*.2,k*50,area=a) for k in range(5)]; wd('sign_jorg',32.8,1.45,qc,180,1.8,.28,a=a); heap(['tr_fishbone_a','tr_bone_a','brick_loose','rock_small_b','driftwood_small'],32.5,qc,2.8,7,18,a); fd('decal_moss',33.4,qc-.3,1.3,1.0,30,a); z.fx('mist',32,.3,qc,(6,.4,1.2),(.6,1,.9),.6); z.mood(a,(.012,.036,.028),2,16,'amb_lizard',.55)
     a='c48'; xc=19.89; paths[:]=[[(xc,.9),(xc,-8.1)]]; courses(a,.2,.06)
-    for i,q in enumerate((-.7,-2.8,-4.7,-6.95)): z.put(A.rib(1.43,2.44,'wood' if i%2 else 'vault',.2,seed=i+9),xc,0,q,0,area=a)
+    for i,q in enumerate((-.7,-2.8,-4.7,-6.95)): z.put(A.rib(1.43 if i%2 else 1.34,2.44 if i%2 else 2.35,'wood' if i%2 else 'vault',.2,seed=i+9),xc,0,q,0,area=a)
     hy=1.66; z.put(T.hook(1.0,2),xc-.53,1.93,-1.75,90,area=a); lantern(xc-.46,hy-.05,-1.75,6.0,'gnome lantern',a); z.put(box('wood_dark',.30,.05,.07,.01),xc-.60,hy-.07,-1.75,area=a)
     z.prop('crate_small',xc+.50,0,-1.55,86,area=a); z.prop('basket_fish',xc+.50,.285,-1.55,80,area=a); z.prop('basket_empty',xc+.46,None,-2.2,30,area=a); z.prop('bu_welly_small',xc-.48,None,-1.1,80,area=a); z.prop('bu_welly_small',xc-.42,None,-1.35,65,area=a); z.prop('rope_coil',xc+.44,None,-3.6,0,area=a); z.prop('oar',xc-.60,None,-3.4,0,-78,area=a)
     for i,q in enumerate((.3,-1.0,-2.4,-3.8,-5.2,-6.6)): fd('decal_gnome_footprints',xc+(-1)**i*.12,q,.5,1.0,180 if i%2 else 4,a)
@@ -227,7 +229,7 @@ def build(z):
 
     # ================================================================== a46  the lizard shrine
     a='a46'; X0,Q0,X1,Q1=W(a).bounds; zc=-12.94; paths[:]=[[(36.1,-12.17),(41.2,-12.6)],[(39.2,-8.3),(39.2,-12.4)],[(39.2,-12.4),(39.2,-16.0)]]
-    alt=slim(ST.lizard_god_altar(6.0,3.3),.72,.4).scale(-1,1,1); z.put(alt,X1,0,zc,-90,area=a,col='mesh',surface='stone'); z.statics[-1]['slim']=1
+    alt=god_relief(slim(ST.lizard_god_altar(6.0,3.3),.72,.4)).scale(-1,1,1); z.put(alt,X1,0,zc,-90,area=a,col='mesh',surface='stone'); z.statics[-1]['slim']=1
     al=lambda x,y,zz:(X1-zz,y,zc+x)            # altar-local (x along the wall seen from the front, zz out of the wall) -> world
     bx,by,bz=al(1.95,1.30,1.35); z.prop('bowl_gecko_gold',bx,by,bz,20,area=a); z.light(bx-.10,by+.30,bz,(1,.74,.28),3.2,.05,'A',.26,4,'gold bowl')
     for i in range(6): z.prop('coin_gold' if i%3 else 'coin_silver',bx+r.uniform(-.05,.05),by+.05+.012*i,bz+r.uniform(-.05,.05),i*40,area=a)
@@ -250,7 +252,7 @@ def build(z):
     for i,(x,q,w) in enumerate(((39.0,-13.2,2.2),(40.2,-11.3,1.8),(37.4,-11.4,1.7),(39.4,-15.2,1.6),(41.0,-13.6,1.6),(38.9,-9.4,1.8))): fd('decal_slime',x,q,w,w*.85,i*57,a); fd('decal_puddle',x+.5,q-.5,w*.75,w*.6,i*77,a); fd(('decal_guano','decal_mud','decal_moss')[i%3],x-.6,q+.5,w*.7,w*.7,i*33,a)
     z.put(T.weed_lump(1,1.5,.6,.24),37.0,0,-16.6,20,area=a); z.put(T.weed_lump(4,1.3,.55,.22),42.6,0,-8.95-.2,170,area=a) if False else None; z.put(D.driftwood(3,1.3),38.9,0,-17.2,5,area=a)
     for i,(x,q) in enumerate(((37.1,-12.9),(39.9,-14.4),(38.6,-10.9),(41.5,-9.0))): z.put(D.guano_mound(.24,i).remat('mud_floor'),x,0,q,i*40,area=a) if clear(x,q,.3) else None
-    wd('decal_crack_1',38,1.2,-11,180,1.6,1.6,a=a); wd('decal_moss',38,.8,-12.9-1.4,-90,1.5,1.5,a=a); RT.moss_patches(z,a,14,8,size=(.15,.45),where='wall|ceil'); RT.cards_on_surface(z,a,['moss_hang','algae_hang'],16,(.3,.8),'ceil',8,clear=2.1)
+    wd('decal_crack_1',38,1.2,-11,180,1.6,1.6,a=a); wd('decal_moss',38,.8,-12.9-1.4,-90,1.5,1.5,a=a); MP(z,a,14,8,size=(.15,.45),where='wall|ceil'); RT.cards_on_surface(z,a,['moss_hang','algae_hang'],16,(.3,.8),'ceil',8,clear=2.1)
     heap(['tr_fishbone_a','tr_bone_a','tr_fish_rot_a','bone_rib','tr_fishskull','tr_bone_b','skull_lizard'],38.8,-15.8,2.4,8,20,a); heap(['tr_fishbone_b','rock_small_b','brick_loose','tr_bone_b','bone_vertebra','horn_hunting'],37.6,-9.6,1.5,7,21,a); heap(['tr_fish_rot_b','candle_stub','eggshell_half','tr_bone_b','coin_gold'],41.2,zc,1.5,9,22,a)
     z.fx('mist',39.6,.2,zc,(6,.35,7.5),(.5,1,.55),.7); z.fx('dust',40,1.8,zc,(5,2.6,7),GG,1.0); z.fx('shaft',42.6,3.4,zc,(1.6,3.2,2.2),(.30,.75,.45),1.0); z.fx('drip',40.0,3.2,-11.8,(.5,0,.8),rate=1.0); z.fx('drip',38.2,2.8,-14.6,(.5,0,.8),rate=.8); z.sound('moss_hum',42.8,1.6,zc,.5,2.5); z.sound('drip_cave',38.5,2,-14,.5,2); z.sound('waterfall_roar',37.2,1.5,-16.9,.25,2.5)
     z.mood(a,(.012,.042,.022),3,20,'amb_lizard',.7)
@@ -261,7 +263,7 @@ def build(z):
     z.put(B.fish_skeleton_big(1.45,1),26.2,floor_y(26.2,-11.0,area=a)+.01,-11.0,205,area=a); z.put(B.fish_skeleton_big(.9,3),28.2,floor_y(28.2,-11.45,area=a)+.01,-11.45,40,area=a); z.put(T.weed_lump(3,1.2,.5,.2),24.1,floor_y(24.1,-11.0,area=a)-.02,-11.0,20,area=a)
     for i in range(17): t=i/16; x,q=29.0-t*5.6,-12.2+1.2*math.sin(t*2.6)+(-1)**i*.17; print3(z,x,q,-84+18*math.sin(t*5),.17,a)
     for i in range(6): x,q=26.4+i*.36,-12.9+.12*i+(-1)**i*.15; print3(z,x,q,70,.15,a)
-    rocks(a,edge(a,1.15,.18,seed=6,skip=lambda x,q:W('riverE').distance(Point(x,q))<1.2 or W('c47').distance(Point(x,q))<.7 or W('a48').distance(Point(x,q))<.5),(.4,1.1),moss=.4,seed=6,mat='cave_wet'); K.stalactite_field(z,a,20,8,.2,1.3,mites=0); K.pebble_scatter(z,a,70,6); K.flowstone_on_walls(z,a,3,6); RT.moss_patches(z,a,14,6,size=(.15,.5),where='wall|ceil')
+    rocks(a,edge(a,1.15,.18,seed=6,skip=lambda x,q:W('riverE').distance(Point(x,q))<1.2 or W('c47').distance(Point(x,q))<.7 or W('a48').distance(Point(x,q))<.5),(.4,1.1),moss=.4,seed=6,mat='cave_wet'); K.stalactite_field(z,a,20,8,.2,1.3,mites=0); K.pebble_scatter(z,a,70,6); K.flowstone_on_walls(z,a,3,6); MP(z,a,14,6,size=(.15,.5),where='wall|ceil')
     moss_at(27.5,1.7,-11.2,20,.42,2.8,51,a=a,col=(.4,1,.4)); moss_at(24.6,1.5,-11,0,.34,2.0,52,a=a,col=TURQ); moss_at(28.6,1.3,-13.6,90,.34,2.2,53,a=a,col=MOSS); z.light(26.6,2.9,-12.2,(.45,.85,1),3.6,.3,'A',0,7,'river light',False)
     heap(['tr_fishbone_a','tr_fishbone_b','tr_fishskull','driftwood_small','tr_bone_b','stone_flat','tr_fish_head'],26.8,-10.7,2.6,15,23,a); z.prop('skull_gnome',27.6,None,-10.05,150,area=a); z.prop('bu_hat_red_b',27.95,None,-9.95,40,12,0,area=a); z.prop('dagger_serrated',27.25,None,-10.35,70,area=a); heap(['coin_silver','coin_silver','coin_copper'],27.5,-10.4,.45,8,24,a,free=True,mind=.05); heap(['driftwood_small','stick','tr_wood_b'],24.6,-10.4,1.2,6,25,a)
     for x,q in((27.0,-12.9),(25.0,-11.9)): fd('decal_puddle',x,q,1.2,.9,r.uniform(0,360),a)
@@ -272,7 +274,7 @@ def build(z):
     px_,pq=21.45,-9.62; z.put(post(1.75,.045,2,lean=(2,-4)),px_,None,pq,area=a); fy=floor_y(px_,pq,area=a); z.put(tube('iron_cast',[(0,0,0),(.12,.05,0),(.24,.03,0)],.010,5)+tube('iron_cast',[(.24,.03,0),(.24,-.05,0)],.006,4),px_-.1,fy+1.66,pq,150,area=a); lx,lq=px_-.1+.24*math.cos(math.radians(150)),pq-.24*math.sin(math.radians(150)); lb=prop_mesh('lantern_iron').bounds()[1][1]; z.put(prop_mesh('lantern_iron'),lx,fy+1.62-lb,lq,30,area=a); z.light(lx,fy+1.62-lb+.13,lq,WARM,8.5,.05,'F',.40,8,'fishing lantern'); z.fx('flame',lx,fy+1.62-lb+.07,lq,(.035,.07,.035))
     z.prop('stool_small',20.75,None,-9.95,20,area=a); z.prop('bottle_flask',21.05,None,-9.75,10,area=a); z.prop('mug',21.10,None,-10.0,140,area=a); z.prop('basket_fish',20.3,None,-10.1,30,area=a); z.prop('bucket_wood',19.6,None,-9.4,0,area=a); z.prop('hat_felt_red',20.75,floor_y(20.75,-9.95,area=a)+prop_mesh('stool_small').bounds()[1][1]+.005,-9.95,200,area=a); z.prop('bread_loaf',21.3,None,-9.35,area=a); z.put(T.rod_stand(6),19.35,None,-9.9,60,area=a); z.prop('rope_coil',18.9,None,-9.8,area=a); z.prop('crate_small',21.9,None,-9.25,15,area=a)
     for i in range(7): t=i/6; fd('decal_gnome_footprints',19.95+t*.7,-8.4-t*1.5,.42,.8,155+(-1)**i*8,a)
-    heap(['tr_float','fish_a','fish_b','stone_flat','tr_fishbone_b','stick'],20.2,-9.8,1.6,8,26,a); rocks(a,[(17.8,-10.6),(18.6,-10.2),(22.3,-9.7),(18.2,-11.1)],(.5,1.0),moss=.45,seed=8,mat='cave_wet'); K.stalactite_field(z,a,14,9,.15,.7,mites=0); K.pebble_scatter(z,a,40,8); moss_at(20.5,1.2,-9.8,-60,.26,1.4,55,a=a,col=TURQ); RT.moss_patches(z,a,8,9)
+    heap(['tr_float','fish_a','fish_b','stone_flat','tr_fishbone_b','stick'],20.2,-9.8,1.6,8,26,a); rocks(a,[(17.8,-10.6),(18.6,-10.2),(22.3,-9.7),(18.2,-11.1)],(.5,1.0),moss=.45,seed=8,mat='cave_wet'); K.stalactite_field(z,a,14,9,.15,.7,mites=0); K.pebble_scatter(z,a,40,8); moss_at(20.5,1.2,-9.8,-60,.26,1.4,55,a=a,col=TURQ); MP(z,a,8,9)
     z.fx('mist',20,-.6,-11.5,(4,.7,2.4),(.75,1,1),.7); z.sound('river_rush',20,-1.2,-12.8,.7,3.5); z.mood(a,(.016,.034,.036),3,24,'amb_river',.55)
     river(z,locals())
     keep_=[i for i,q in enumerate(z.statics) if q['mesh'].tris()>420 and not q.get('slim')]          # triangle diet: everything lumpy loses what nobody sees
@@ -298,12 +300,12 @@ def river(z,G):
         if bridge(x) or x>39.6 or x<8.3 or bays.distance(p)<.9 or (x>27.5 and W.exterior.distance(p)<.3 and q>-24.9+(38-x)*0 and _south(W,x,q)): continue
         s=r.uniform(.7,1.7); b+=rock_big(int(r.integers(9)),.8,'cave_wet',110,.8).scale(s/.8,s/.8*r.uniform(.8,1.3),s/.8).rot(0,r.uniform(0,360),0).move(x,-2.75,q)
     b+=moss_layer(b,amount=.30,thick=.05,seed=3); z.put(b,0,0,0,area=a,col='mesh',surface='wet')
-    K.stalactite_field(z,a,34,11,.3,1.8,mites=0,away=[(39.5,-26.8,2.2),(13.8,-12.5,2.0)]); K.flowstone_on_walls(z,a,4,11,(.05,.12),box=(8,-24,27,-10)); RT.moss_patches(z,a,12,11,size=(.2,.7),where='wall'); K.crystals_on_surface(z,a,7,11,(.12,.4)); RT.cards_on_surface(z,a,['algae_hang','moss_hang'],20,(.4,1.0),'wall',11,ymin=2.0,ymax=4.6)
+    K.stalactite_field(z,a,34,11,.3,1.8,mites=0,away=[(39.5,-26.8,2.2),(13.8,-12.5,2.0)]); K.flowstone_on_walls(z,a,4,11,(.05,.12),box=(8,-24,27,-10)); MP(z,a,12,11,size=(.2,.7),where='wall'); K.crystals_on_surface(z,a,7,11,(.12,.4)); RT.cards_on_surface(z,a,['algae_hang','moss_hang'],20,(.4,1.0),'wall',11,ymin=2.0,ymax=4.6)
     for i,(px,py,yf,s,pw,c) in enumerate(((1235,460,170,.36,2.4,MOSS),(1390,455,160,.40,2.6,TURQ),(1500,430,-140,.38,2.4,MOSS),(1575,370,-110,.40,2.8,TURQ),(1640,250,-150,.42,2.8,MOSS),(1735,185,-170,.40,2.6,TURQ),(1255,455,10,.34,2.0,TURQ))): x,q=P(px,py); moss_at(x,.3+.5*(i%3),q,yf,s,pw,60+i,a=a,col=c,reach=7)
     for i,(px,py) in enumerate(((1420,450),(1560,400),(1640,290),(1760,180))): x,q=P(px,py); z.light(x,1.7,q,(.30,.72,.95),[5,7,9,9][i],.35,'A',0,10,'river sheen',False)
     for px,py,s in((1210,450,1),(1400,460,1),(1530,420,1),(1600,320,1.1),(1660,240,1.2),(1750,180,1.4),(1835,165,1.8)): x,q=P(px,py); z.fx('mist',x,-1.2,q,(4.5*s,.9*s,3.2),(.75,1,1),.6+.3*s); z.sound('river_rush',x,-1.3,q,.65,3.5)
     # --- the slippery ledge
-    ins=W.buffer(-.44).exterior; bd=W.exterior; pts=[(29.15,-.10,-13.75),(28.75,-.20,-14.55)]
+    ins=W.buffer(-.44).exterior; bd=W.exterior; pts=[(29.45,-.95,-13.05),(29.15,-.12,-13.75),(28.75,-.20,-14.55)]
     for (px,py),y in zip(((1622,382),(1630,345),(1642,325),(1650,303),(1668,290),(1680,272),(1700,250),(1720,235),(1740,222),(1770,214),(1800,206),(1822,204)),(-.34,-.50,-.66,-.80,-.84,-.74,-.80,-.68,-.56,-.62,-.50,-.42)):
         p=ins.interpolate(ins.project(Point(*P(px,py)))); pts.append((p.x,y,p.y))
     led=ledge_path(pts,.98,1.0,3,'cave_wet',4600); led+=moss_layer(led,amount=.10,thick=.02,seed=5,up=.75) if False else Mesh(); z.put(led,0,0,0,area=a,col='mesh',surface='wet')
@@ -320,19 +322,20 @@ def river(z,G):
         fd=G['fd']; fd('decal_puddle' if i%2 else 'decal_moss',c[0],c[2],.6,.6,i*63,a) if False else None
     for s in np.arange(.6,Lh[-1],2.1): c=at(s); z.put(join(*[_peb(int(r.integers(6)),'cave_wall').scale(r.uniform(.015,.04)).move(r.uniform(-.35,.35),.01,r.uniform(-.35,.35)) for _ in range(7)]),c[0],c[1],c[2],area=a)
     c=at(5.2); z.prop('bu_welly_small',c[0],c[1]+.06,c[2],30,area=a); c=at(9.4); z.prop('tr_float',c[0],c[1]+.06,c[2],area=a); c=at(12.0); z.prop('tr_hook_loose',c[0],c[1]+.06,c[2],70,area=a)
+    z.put(rock_big(3,.8,'cave_wet',240,.8).scale(1.5,1.0,1.3).rot(0,40,0),28.72,-.92,-13.85,0,area=a,col='mesh',surface='wet')      # closes the end of the ledge under the sand
     # --- viewpoint platform
     PY=-.36; plat=ledge_path([(38.35,PY-.03,-24.85),(39.3,PY,-25.15),(40.3,PY,-25.45),(41.15,PY,-25.62)],1.75,2.6,9,'cave_wet',2600); z.put(plat,0,0,0,area=a,col='mesh',surface='wet')
     ax=np.array([.93,0,-.36]); sd_=np.array([.36,0,.93]); e0=np.array([41.25,PY,-25.65])
     for i in range(9): u,v=(i//3)*.62-1.45,(i%3-1)*.50; c=e0+ax*u+sd_*v; z.put(box('sandstone',.60,.07,.47,.018).jitter(.008,6,i),c[0],PY-.035+.008*(i%2),c[2],math.degrees(math.atan2(-ax[2],ax[0]))+r.uniform(-3,3),area=a)
     for s in(-1,1):
-        c=e0+ax*.32+sd_*s*.66; yw=yaw_to(ax[0],ax[2]); z.put(box('sandstone',.34,.42,.34,.03)+box('sandstone',.42,.07,.42,.02).move(0,.42,0)+lizard_colossus(1500).scale(.36).move(0,.47,.03),c[0],PY-.05,c[2],yw,area=a); z.solid(c[0],PY,c[2],.40,1.0,.40,yw)
+        c=e0+ax*.32+sd_*s*.66; yw=yaw_to(ax[0],ax[2]); z.put(box('sandstone',.34,.42,.34,.03)+box('sandstone',.42,.07,.42,.02).move(0,.42,0)+lizard_colossus(3600).scale(.46).uvscale(.7).move(0,.47,.03),c[0],PY-.05,c[2],yw,area=a); z.solid(c[0],PY,c[2],.40,1.0,.40,yw)
     p0,p1=e0+ax*.34-sd_*.47+[0,.56,0],e0+ax*.34+sd_*.47+[0,.56,0]; z.put(tube_between('iron_chain',p0,p1,.022,.10,10,6),0,0,0,area=a); c=e0+ax*.36; z.solid(c[0],PY,c[2],1.2,.62,.08,yaw_to(ax[0],ax[2]))
     for (bx_,by_,bz_),(hx,hy,hz),sd2 in (((40.05,-3.,-22.35),(1.0,9.3,2.45),1),((40.35,-3.,-31.0),(.85,9.3,2.1),2)):      # cliff on both sides of the cave mouth
         f=lambda p,c=(bx_,by_,bz_),h=(hx,hy,hz),k=sd2: (sd_box(p,c,h,.35)-.55*fbm(p*.55+k*9,4)-.18*ridge(p*1.3+k,3)*(1-.6*np.exp(-((p[:,1]-.6)/1.3)**2)))*.8
         z.put(sculpt('cave_wet',f,[bx_-hx-.6,by_-hy,bz_-hz-.6],[bx_+hx+.6,by_+hy,bz_+hz+.6],res=.24,tris=1700),0,0,0,area=a,col='mesh' if sd2==1 else None,surface='stone')
     c=np.array([40.15,PY+1.62,-24.72]); g=lathe('bronze',[(0,-.12),(.04,-.12),(.08,-.07),(.16,-.01),(.175,.02),(.15,.02),(.0,-.04)],14)
     for q in(-1,0,1): g+=tube('bronze',spline([(q*.12,-.30,.42),(q*.10,-.30,.18),(q*.11,-.12,.10),(q*.15,.05,.02),(q*.12,.12,-.03)],9),[.026,.022,.019,.016,.012,.004],6)
-    g+=join(*[rock('ember' if k%2 else 'coal',.06,k,26).move(.06*math.cos(k*1.6),-.03,.06*math.sin(k*1.6)) for k in range(4)]); z.put(g,*c,area=a); z.fx('fire',c[0],c[1]-.02,c[2],(.30,.46,.30),(.55,1.05,.34)); z.light(c[0],c[1]+.26,c[2]-.30,GG,3.4,.07,'F',.45,8,'greenfire'); z.fx('embers',c[0],c[1]+.1,c[2],(.3,1.4,.3),(.5,1.6,.5),.6)
+    g+=join(*[rock('ember' if k%2 else 'coal',.06,k,26).move(.06*math.cos(k*1.6),-.03,.06*math.sin(k*1.6)) for k in range(4)]); z.put(g,*c,area=a); z.fx('fire',c[0],c[1]-.02,c[2],(.30,.46,.30),(.55,1.05,.34)); z.light(c[0],c[1]+.26,c[2]-.30,GG,6.5,.07,'F',.45,8,'greenfire'); z.light(40.55,PY+1.35,-25.75,(1,.70,.30),2.6,.1,'F',0,3.5,'temple glow',False); z.fx('embers',c[0],c[1]+.1,c[2],(.3,1.4,.3),(.5,1.6,.5),.6)
     # --- rocks at the lip that split the water
     b=Mesh()
     for i,(x,q,s,y) in enumerate(((39.5,-28.6,1.7,-2.9),(39.9,-27.75,1.0,-2.75),(39.75,-26.6,.75,-2.45),(38.7,-28.9,1.5,-2.7),(37.4,-28.2,.9,-2.6),(40.0,-26.35,.9,-2.8),(36.4,-26.4,.8,-2.55))): b+=rock_big(i+1,.8,'cave_wet',240,1.0).scale(s/.8,s/.8*1.25,s/.8).rot(0,i*77,0).move(x,y,q)
@@ -357,7 +360,7 @@ def gorge(z,a,MX,r):
     keep=~((c[:,0]<45)&(c[:,2]>-29.6)&(c[:,2]<-23.9)&(c[:,1]>-12)&(c[:,1]<5.6)&(nn[:,0]>.25)); z.put(Mesh().add('cave_wet',V,F[keep],V[:,:2]).boxuv().uvscale(.45),0,0,0,area=a)
     # rim of the cave mouth
     b=Mesh()
-    for i,(y,q,s) in enumerate(((4.9,-28.6,2.6),(5.6,-26.8,2.4),(5.0,-24.9,2.2),(3.0,-23.5,2.1),(1.2,-23.55,1.7),(-.6,-23.6,1.7),(-2.8,-24.1,2.2),(-5.2,-24.2,2.4),(-7.6,-24.4,2.6),(-9.8,-24.6,2.8),(3.0,-29.7,2.3),(.8,-29.8,2.2),(-1.4,-29.7,2.2),(-3.8,-29.6,2.4),(-6.4,-29.5,2.6),(-9,-29.3,2.8),(-10.6,-27,2.6))): b+=rock_big(i%8,.8,'cave_wet',170,1.).scale(s/.8*.7,s/.8,s/.8).rot(r.uniform(-15,15),i*67,0).move(41.0+(.5 if y<-9 else 0),y-s*.45,q)
+    for i,(y,q,s) in enumerate(((4.9,-28.6,2.6),(5.6,-26.8,2.4),(5.0,-24.9,2.2),(3.0,-23.5,2.1),(1.2,-23.55,1.7),(-.6,-23.6,1.7),(-2.8,-24.1,2.2),(-5.2,-24.2,2.4),(-7.6,-24.4,2.6),(-9.8,-24.6,2.8),(3.4,-29.9,3.3),(1.2,-30.0,3.2),(-1.2,-29.9,3.0),(-3.8,-29.6,2.4),(-6.4,-29.5,2.6),(-9,-29.3,2.8),(-10.6,-27,2.6))): b+=rock_big(i%8,.8,'cave_wet',170,1.).scale(s/.8*.7,s/.8,s/.8).rot(r.uniform(-15,15),i*67,0).move(41.0+(.5 if y<-9 else 0),y-s*.45,q)
     b+=moss_layer(b,amount=.4,thick=.10,seed=2,freq=1.2,subdiv=False); z.put(b,0,0,0,area=a)
     # the lake
     lk=grid('water_still',44,42,14,14); z.put(lk.uvscale(.7),61,LY,-33,area=a)
@@ -408,3 +411,13 @@ def gorge(z,a,MX,r):
         z.fx('mist',x,LY+1,q,(4,2.4,4),(.5,1,.95),1.2)
     for x,y,q,sx,sy,sz,k in((44.5,-9.3,-27,6,3.0,7,2.2),(50,-9.6,-29,9,2.2,12,1.5),(58,-9.8,-31,10,1.6,14,1.2),(64,-9.5,-34,14,1.8,14,1.0),(43.2,-5,-27,3,5,5,1.5)): z.fx('mist',x,y,q,(sx,sy,sz),(.45,1,.92),k)
     z.fx('steam',42.2,-9.8,-27,(3.5,5,4),(.7,1,1),2.2); z.fx('fireflies',52,-5,-30,(16,7,16),(.5,1,.8),1.6); z.fx('shaft',58,8,-33,(6,18,6),(.10,.35,.40),1.5)
+def god_relief(m):
+    """the wall slab behind the god goes to dark stone so that the figure stands out; two burning eyes"""
+    v,f,u=m.parts['sandstone']; c=v[f].mean(1); k=c[:,2]<.40; o=Mesh()
+    for a,b in m.parts.items():
+        if a!='sandstone': o.add(a,*b)
+    o.add('sandstone',v,f[~k],u); o.add('statue_dark',v,f[k],u)
+    for s in(-1,1):
+        q=v[(np.abs(v[:,0]-s*.30)<.05)&(np.abs(v[:,1]-2.10)<.06)]
+        if len(q): o+=sphere('ember',.075,10,7).move(s*.30,2.10,float(q[:,2].max())-.02)
+    return o

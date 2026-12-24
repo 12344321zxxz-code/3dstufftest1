@@ -2,6 +2,7 @@
 Emptiness and scale: cold shafts from the roof, a chain of small crystal / fungus / lantern lights that pulls the eye east to the fires."""
 from holelib import *
 from holelib.world import *
+from zones._softmoss import soft_moss,MP
 FIRE=(1,.55,.22); LAMP=(1,.66,.32); COLD=(.55,.78,1); GREEN=(.45,1,.30); CYAN=(.25,.85,1); TEAL=(.22,.75,.70); GHOST=(.40,.66,1); VIOLET=(.62,.35,1)
 def build(z):
     import props.arch as A, props.rocks as K, props.roots as RT, props.plants as PL, props.statues as ST, props.dungeon as D, props.trogs as TR, props.bones as BN, props.glade as GL, props.kitchen as KI
@@ -56,7 +57,7 @@ def build(z):
         V=np.vstack(rings); k=len(th); F=[]
         for i in range(len(rings)-1):
             for j in range(k): a0,b0,c0,d0=i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j; F+=[[a0,b0,c0],[a0,c0,d0]]
-        m=Mesh().add('cave_wall' if is_cave(a) else 'statue_dark',V,np.array(F),np.zeros((len(V),2))); T=V[np.array(F)][:k*2]; nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); m=m if (nn*(T.mean(1)-[x,top,q])).sum()>0 else m.flip()
+        m=Mesh().add('cave_wet' if is_cave(a) else 'statue_dark',V,np.array(F),np.zeros((len(V),2))); T=V[np.array(F)][:k*2]; nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); m=m if (nn*(T.mean(1)-[x,top,q])).sum()>0 else m.flip()
         z.put(m.boxuv(),0,0,0,area=a); y=top-max(.10,L*.22); z.light(x,y,q,col,power,.05,'A',.40 if L>.5 else 0,12,'sky',glow=L>.5)
         H=top-L; z.fx('shaft',x,H,q,(1.0+rad*2,H-.05,1.0+rad*2),tuple(c*lvl for c in col),1.2 if shaft is None else shaft); L>.5 and z.fx('motes',x,H*.45,q,(1.2,H*.8,1.2),col,1.0); return H
     def frame(did,style='stone',seed=0,d=None,h=None):
@@ -114,10 +115,10 @@ def build(z):
     cl=LineString([P(1748,1108),P(1748,1350)]); strata(cl,(5.5,6.6,7.7),(.5,.65,.6),seed=40,step=.45)
     K.stalactite_field(z,a,38,3,.4,2.7,mites=.12,thick=1.25)
     for i,(px,py,L,R) in enumerate(((985,1292,3.1,.30),(1130,1215,2.6,.27),(1305,1300,3.4,.33),(1490,1175,3.0,.30),(1700,1150,2.7,.28),(1680,1325,3.3,.34))): x,q=P(px,py); z.put(K.stalactite(L,R,i+4),x,z.ceil(x,q)+.05,q,i*70,area=a)
-    K.pebble_scatter(z,a,90,5); RT.moss_patches(z,a,12,2,size=(.25,.7),where='wall|floor',ymax=2.6,hang=False)
+    K.pebble_scatter(z,a,90,5); MP(z,a,12,2,size=(.25,.7),where='wall|floor',ymax=2.6,hang=False)
     # --- west: the last breath of the root faces, green and warm
     x,q=P(594,1281); z.put(opt(RT.root_arch,1.35,2.0,.45,3,4,.075),x,0,q,90,area=a)
-    RT.roots_on_walls(z,a,9,7,(.02,.06),box=(-20.6,25,-14.8,28.5),tendrils=False,length=(1.,2.6)); RT.moss_patches(z,a,9,5,True,(.16,.42),box=(-20.6,24.5,-13.4,28.5)); K.stalactite_field(z,a,9,8,.15,.5,mites=0,box=(-19.6,25,-15,28.5))
+    RT.roots_on_walls(z,a,9,7,(.02,.06),box=(-20.6,25,-14.8,28.5),tendrils=False,length=(1.,2.6)); MP(z,a,9,5,True,(.16,.42),box=(-20.6,24.5,-13.4,28.5)); K.stalactite_field(z,a,9,8,.15,.5,mites=0,box=(-19.6,25,-15,28.5))
     glow(*(lambda p:(p[0],1.25,p[1]+.5))(P(612,1278)),GREEN,3.2,.5); glow(*(lambda p:(p[0],.5,p[1]))(P(655,1290)),GREEN,1.8,.35); None
     z.fx('mist',-18.3,.25,26.6,(4.5,.6,1.6),(.6,1,.5),.9); z.fx('fireflies',-18,1.1,26.7,(4,1.2,1.2),(.6,1,.35),.7); z.sound('moss_hum',-18.3,1.,26.7,.6,2); z.sound('root_creak',-20,1.8,26.6,.5,2)
     # --- mouths of the three stone passages
@@ -189,7 +190,8 @@ def build(z):
         yb=.3+i*.29
         if i in(4,9,10): continue
         X_=np.interp(yb,[0,H*.5,H+.5],[1.40,1.12,1.10]); S+=rod('wood_rough',(X_,yb,-.28),(X_,yb+(.10 if i==7 else 0),.18),.017,5)
-    z.put(S,bx,0,bq,0,area=a)
+    z.put(S,bx,0,bq,0,area=a); hanglamp(bx+1.18,bq-.50,H-.14,.55,10,a)      # somebody still lights the lamp up here
+    crystal(7.2,25.85,5,.62,4.6)
     e0=np.array([12.45,H+.08,24.9]); e1=np.array([wall(13.6,24.3,90,4.4)[0]+.15,4.4,24.3]); B=Mesh()
     for s in(-1,1):
         o=np.array([0,0,s*.30]); B+=patchrope(e0+o+[0,.80,0],e1+o+[0,.75,0],.42,12,.013) if s<0 else tube('rope',spline([e0+o+[0,.8,0],e0+o+[.45,.2,.02],e0+o+[.62,-.75,.05],e0+o+[.60,-1.5,.0]],12),.013,5)
@@ -208,7 +210,7 @@ def build(z):
     scat(['bone_vertebra','bone_rib','skull_rat','bone_jaw','bone_long','mummified_rat'],*P(1318,1296),1.0,9,12,a); z.sound('bats_rustle_far',13,8,25.5,.7,5); z.sound('bats_rustle_far',22,8,24,.5,5)
     # --- sentry pillar seen from outside: algae, the eye slit, stepping stones
     wx,wy,wq,wyw=wall(P(1322,1220)[0],P(0,1219)[1],90,1.52,0); slit=block('statue_dark',.58,.30,.22,.03,3,.01).move(0,-.15,-.06)+box('coal',.36,.075,.02,.002).move(0,-.045,.048)+block('statue_dark',.66,.07,.30,.02,5,.006).move(0,.14,-.03)+quad('glow_soft',(-.2,-.05,.062),(.2,-.05,.062),(.2,.05,.062),(-.2,.05,.062),uv='fit'); z.put(slit,wx,1.52,wq,wyw,area=a); t=math.radians(wyw); z.light(wx+math.sin(t)*.20,1.52,wq+math.cos(t)*.20,(1,.80,.45),.55,.02,'F',.07,2,'eye slit')
-    RT.moss_patches(z,a,9,14,False,(.22,.6),'wall','algae',True,box=(14.6,22.0,21.3,28.2),ymax=3.4); sd=DOORS['s34']['W'].centroid
+    MP(z,a,9,14,False,(.22,.6),'wall','algae',True,box=(14.6,22.0,21.3,28.2),ymax=3.4); sd=DOORS['s34']['W'].centroid
     for dq,w_,h_,sd_ in ((-.66,.6,1.9,1),(.62,.5,1.7,2)): X,Y,Q,yw=wall(14.2,sd.y+dq,90,1.5); z.put(opt(PL.algae_drape,w_,h_,sd_),X-.03,.35,Q,yw,area=a)
     z.put(block('cave_wall',1.45,.34,.62,.06,4,.03,chip=.05).jitter(.03,3,2),15.18,1.97,sd.y,-90,area=a); X=14.95; z.put(opt(PL.algae_drape,1.2,.42,4),X-.12,1.70,sd.y,-90,area=a)
     for i in range(3): fdrape('decal_slime',14.4-i*.55,sd.y+(-1)**i*.12,.55,.45,i*80,a)
@@ -274,7 +276,7 @@ def build(z):
     for sg,up in enumerate((np.array([0,1.,0]),np.cross(d,[0,1.,0]))): w0,w1=.05,.24; z.put(quad('godray',O-up*w0,O+up*w0,E_+up*w1,E_-up*w1,uv='fit'),0,0,0,area=a)
     z.put(block('statue_dark',.52,.26,.10,.02,8,.006)+box('coal',.34,.07,.02,.002).move(0,.09,.045)+quad('glow_soft',(-.24,.04,.06),(.24,.04,.06),(.24,.21,.06),(-.24,.21,.06),uv='fit'),*(lambda w:(w[0],1.46,w[2],w[3]))(wall(P(1375,0)[0],P(0,1233)[1],200,1.58)),area=a)
     z.light(SX+.25,1.55,SQ,COLD,2.4,.04,'A',.10,4,'slit'); ccx,ccq=P(1412,1222); z.put(D.candle_cluster(3,5),ccx,None,ccq,area=a); ct=D.candle_tops(3,5); [z.fx('flame',ccx+u,z.floor(ccx,ccq)+h,ccq+v,(.026,.05,.026)) for u,h,v in ct]; z.light(ccx,.42,ccq+.06,LAMP,3.0,.05,'F',.3,4,'candle')
-    K.stalactite_field(z,a,12,2,.12,.55,mites=.1); RT.moss_patches(z,a,8,3,False,(.18,.42),'wall','algae',True); K.pebble_scatter(z,a,18,3)
+    K.stalactite_field(z,a,12,2,.12,.55,mites=.1); MP(z,a,8,3,False,(.18,.42),'wall','algae',True); K.pebble_scatter(z,a,18,3)
     for i in range(3): wdrape('decal_scratches',*(lambda p:(p[0],1.2+.25*i,p[1]))(P(1400+12*i,1240)),180 if i%2 else 0,.5,.45,a=a,rz=i*8)
     pp('stool_small',*(lambda p:(p[0],None,p[1]))(P(1398,1256)),30); pp('spear',*(lambda p:(p[0],.02,p[1]))(P(1408,1262)),4); pp('bone_long',*(lambda p:(p[0],None,p[1]))(P(1385,1246)),70); pp('mug',*(lambda p:(p[0],.345,p[1]))(P(1398,1256))); fdrape('decal_puddle',*P(1390,1236),.9,.7,10,a); z.fx('drip',*(lambda p:(p[0],2.6,p[1]))(P(1390,1236)),(.1,0,.1)); z.fx('motes',18,1.3,24.7,(2.4,.8,.8),COLD,.7); z.sound('drip_cave',18.,1,24.6,.4,1.5)
     # ================================================================ c36  sand under the door
@@ -309,12 +311,12 @@ def build(z):
     hg=Mesh(); gl=[(.02,.0),(.24,.05),(.33,.22),(.30,.42),(.14,.60),(.045,.68),(.14,.76),(.30,.94),(.33,1.14),(.24,1.31),(.02,1.36)]; hg+=lathe('glass_clear',gl,16)+lathe('sand_white',[(.0,.03),(.22,.06),(.31,.20),(.29,.36),(.12,.50),(0,.54)],14)+lathe('sand_white',[(.0,.70),(.05,.71),(.135,.77),(.28,.93),(.30,1.0),(.0,1.04)],14)+torus('brass',.06,.018,14,5,'y').move(0,.68,0)
     for y_ in(-.10,1.36): hg+=lathe('wood_fancy',[(0,0),(.40,0),(.43,.025),(.43,.07),(.38,.10),(0,.10)],18).move(0,y_,0)+torus('brass',.40,.016,18,5,'y').move(0,y_+.05,0)
     for i in range(4): t=i*math.pi/2+.5; hg+=lathe('wood_fancy',[(.028,0),(.042,.10),(.022,.3),(.034,.68),(.022,1.06),(.042,1.26),(.028,1.37)],8).move(math.cos(t)*.36,0,math.sin(t)*.36)
-    x,y,q=sp(1109,1024); z.put(hg,x-.42,y-.10,q-.1,40,rx=-15,rz=15,area=a); solid(x-.42,q-.1,.42,1.2,y-.2,'wood'); lx_,ly_,lq_=sp(1074,1030); lamp('lantern_brass',lx_,ly_-.05,lq_,7,a=a,col=(1,.60,.26))
+    x,y,q=sp(1109,1024); z.put(hg,x-.42,y-.10,q-.1,40,rx=-15,rz=15,area=a); solid(x-.42,q-.1,.42,1.2,y-.2,'wood'); lx_,ly_,lq_=sp(1074,1030); lamp('lantern_brass',lx_,ly_-.05,lq_,11,a=a,col=(1,.60,.26))
     x,y,q=sp(1019,1104); LD=RT.limb('wood_grey',[(-.2,0,0),(-.2,1.1,.02),(-.19,2.2,0)],[.03,.028,.024],6,3)+RT.limb('wood_grey',[(.2,0,0),(.21,1.0,0),(.2,1.75,.02)],[.03,.028,.02],6,4)
     for i in range(7): LD+=rod('wood_grey',(-.22,.25+i*.27,.015),(.22 if i!=5 else -.02,.25+i*.27+(-.12 if i==3 else 0),.015),.016,5)
     z.put(LD,x-.15,y-.55,q,55,rx=-24,rz=9,area=a)
     for i,(px,py,pw) in enumerate(((1012,996,30),(1070,1026,24),(1064,966,15),(1052,1090,13))):
-        x,q=P(px,py); skylight(x,q,a,.16,.24,pw,(.70,.84,1),3.4,30+i,shaft=1.0,lvl=.45); z.put(decal('decal_crack_1',1.7,1.7,0).rot(180,0,0),x+.25,H-.012,q,i*50,area=a)
+        x,q=P(px,py); skylight(x,q,a,.16,.24,pw,(1,.90,.74) if i%2 else (.80,.88,1),3.4,30+i,shaft=1.0,lvl=.45); z.put(decal('decal_crack_1',1.7,1.7,0).rot(180,0,0),x+.25,H-.012,q,i*50,area=a)
         if i in(0,1): x+=(-.75,1.35)[i]; q+=(-.55,.5)[i]; z.put(decal('decal_crack_2',.9,.9,0).rot(180,0,0),x,H-.010,q,i*70,area=a); y=sy(x,q); n=9; Yh=np.linspace(H-.24,y,n); z.put(RT.limb('sand_white',np.stack([x+.07+.012*np.sin(Yh*6),Yh,q+.04+.01*np.cos(Yh*5)],1),np.concatenate([np.linspace(.007,.013,n-1),[.10]]),6,i,cap=False),0,0,0,area=a); z.fx('dust',x+.07,(H+y)/2,q+.04,(.12,H-y,.12),(1,.95,.85),1.)
     z.sound('stone_murmur',*(lambda p:(p[0],1.5,p[1]))(P(1058,1000)),.25,2)
     for px,s in ((1036,1),(1077,2)): x,y,q=sp(px,957); skeleton(x,q-.12,0+(8 if s==1 else -8),0,a,y-.03)
@@ -345,7 +347,7 @@ def build(z):
     hanglamp(-8.75,qc,H-.28,.42,0,a,False)
     for i,(x,dq,yw,rx) in enumerate(((-5.2,-.28,20,5),(-4.75,.22,140,-6),(-5.55,.30,70,4),(8.95,-.25,30,6),(9.5,.18,100,-4),(-9.2,.3,10,3))): z.put(A.floor_slab_loose(i),x,0,qc+dq,yw,rx=rx,area=a,col='mesh')
     fd('decal_crack_1',-5.1,qc,1.25,1.25,20,a); fd('decal_puddle',-4.95,qc+.1,.9,.75,60,a); z.fx('drip',-4.95,H-.02,qc+.1,(.05,0,.05),rate=1.2); z.sound('drip_cave',-4.95,.3,qc,.6,2)
-    X,Y,Q,yw=wall(-2.9,qc,180,.4); z.put(A.iron_grate(.72,.52,2),X,.10,Q+.03,yw,area=a); z.put(box('coal',.70,.50,.02,.002),X,.11,Q+.012,yw,area=a); z.light(X,.42,Q+.22,(.40,1,.35),1.7,.08,'A',.12,3,'seep'); wd('decal_slime',X,qc,180,.18,.8,.5,a=a); fd('decal_slime',X+.05,Q+.38,.8,.6,0,a); z.fx('mist',X,.15,Q+.5,(3,.3,1),(.5,1,.4),.4); RT.moss_patches(z,a,4,9,True,(.08,.2),'wall|floor',box=(X-.7,qn-.1,X+.7,qc),hang=True)
+    X,Y,Q,yw=wall(-2.9,qc,180,.4); z.put(A.iron_grate(.72,.52,2),X,.10,Q+.03,yw,area=a); z.put(box('coal',.70,.50,.02,.002),X,.11,Q+.012,yw,area=a); z.light(X,.42,Q+.22,(.40,1,.35),1.7,.08,'A',.12,3,'seep'); wd('decal_slime',X,qc,180,.18,.8,.5,a=a); fd('decal_slime',X+.05,Q+.38,.8,.6,0,a); z.fx('mist',X,.15,Q+.5,(3,.3,1),(.5,1,.4),.4); MP(z,a,4,9,True,(.08,.2),'wall|floor',box=(X-.7,qn-.1,X+.7,qc),hang=True)
     for i,(x,w_,h_,yw,dq) in enumerate(((-6.0,1.2,1.0,90,-.05),(-3.45,1.25,.9,92,.0),(8.5,1.2,1.0,88,.0),(10.8,1.25,.85,90,0))): z.put(card('cobweb_sheet',w_,h_),x,H-.27-h_,qc+dq,yw,area=a)
     for x,s,yw in ((-9.72,-1,45),(-9.72,1,135),(5.95,-1,45),(15.6,1,-135),(13.75,-1,45)): z.put(card('cobweb_corner',.6,.6),x,H-.62,qc+s*(Wc/2-.12),yw,area=a)
     scat(['bone_long','stone_small','torch_dead','skull_rat','brick_loose','bone_rib'],-6.9,qc+.45,.6,6,4,a); scat(['brick_loose','stone_flat','rock_small_b','stone_small'],-4.2,qc-.42,.5,7,6,a)
@@ -354,7 +356,7 @@ def build(z):
     m=A.ceiling_beam(1.9,.18,.20,'wood_dark',5); z.put(m,6.7,.62,qn+.32,3,rx=25,rz=-17,area=a); z.solid(6.7,0,qn+.26,1.8,.55,.30,3,'wood'); z.put(A.broken_block(3,.30),6.0,0,qn+.28,20,area=a,col='box'); z.put(A.broken_block(5,.24),7.45,0,qn+.24,50,area=a); wd('decal_crack_2',6.8,qc,180,2.2,1.4,1.4,a=a)
     z.put(block('statue_stone',.95,.36,.30,.03,5,.008,chip=.03),8.0,0,qs_-.17,area=a,col='box'); pp('helmet_rusty',7.75,.36,qs_-.17,200,area=a); pp('pouch',8.15,.36,qs_-.15,40,area=a); pp('glove_leather',8.33,.36,qs_-.18,10,area=a); pp('shield_wood',8.75,.06,qs_-.12,180,-14,area=a)
     hanglamp(9.4,qc,H-.03,.55,5,a); wd('decal_soot',9.4,qc,180,2.4,.7,.7,a=a)
-    RT.roots_on_walls(z,a,5,4,(.015,.04),box=(9.9,qn-.2,11.6,qs_+.2),tendrils=False,length=(.8,2.)); RT.moss_patches(z,a,4,12,True,(.10,.24),'wall',box=(9.9,qn-.2,11.4,qc)); z.light(10.55,1.3,qn+.30,GREEN,1.3,.1,'A',.12,3,'moss')
+    RT.roots_on_walls(z,a,5,4,(.015,.04),box=(9.9,qn-.2,11.6,qs_+.2),tendrils=False,length=(.8,2.)); MP(z,a,4,12,True,(.10,.24),'wall',box=(9.9,qn-.2,11.4,qc)); z.light(10.55,1.3,qn+.30,GREEN,1.3,.1,'A',.12,3,'moss')
     X,Y,Q,yw=wall(12.3,qc,180,1.5); z.put(GL.simp(opt(ST.face_jester,'statue_stone',.62),{'statue_stone':.5}).uvscale(.7)+block('statue_dark',.74,.10,.16,.02,3,.004).move(0,-.10,.05),X,1.28,Q,yw,area=a); wd('decal_water_stain',12.3,qc,180,.95,.5,.7,a=a)
     fd('decal_gnome_footprints',14.55,qc+.05,.42,.84,88,a); fd('decal_gnome_footprints',13.7,qc-.1,.42,.84,80,a); fd('decal_gnome_footprints',12.75,qc+.12,.42,.84,60,a); pp('bowl_wood',13.35,.035,qc+.30,0,150,8,area=a); fd('decal_puddle',13.45,qc+.34,.45,.36,30,a); pp('spoon',13.62,None,qc+.18,70,area=a); pp('mushroom_a',13.28,None,qc+.46,0,80,area=a); pp('mushroom_b',13.55,None,qc+.48,0,-70,area=a); pp('crumpet',14.05,None,qc-.42,area=a); z.fx('steam',13.42,.06,qc+.32,(.16,.5,.16),(1,.95,.8),.6)
     hanglamp(14.75,qc,H-.03,.75,5,a,True,'lantern_brass',(1,.70,.36)); pp('hat_felt_red',14.95,None,qn+.22,60,area=a); pp('basket_empty',15.35,None,qn+.25,20,area=a); pp('stool_small',15.3,None,qs_-.22,area=a); z.sound('kettle_simmer',15.9,1.2,qc,.25,1.5)
@@ -371,7 +373,7 @@ def build(z):
     # scorched swirl of dust, frozen mid-turn
     fd('decal_soot',cx,cq,3.3,3.0,0,a); fd('decal_crack_1',cx+.1,cq,2.6,2.6,70,a); fd('decal_crack_3',cx-1.4,cq+.6,.7,1.6,60,a)
     for i in range(15): t=i*.62; R=.35+.105*i; fd('decal_dust',cx+R*math.cos(t),cq+R*.86*math.sin(t),.95,.55,-math.degrees(t)+90,a)
-    m=prop_mesh('spear').rot(0,0,-90); lo,hi=m.bounds(); m=m.move(0,-lo[1]-.16,0); z.put(m,cx-.15,0,cq-.1,40,rx=11,rz=-9,area=a); solid(cx-.15,cq-.1,.07,1.6,0,'wood'); z.put(two(grid('cloth_green',.07,.62,1,7,lambda X,Z:.05*np.sin(Z*9)).rot(-74,0,0)),cx-.02,1.02,cq+.12,60,area=a); z.put(TR.rubble_ring(.13,3,7,'stone_floor') if hasattr(TR,'rubble_ring') else D.rubble_ring(.15,3,7,'stone_floor'),cx-.15,0,cq-.1,area=a)
+    m=prop_mesh('spear').rot(0,0,-90); lo,hi=m.bounds(); m=m.move(0,-lo[1]-.16,0); z.put(m,cx-.15,0,cq-.1,40,rx=11,rz=-9,area=a); solid(cx-.15,cq-.1,.07,1.6,0,'wood'); z.put(TR.rubble_ring(.13,3,7,'stone_floor') if hasattr(TR,'rubble_ring') else D.rubble_ring(.15,3,7,'stone_floor'),cx-.15,0,cq-.1,area=a)
     def half(m,side):
         o=Mesh()
         for k,(v,f,u) in m.parts.items():
@@ -392,19 +394,27 @@ def build(z):
         z.put(Mesh().add('cobweb_sheet',np.stack([X,Yy,Zz],1),F,np.stack([U_,1-V_],1)),x,H-.005,q,yw,area=a)
     for x,q,yw in ((x0+.3,q1-.3,135),(x1-.3,q1-.3,-135)): z.put(card('cobweb_corner',1.1,1.1),x,H-1.1,q,yw,area=a)
     z.light(cx+.1,1.25,cq-.15,GHOST,7.5,.25,'A',0,6,'spectre',glow=False); z.light(cx-1.9,.55,cq+1.0,VIOLET,2.2,.15,'A',.12,4,'spectre'); z.light(cx+.9,.30,cq+.6,(.55,.9,1),1.2,.08,'A',.12,2,'spectre')
+    # blades still locked in mid-air, nobody holding them
+    for sx_,sy_,sq_,yw_,c_,pw_ in ((.35,1.42,7.45,20,GHOST,6.5),(4.10,1.38,8.95,-55,GHOST,3.6)):
+        for s in(-1,1): sw=ST.sword('crystal_blue','silver','leather_old',.92,.05,.2); lo,hi=sw.bounds(); z.put(sw.move(0,-(lo[1]*.55+hi[1]*.45),0).rot(0,0,180+s*52).move(0,0,s*.022),sx_,sy_,sq_,yw_,area=a)
+        z.light(sx_,sy_+.10,sq_,c_,pw_,.06,'A',.42,6,'spectre'); z.fx('embers',sx_,sy_-.05,sq_,(.12,.5,.12),(.5,.9,2.4),.7); z.fx('motes',sx_,sy_,sq_,(.7,.6,.7),(.6,.85,1.6),1.)
     pp('dagger_crystal',cx-1.9,None,cq+1.0,50,area=a); z.fx('mist',cx,.25,cq,(5,.7,3.6),(.7,.9,1.5),1.2); z.fx('motes',cx,1.2,cq,(3.4,2.2,3),(.6,.85,1.6),1.2); z.fx('embers',cx,.1,cq,(2.6,2,2.4),(.18,.45,2.2),.8); z.sound('battle_far',cx,1.3,cq,1.,3); z.sound('stone_murmur',cx+2,1.3,cq+1,.35,2)
     for px in(1035,1078): x,q=P(px,930); skeleton(x,q-.05,180,0,a)
     scat(['arrow','tooth_big','dagger_serrated','bone_vertebra','arrow','boot_leather','gauntlet','arrow','bone_long','pouch','coin_silver','arrow'],cx,cq,2.6,15,44,a,mind=.4,path=LineString([(1.6,q1),(1.6,8.6),(2.9,7.2),(2.9,q0)]),pr=.3)
     # ================================================================ a40  cave of silence
     a='a40'; z.mood(a,(.012,.009,.008),2,11,'none',.0); cx,cq=P(1823,1198); W=AREAS[a]['W']
     strata(LineString(W.exterior.coords),(.5,2.6),(.24,.34),a,60,.5,xr=(36.9,99),thick=.8); K.stalactite_field(z,a,15,4,.2,1.0,mites=.18,away=[(cx,cq,1.75)]); K.pebble_scatter(z,a,34,2,away=[(cx,cq,1.6)])
-    for i in range(9): t=math.radians(180+20+i*40); R=1.38; x,q=cx+R*math.cos(t),cq+R*.98*math.sin(t); z.put(D.stone_seat(2*(i%5)).scale(.92,1.22,.92),x,None,q,yaw_to(cx-x,cq-q),col='box',area=a,surface='stone')
+    for i in range(9): t=math.radians(180+20+i*40); R=1.38; x,q=cx+R*math.cos(t),cq+R*.98*math.sin(t); z.put(D.stone_seat(2*(i%5)).scale(.92,1.22,.92).uvscale(2.2),x,None,q,yaw_to(cx-x,cq-q),col='box',area=a,surface='stone')
     cc=D.candle_tops(13,3,1.9); m=lathe('wax_red',[(0,.075),(.16,.07),(.26,.045),(.36,.015),(.40,.0)][::-1],18).jitter(.035,6,3); z.put(m,cx,z.floor(cx,cq)-.004,cq,area=a); z.put(D.candle_cluster(13,3,'wax_red',1.9),cx,z.floor(cx,cq)+.045,cq,area=a); fy=z.floor(cx,cq)+.045
     for i,(u,h,v) in enumerate(cc):
         if i%2==0: z.fx('flame',cx+u,fy+h,cq+v,(.032,.066,.032))
     for i in range(5): t=i*1.26+.5; z.put(D.candle_cluster(2,20+i,'wax_red',1.1),cx+.52*math.cos(t),None,cq+.52*math.sin(t),area=a)
-    z.light(cx,fy+.52,cq,(1,.52,.24),8,.07,'F',.30,6,'candles'); fdrape('decal_wax',cx+.1,cq-.1,1.3,1.2,30,a); fdrape('decal_dust',cx,cq,3.4,3.,0,a); x,q=P(1868,1213); pp('hat_bowler',x,None,q,30,area=a); z.light(x-.3,1.5,q-.35,(.35,.45,.9),1.1,.2,'A',0,3,'fill',glow=False); None
-    boulder(*P(1866,1180),.7,5,0,a); boulder(*P(1842,1230),.55,7,0,a); boulder(*P(1812,1172),.5,3,0,a)
+    z.light(cx,fy+.52,cq,(1,.52,.24),6.2,.07,'F',.30,6,'candles'); fdrape('decal_wax',cx+.1,cq-.1,1.3,1.2,30,a); fdrape('decal_dust',cx,cq,3.4,3.,0,a); x,q=P(1868,1213); pp('hat_bowler',x,None,q,30,area=a); z.light(x-.3,1.5,q-.35,(.35,.45,.9),1.1,.2,'A',0,3,'fill',glow=False); None
+    # the one who listens: a veiled queen at the back, lit from below, opposite the door
+    z.put(ST.queen_statue(2,'statue_stone',True).uvscale(.45),39.98,None,21.95,-84,sc=.80,area=a); solid(39.98,21.95,.34,2.0); yq=z.floor(39.45,22.02)
+    for i,(dx,dz,k) in enumerate(((0,0,5),(.10,-.42,3),(-.12,.38,3))): z.put(D.candle_cluster(k,40+i,'wax_red',1.2),39.42+dx,None,21.98+dz,area=a); [z.fx('flame',39.42+dx+u,z.floor(39.42+dx,21.98+dz)+h,21.98+dz+v,(.03,.06,.03)) for u,h,v in D.candle_tops(k,40+i,1.2)[:2]]
+    z.light(39.22,yq+.46,21.98,(1,.50,.22),6.5,.06,'F',.26,5,'candles'); z.light(40.25,2.7,21.5,(.45,.60,1),2.4,.2,'A',0,4,'fill',glow=False)
+    boulder(*P(1842,1230),.55,7,0,a); boulder(*P(1812,1172),.5,3,0,a)
     # thin the lumpy stuff: same silhouettes, a third fewer triangles
     keep=dict(stalactite=.46,moss=.42,moss_glow=.42,algae=.45,cave_wall=.50,wax_red=.6,wax_white=.6,eggshell=.5,bone_old=.55)
     for s_ in z.statics:
