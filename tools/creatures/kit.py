@@ -171,6 +171,11 @@ def c_leather(p,n,base,dark,seed=0): h=lum(photo(p,n,'leather_old',.30)); return
 def c_wood(p,n,base,dark,axis=(0,1,0),seed=0,rings=70):
     d=unit(axis); u=unit(np.cross(d,[.3,.2,1.])); v=np.cross(d,u); R=np.stack([d,u,v],1); h=lum(photo(p@R,n@R,'wood_rough',.35)); return mix(dark,base,.55+.5*nz(p,7,seed))*np.clip(h/(h.mean()+1e-6),.35,1.8)[:,None]
 def c_bone(p,n,seed=0,base='#cbbd96',dark='#5b4630'): h=lum(photo(p,n,'bone_old',.25)); return mix(base,dark,step(-.15,.6,nz(p,13,seed)+.35*nz(p,60,seed))*.75)*np.clip(h/(h.mean()+1e-6),.4,1.5)[:,None]
+def spikes(pts,nrm,length,r=.012,bend=(0,0,0),n=5,rings=4,jit=.15,seed=1):
+    """a row/field of horn spikes as one Mesh: base points, outward directions, lengths (array or number), bend = tip offset direction (metres per metre)"""
+    M=Mesh(); g=np.random.default_rng(seed); pts=np.atleast_2d(pts); nrm=np.broadcast_to(np.atleast_2d(nrm),pts.shape); L=np.broadcast_to(length,(len(pts),)); R_=np.broadcast_to(r,(len(pts),)); b=A(bend,float)
+    for p,d,l,q in zip(pts,nrm,L,R_): d=unit(d+g.normal(0,jit,3)); M+=tube('x',[p-d*q*.8]+[p+d*l*t+b*l*t*t for t in np.linspace(.02,1,rings)],[q*1.15]+list(np.interp(np.linspace(0,1,rings),[0,.35,1],[q,q*.62,q*.06])),n)
+    return M
 # ===================================================================== C ambient occlusion on the finished mesh
 _AO=r'''
 #include <math.h>
@@ -363,7 +368,7 @@ class Creature:
         for i,q in enumerate(s.parts):
             j=np.where(px==i)[0]; 
             if not len(j): continue
-            a,m=p[j].copy(),n[j].copy(); nh=m.copy(); cav=np.zeros(len(j)); e=max(.0016*max(s.H,.4)/1.7,.0005); D=A([[1,-1,-1],[-1,-1,1],[-1,1,-1],[1,1,1]],float)
+            C.skin=None; a,m=p[j].copy(),n[j].copy(); nh=m.copy(); cav=np.zeros(len(j)); e=max(.0016*max(s.H,.4)/1.7,.0005); D=A([[1,-1,-1],[-1,-1,1],[-1,1,-1],[1,1,1]],float)
             if 'sdf' in q:
                 fn=q['sdf']; d=fn(a); a-=m*np.clip(d,-q['res'],q['res'])[:,None]; bp=q['bump']; g=0
                 for v in D: g=g+v*(fn(a+v*e)-(bp(a+v*e) if bp else 0))[:,None]
@@ -373,7 +378,7 @@ class Creature:
                 for v in D: g=g+v*bp(a+v*e)[:,None]
                 g=g/(4*e); g-=m*(g*m).sum(1)[:,None]; nh=m-g; nh/=np.linalg.norm(nh,axis=1)[:,None]
             if 'uv0' in q:
-                uv=np.einsum('ij,ijk->ik',b[j],U[f[j]])/s.share; ph=_photo(q['photo']); C.skin=samp(ph,uv[:,0],uv[:,1],False); g=samp(_pores(q['photo']),uv[:,0],uv[:,1],False)*(5.*q['photok'])
+                uv=np.einsum('ij,ijk->ik',b[j],U[f[j]])/s.share; ph=_photo(q['photo']); C.skin=samp(ph,uv[:,0],uv[:,1],False); g=samp(_pores(q['photo']),uv[:,0],uv[:,1],False)*(2.6*q['photok'])
                 tu,tv=Tu[tri[k[j]]],Tv[tri[k[j]]]; tu=tu-m*(tu*m).sum(1)[:,None]; tv=tv-m*(tv*m).sum(1)[:,None]; nh=nh-(tu/(np.linalg.norm(tu,axis=1)[:,None]+1e-12))*g[:,:1]-(tv/(np.linalg.norm(tv,axis=1)[:,None]+1e-12))*g[:,1:]; nh/=np.linalg.norm(nh,axis=1)[:,None]
             C.ao,C.cav,C.up=ao[j],cav,nh[:,1]; r=q['paint'](a,nh,C) if q['paint'] else np.full((len(j),3),.5)
             if isinstance(r,tuple):
@@ -397,8 +402,8 @@ class Creature:
                 if c2 is c: break
                 if c['bone'] in s.sub(c2['bone']): c['parent']=j+1
             W=at[:,8:]; ws=W[:,si].sum(1); d=(at[:,:3]-c['p'])@c['n']; dn=[s.bi[x] for x in sub-{c['bone']}]; far=(W[:,dn].sum(1)[F].mean(1)>.5) if dn else np.zeros(len(F),bool); ok=(seg==c['parent'])&(ws[F].mean(1)>.30); sd=d[F]>0
-            if not (ok&~far&sd.any(1)&~sd.all(1)).any(): far=(W[:,dn].sum(1)[F].mean(1)>.97)&(d[F].min(1)>-.02*s.H) if dn else far; ok=(seg==c['parent'])&(ws[F].mean(1)>.12)
-             full=ok&(sd.all(1)|far); mixd=ok&~far&sd.any(1)&~sd.all(1); names.append(c['name']); si_=len(names)-1; seg[full]=si_; nf,ns,np_=[],[],[]; add=[]; o=len(at); segm=[]; memo={}
+            if not (ok&~far&sd.any(1)&~sd.all(1)).any(): far=((W[:,dn].sum(1)[F].mean(1)>.97)&(d[F].min(1)>-.02*s.H)) if dn else far; ok=(seg==c['parent'])&(ws[F].mean(1)>.12)
+            full=ok&(sd.all(1)|far); mixd=ok&~far&sd.any(1)&~sd.all(1); names.append(c['name']); si_=len(names)-1; seg[full]=si_; nf,ns,np_=[],[],[]; add=[]; o=len(at); segm=[]; memo={}
             for fi in np.where(mixd)[0]:
                 f=F[fi]; g=d[f]>0; 
                 k=[j for j in range(3) if g[j]!=g[(j+1)%3] and g[j]!=g[(j+2)%3]][0]; a,b,e=f[k],f[(k+1)%3],f[(k+2)%3]; q=[]

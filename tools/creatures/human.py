@@ -76,7 +76,7 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
         for i in range(2,6):
             for j,d in ((1,68),(2,92),(3,58)): R[f'finger{i}-{j}.{sd}']=_axrot(ax,d*cu*(1+.07*(i-3)))@(_axrot(pn,spread*(3.4-i)*(1 if np.dot(np.cross(pn,f),k1-k5)>0 else -1)) if j==1 else I3)
         t0=unit(tl[ni['finger1-3.'+sd]]-hd[ni['finger1-1.'+sd]]); tx=unit(np.cross(t0,unit(pn*.55+unit(k5-k1)*.85)))
-        for j,d in ((1,34),(2,34),(3,48)): R[f'finger1-{j}.{sd}']=_axrot(tx,d*cu)
+        for j,d in ((1,34),(2,34),(3,48)): R[f'finger1-{j}.{sd}']=_axrot(tx,d*cu)@(_axrot(f,40*cu*(1 if (_axrot(f,40)@t0)@pn>(_axrot(f,-40)@t0)@pn else -1)) if j==1 else I3)
     GR={'head':['head'],'neck':['neck01','neck02','neck03'],'torso':['spine05','spine04','spine03','spine02','spine01'],'uparm':['upperarm01','upperarm02'],'forearm':['lowerarm01','lowerarm02'],'hand':['wrist'],'finger':[f'finger{i}-{j}' for i in range(1,6) for j in(1,2,3)],'thigh':['upperleg01','upperleg02'],'shin':['lowerleg01','lowerleg02'],'foot':['foot']}
     inh={'head','hand','foot'}; US={}                          # these pass a uniform scale on to everything below them
     for k,v in prop.items():
@@ -108,6 +108,8 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
     if head:
         c.bone('jaw','head',j('jaw'),t('jaw'),.05,skin=False)
         for sd,m,gn in (('l','L','helper-l-eye'),('r','R','helper-r-eye')): E=X[np.unique(b['f_'+gn])]; ce=(E.min(0)+E.max(0))/2; pts['eye_'+sd]=ce; pts['eye_r_']=float(np.ptp(E,axis=0).max()/2); c.bone('eye_'+sd,'head',ce,ce+[0,0,.03],.02,skin=False)
+    for sd,m in (('l','L'),('r','R')):
+        pts['tips_'+sd]=[(t(f'finger{i}-3.{m}'),unit(t(f'finger{i}-3.{m}')-j(f'finger{i}-3.{m}')),c._grips[sd][2]) for i in range(1,6)]; pts['toes_'+sd]=[(t(f'toe{i}-{2 if i==1 else 3}.{m}'),unit(t(f'toe{i}-{2 if i==1 else 3}.{m}')-j(f'toe{i}-1.{m}'))) for i in range(1,6)]; pts['knuckles_'+sd]=[j(f'finger{i}-1.{m}') for i in range(2,6)]
     # ---- weights on our bones
     WW=np.zeros((len(X),len(c.bones)),np.float32)
     for i,n in enumerate(nm):
@@ -135,6 +137,17 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
         zf=X[body_v][:,2]; hb=X[body_v]; hm=hb[hb[:,1]>c.h('head')[1]]; pts['nose']=hm[np.argmax(hm[:,2])]; ey=(pts['eye_l']+pts['eye_r'])/2; pts['chin']=t('jaw'); pts['mouth']=j('oris05')*.5+j('oris01')*.5 if 'oris01' in ni else None; pts['crown']=A([0,H,ey[2]-.09*hz]); 
         for sd,s in (('l',1),('r',-1)): q=hm[np.abs(hm[:,1]-ey[1])<.05*hz]; e=q[np.argmax(q[:,0]*s)]; pts['ear_'+sd]=e
     from scipy.spatial import cKDTree; tr=cKDTree(X[body_v]); pts['N']=lambda p:nv[body_v[tr.query(A(p,float))[1]]]; pts['surf']=lambda p:X[body_v[tr.query(A(p,float))[1]]]; c.pts=pts; return pts
+def claws(c,L=.030,r=.0048,col=('#2a2420','#6a5a44'),hands='lr',feet='lr',hook=.45,toe=1.):
+    """claws growing out of every finger and toe tip of a human() body. L length in m, hook = how much they curl"""
+    p=lambda q,n,k:(c_bone(q,n,3,col[1],col[0]),.55)
+    for sd in hands:
+        M=Mesh(); ce=c._grips[sd][0]
+        for q,d,_ in c.pts['tips_'+sd]: dn=unit(ce-q); dn=unit(dn-d*(dn@d)); M+=tube('x',[q-d*r*2.2,q+d*L*.25,q+d*L*.65+dn*L*hook*.35,q+d*L*.95+dn*L*hook],[r*.9,r,r*.62,r*.08],6)
+        c.mesh('claws_'+sd,M,p,rigid='hand_'+sd,dens=1.2)
+    for sd in feet:
+        M=Mesh()
+        for q,d in c.pts['toes_'+sd]: l=L*toe; q=q+A([0,r*.6,0]); M+=tube('x',[q-d*r*2.5,q+d*l*.3+A([0,r*.5,0]),q+d*l*.7,A([1,0,1])*(q+d*l)+A([0,.002,0])],[r*1.2,r*1.25,r*.8,r*.1],6)
+        c.mesh('toeclaws_'+sd,M,p,rigid='foot_'+sd,dens=1.)
 def _axrot(a,deg):
     a=unit(a); t=math.radians(deg); K=A([[0,-a[2],a[1]],[a[2],0,-a[0]],[-a[1],a[0],0]]); return I3+math.sin(t)*K+(1-math.cos(t))*K@K
 def _vnorm(X,F):

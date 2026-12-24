@@ -26,6 +26,28 @@ They will be fought in a Dark Messiah-style melee: limbs come off, so every mode
 ## Budget per creature
 Man-sized 3500-6500 tris, boss 9000, gnome 2500-4000, small animals 800-2000, tex 1024 for man-sized and gnomes (512 for things under 50 cm). Parts you never see cost nothing: leave them out.
 
+## Kit 2 (24 Dec, afternoon): READ THIS, it replaces capsule bodies
+The client rejected the first wave: "they look like shit", clay bodies and noise textures. New rule: **anything with a human-like body is built on `human(...)`**, a sculpted human base mesh with real anatomy, hands, feet, faces, photo skin and painted joint weights. Example and quality bar: `tools/creatures/troglodytes.py` (`old_gregg`). Do NOT use `c.biped + body() + human_head()` any more, nor c_skin/capsule limbs for people.
+- `pt=human(c,H=1.75,gender=1,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={...},hunch=0,neckf=0,armdown=52,elbow=14,stance=3,toeout=8,prop={...},curl=.22,curl_l=,curl_r=1. (fist round a weapon),skin='old_lightskinned_male_diffuse',head=True,hide=None,disp=None,paint=None,bump=None,mouth=0.)` makes the skeleton (same bone names as before, all clip functions work) AND the body part `c.parts[0]`. Use tex=2048.
+  - `face={'nose/nose-hump-incr':1.5,'ears/*-ear-shape-pointed':1.2,...}`: any of ~800 morphs; `morphs('nose|chin')` lists them (groups: head forehead eyebrows eyes nose mouth ears chin cheek neck torso breast stomach armslegs hip bodyshapes expression/units/caucasian). Values past 1 give caricature; a gnome nose is `nose-scale-depth-incr:2.2, nose-scale-vert-incr:1.6`. Expressions: 'expression/units/caucasian/...'. age .19 child, .5 young, 1 ancient; weight 1.3 or muscle 1.2 also work.
+  - `prop={'head':1.7,'hand':1.3,'finger':(1.6,.8),'thigh':(.62,1.15),'shin':(.62,1.1),...}` = (length, girth): head neck torso uparm forearm hand finger thigh shin foot, or one side with `_l/_r`.
+  - `disp(p,n)`->metres pushes the skin in or out (boils, hollow bellies, exposed ribs, wounds as pits). `hide(p)`->mask leaves out skin that clothes cover.
+  - `paint(p,n,k)`: `k.skin` is the photo colour of the real skin at that point. Work ON it: `tint(k.skin,'#7d8a6a',.7)`, mix in rot, veins, dirt, blood, scars, tattoos, eyebrows (paint them, the photo has none), stubble. Never replace it by flat colour.
+  - skins: young/middleage/old_lightskinned_male_diffuse(2), young/old_darkskinned_male_diffuse, young/middleage/old_lightskinned_female_diffuse, old_darkskinned_female_diffuse (files in /home/claude/scratch/mh/skins).
+  - `pt`: eye_l eye_r nose chin mouth crown ear_l ear_r (points), eye_r_ (radius), tips_l/r toes_l/r, `pt['surf'](p)` nearest skin point, `pt['N'](p)`. Eyes: `for s in 'lr': c.eye(s,pt['eye_r_'],pos=pt['eye_'+s],iris=..)`.
+  - `head=False` stops at the neck: then sculpt an animal head as its own part (res .004-.0045, 7000-10000 tris, dens 1.6, bump scales/wool) that overlaps the neck, as old_gregg does.
+- Clothes: `dress(c,name,region,off=.012,push=,paint=,...)` cuts clothes out of the body itself so they fit and bend; region(p,n,w)-> signed metres (>0 covered), e.g. trousers `lambda p,n,w: np.minimum(waist_y-p[:,1], np.minimum(p[:,1]-.25,(w(['hips','thigh_l','thigh_r','shin_l','shin_r'])-.5)*.1))`. Folds are automatic. `group='f_helper-skirt'` = a long skirt for robes, dresses and tunics; layer several (shirt .008, waistcoat .016, coat .026). Hide the skin below with `hide`.
+- `claws(c,L=.03,...)` for finger and toe claws; `spikes(points,dirs,length,r)`; `comb()` in troglodytes.py; `c.grip('r')` now gives the true grip of the posed hand.
+- Photo materials: `photo(p,n,'leather_old',size_m)` (any file in assets/tex: cloth_linen cloth_sack cloth_tweed cloth_red_felt cloth_green cloth_red_velvet leather leather_old iron_rust iron_cast steel silver gold copper bone_old horn fur_wool bark_oak bark_pale wood_* flesh_raw fish_scale stone_scales stone_wall feathers hair_ginger obsidian moss* mud_floor), `tint(rgb,colour,k)`, `lum(rgb)`. c_cloth c_leather c_metal c_wood c_bone c_skin already use them. Real materials everywhere: no plain noise colours on big areas.
+- Sdf parts for animals and heads: finer than before (res .004-.006, 5000-12000 tris) and always with a photo in the paint.
+- Budget now: 25000-40000 tris for people (the base body alone is 26700; hide what is covered), up to 15000 for beasts.
+
+## Look: which games to think of
+Dark Messiah of Might and Magic, Resident Evil 4, Silent Hill 3, Gothic 3, Vampire Bloodlines: realistic proportions pushed into the grotesque, photo-based skin and cloth, muted dirty colours with one or two sick accents, wet highlights, deep shadow. Not cartoon, not clay, not clean. It has to stand in our dungeon (photo stone, moss, roots, candle light) without clashing.
+
+## The book decides
+The client's order: "above all use their description in the pdf". The adventure text is /home/claude/scratch/book_plain.txt, the monster book /home/claude/scratch/refs/tome.txt, pictures of a ghoul, troglodyte, ogre and spider in /home/claude/scratch/refs/z-*.png (page 60, 122, 94, 112). Before you design a creature, grep its entry and list its facts in a comment above the function (own words). Every physical fact must be VISIBLE on the model. Where the roster below or older code contradicts the book, the book wins. Invention only fills what the book leaves open. Take mood from the pictures, do not copy them.
+
 ## The bar (I will send back what misses it)
 1. Recognisable as a black silhouette, and different from its brothers.
 2. The face carries it: look at the face tile every time; eyes must be visible, aligned and alive (unless they should be dead).
@@ -51,59 +73,35 @@ ALL=[bob]
 ```
 
 # The roster
-hp from the module. Names in quotes are ours. Take the notes as a start and push them further.
+Format: **id** (area, hp): BOOK facts first, then ours.
 
-## trogs.py : river troglodytes and the ogre's household
-Wet, amphibian, hateful. Stench. `old_gregg` exists (a16, 12 hp, one eye, bully, landing hook).
-- `nancy_fingers` a16 7hp: scrawny albino, pink-white see-through skin with blue veins, red eyes, absurdly long delicate fingers (long=1.7), stolen rings and thimbles on them, a woman's torn shift; picks at faces.
-- `tomfool` a16 8hp: never stops giggling with a gurgle; slack grin too wide, tongue out, a jester's cap stitched from fish skins with fish-spine bells, fish heads on a string round his neck; throws rotten fish.
-- `pink_snivel`, `pink_dribble`, `pink_mope` (wandering, hp 7,8,8): pink, snivelling, wet-eyed trogs from another tribe who seek Old Gregg because he murdered their "boss trog": mourning rags, one drags a leather bag full of blood, one carries a carved picture of the boss, one a club made from the boss's own thighbone.
-- `ogre` a25 32hp "the Mutagenic Ogre": 2.9 m, horned, weeping pustules, one eye much larger, keys on a chain round the neck, sheepskin and sackcloth, bird he carved from a log on his belt, a tree-trunk club with gnome boots nailed on; breath attack `sig_breath` (inhales until his sacs swell, then blows), `sig_sleep` (snoring on his back), `sig_song`. Boss quality, tris up to 9000.
-- `mutant_boil`, `mutant_paw`, `mutant_eyes`, `mutant_snout` a25 (hp 1,3,5,6): stunted ape-like captives 1.2 m, collars with broken chain. Each carries mutations: pustules and a withered hand; dense fur in patches and a doubled-size hand; extra blind eyes; a rubbery tentacle nose and red-pink blotches. Pitiful until freed, then frenzied.
-
+## troglodytes.py
+All: reptilian humanoids, agile hands, long legs, short tail, spiky combs on head and arms, oily stinking skin that takes the colour of the wall; claws and bite; they eat rotten fish.
+- `old_gregg` a16 12hp done (quality bar). - `nancy_fingers` a16 7hp: scrawny albino; ours: endless delicate fingers with stolen rings and thimbles, pink eyes, blue veins. - `tomfool` a16 8hp: constant gurgling giggles; ours: slack grin, tongue, necklace of fish heads, throws them.
+- `pink_snivel` 7hp, `pink_dribble` 8, `pink_mope` 8 (wandering): snivelling PINK troglodytes dragging a leather bag full of blood, looking for Old Gregg who murdered their boss: one drags the bag, one wipes a running nose, one carries the boss's comb as a relic.
+## ogre.py
+- `ogre` a25 32hp Mutagenic Ogre: 9 ft (2.75 m), horned, dressed in animal hides (sheepskin, sackcloth), diseased flesh with weeping pustules, bulging eyes, one larger than the other, keys on a chain round the neck, club, mutating breath, snores like a bull, sings about cracking bones, carves birds. Boss.
+- `mutant_boil` 1hp, `mutant_paw` 3, `mutant_eyes` 5, `mutant_snout` 6: degenerate humanoids, stunted and ape-like, 4 ft tall, lolling, babbling, bite. Each wears mutations from the ogre's list: weeping pustules, shrivelled dead hand, dense fur, extra blind eye, rubbery tentacle nose, red and pink blotches, flaking stinking skin.
 ## undead.py
-- `ghoul_bride` 4hp, `ghoul_ferryman` 7, `ghoul_twins_a` 8, `ghoul_twins_b` 9, `ghoul_butcher` 12, `ghoul_monk` 12, `ghoul_drowned_knight` 13 (a18): naked or nearly so but for river weed and remains of who they were; rended wounds, bloated or gaunt, grey-green-violet, black nails, too many teeth, milky eyes; each has its own fatal wound. They play dead (`sig_playdead` lying, then `sig_rise`), crawl, sprint. Gore kind ghoul.
-- `demi_ghoul` a19 5hp: legless fresh adventurer half way to ghoul, rended plate still on, crawls on his arms trailing guts.
-- `ghoul_earth` a29 9hp: buried under the black jungle with 229 gold: roots grown through him, soil in the mouth, five arrows in the back.
-- `jorg` a32 13hp "Jorg the Defiler": wight. Skull smashed open and empty, glowing blue eyes, rusted mail falling to nothing, pale blue serpent-engraved sword, gold and ruby snake necklace that is alive around his neck. White League stag emblem still faintly there. Noble and terrible; slow, exact swordsman. Boss quality.
-- Seven black skeletons (9hp each), obsidian-black, inert guards till the lever: `skel_pillar` a34 (silver sword, thin, algae on him, stood alone in the pillar), `skel_sand_a`, `skel_sand_b` a36 (half filled with white sand that runs out of the ribs; one has a bull-face shield, one a two-handed cleaver), `skel_dust_a`, `skel_dust_b` a38 (cobwebs like veils, one crowned, one with four arms), `skel_shrine_a`, `skel_shrine_b` a46 (lizard-cult: lizard-skull helm, tail bones; the other squat and wide with sickles). Look at props/_skel.py for bone parts; gore kind bone, blood none.
-- `shadow_gardener` a28 11hp: a man of wavering black, broad hat, long watering can and shears of shadow, roots and black fruit growing in him, face only two pale slits; fx shadow, gore shadow. Glides.
-
-## gnomes.py : the twenty heretic gnomes (a51-60)
-3 ft tall (0.9-1.0 m, children .6), earthy skin, long noses, rooty hair, braided beards, pointy red felt hats (each hat different: height, droop, patches, what sticks out; spring bones). What is under the hat matters: `sig_hat` some of them lift it. Adults 4hp hammer or crossbow; leaders 11hp. All have names: `ogbold` smelly; `grimm` LEADER black mail blacker than night, shield studded with giant rat teeth, hammer; `loki` old, hunched; `dreblem` slovenly; `dorobold` cackles; `migmir` old brewer; `fimir` butcher; `batabsh` fishbones; `beb` (f) sneaky; `moblim` (f) obese; `gribbl` (f) PRIESTESS of the stump, half naked in twigs and mud, knife, charm; `heribotte` (old f) grinning; `lob` (f) knives; `sob` (f) mad; `meribolle` (old f) nostalgic; `jandly` (f) traitor, sack kept ready; `krob` (boy) burpy; `grobe` (boy) weepy; `horiddle` (girl) evil; `sagglow` (girl) kind.
-Family likenesses are welcome. Weapons fit the person (ladle, cleaver, fish spear, crossbow, scissors). Children do not fight: they flee, bite, throw things or, like horiddle, hold the candle; they get no gore cuts at all (no `cut` calls) and no attack beyond that.
-
-## burrow.py : the fauns and the uncanny things of the west
-- `ramius` a8 13hp: sheep-headed faun, chunky spiral horns, tweed jacket, short trousers, wool out of every cuff, jet-black twinkling eyes, sheep mouth with too-human teeth, blood under the fingernails, tea towel over the arm, carving knife. `sig_tea` pours. Boss-ish quality: he is the face of the game.
-- `ewely` a8 8hp: docile, nub horns, polka-dot dress, bow on the head, rolling pin. `shorny` a8 12hp: suspicious, nub horns, black lace dress, veil, long meat needle.
-- `skull_barb`, `skull_twist`, `skull_rune`, `skull_lamb` a9 (hp 2,4,4,6): flying enchanted sheep skulls, rune-carved glowing script, stout barbed spiral horns, each other horns/age/damage; chattering jaws. Fly: clips fly instead of walk.
-- `chair_wing`, `chair_club` a7 (hp 5,6): upholstered armchairs that come alive: a tall wing-back in worn green velvet and a squat red club chair; arms end in clawed hands, legs become feet, seat splits into a mouth with springs and horsehair. Gore stuffing. They must read as innocent chairs in `idle_chair`.
-- `huugal` a25 "Huugal-Barathk": rune-carved human skull with a cold consciousness, floats a little, blue flame.
-- `hazrad` wandering 10hp "Hazrad the Unholy": blue-robed thin magic-user, amulet, satchel of clinking jars, dagger, always late, muttering, ink-stained, singed eyebrows. No spells yet: dagger, shoving, throwing jars.
-- `bozurah` illusion: white-whiskered, purple-robed wizard, vain, translucent (fx ghost violet), flickering; only gestures: sig_welcome, sig_forbid.
-- `silver_gnome`: one foot tall, all silver, peeps round corners and waves.
-
+- Seven ghouls a18 (4,7,8,9,12,12,13hp) `ghoul_bride ghoul_ferryman ghoul_twins_a ghoul_twins_b ghoul_butcher ghoul_monk ghoul_drowned_knight`: grotesque, animalistic undead; sodden river corpses tangled in river weed, OTHERWISE NAKED (weed and shadow cover what must be covered; no explicit anatomy), obvious rended wounds, claws and bite, no sound until they attack; they lie as corpses, then rise; they crawl and sniff for blood. Who they were shows only in body, hair, tan lines, a ring, a tonsure, scars. Drool, torn cheeks, too many teeth.
+- `demi_ghoul` a19 5hp: fairly fresh half-devoured corpse, legless, remnants of rended plate mail, crawls. - `ghoul_earth` a29 9hp: entombed in black earth, five arrows in him.
+- `jorg` a32 13hp Jorg the Defiler, wight: head smashed, brainless skull cavity exposed, glowing blue evil eyes, rusted chainmail nearly disintegrated, slender pale blue sword with serpents twisting along the blade, necklace of gold and ruby in the form of a snake. Once a champion of the White League. Boss.
+- `shadow_gardener` a28 11hp: wavering humanoid form like a living shadow, tends the black plants, watering can on a frayed rope, hates warm blood; pure black, vines and black round fruit growing out of him. fx shadow.
+## skeletons.py
+Seven black skeletons, 9hp, swords, black bones, inert guards: `skel_pillar` a34 (silver sword, slimy algae), `skel_sand_a/b` a36 (white sand), `skel_dust_a/b` a38 (dust, cobweb veils), `skel_shrine_a/b` a46 (algae, muck).
+## gnomes.py
+All: 3 ft (0.92 m), long noses, braided beards (men), earthy flesh, straggly ROOTY hair, pointy red felt hats with one thing hidden underneath (coins, gem, ball of red wool, whiskey flask, apple, map, black pear, cinnamon bun, gold nugget, pet mouse); hammer or crossbow; empty sacks and satchels when foraging. Names and traits: Ogbold smelly; Grimm LEADER (chainmail blacker than night, shield studded with giant rat teeth, hammer); Loki old, hunched; Dreblem slovenly; Dorobold cackles; Migmir old, brewer; Fimir butcher; Batabsh fishbones; Beb f sneaky; Moblim f obese; Gribbl f PRIESTESS, Grimm's wife (knife, body decorated with twigs and mud); Heribotte old f grinning; Lob f knives; Sob f mad; Meribolle old f nostalgic; Jandly f traitor; Krob boy burpy; Grobe boy weepy; Horiddle girl evil; Sagglow girl kind. ids are the names in lower case.
+Children (krob grobe horiddle sagglow): fully dressed, no cuts, no gore, no fighting: they flee, hide, throw a bun; sig clips only.
+## fauns.py
+Sheep-headed fauns a8, human-sized, 5 ft (1.52 m), fluffy wool poking out of their clothing, twinkling jet black eyes, bleating speech, welcoming and twee, man-eaters. - `ramius` 13hp master: chunky spiralling horns, well-mannered tweed jacket, short trousers; knife. - `ewely` 8hp docile: nub horns, polka-dot dress, bow on top of the head. - `shorny` 12hp suspicious: nub horns, black lace dress.
+- `skull_barb skull_twist skull_rune skull_lamb` a9 (2,4,4,6hp): enchanted sheep skulls, rune-carved script of binding, wicked horns: stout spirals with barbs; fly and butt.
+- `chair_wing chair_club` a7 (5,6hp): upholstered chairs, each strikes with two clawed arms.
+- `hazrad` wandering 10hp Hazrad the Unholy: blue-robed magic-user, amulet of infravision, dagger, skulking, muttering about being late, collects teeth, husks and shredded hair in glass jars. - `bozurah` a10: phantasm of a white-whiskered, purple-robed wizard, benevolent gestures, breaks up (fx ghost). - `huugal` a25: human skull carved with runes, a cold consciousness that whispers. - `silver_gnome`.
 ## beasts.py
-- `crab_spider` a14 8hp: spindly giant crab spider, 1.6 m span, stone-grey camouflage with chalk pattern, front legs held like a crab, red eyes, mandibles that talk; gore ichor; every leg can come off. Clings (clip `cling`, `drop`).
-- `beetle_ember`, `beetle_split`, `beetle_moss`, `beetle_bride`, `beetle_bully`, `beetle_runt`, `beetle_old` a39 (hp 3-8): giant fire beetles ~0.8 m: two glowing glands above the eyes, one on the abdomen (emission), different glow colours of ember/amber/red, shell damage, moss, horns, size; `sig_dance` mating dance; slime on the jaws from the lizard they eat. Gore ichor; shell wings can come off; legs too.
-- `tuatara_king`, `tuatara_scar`, `tuatara_gravid`, `tuatara_blind` a46 27hp: iguana-like giant tuataras 2.4 m long, spiny crest, misty purple hypnotic eyes, different colour, crest, injuries (missing tail tip, milk eyes). Heavy quadrupeds; tail comes off.
-- `bat_a`, `bat_b`, `bat_c` cave bats (1 hp, tex 512, 600 tris, flapping), `bat_ornery` a43 (fat, furious, torn ear).
-- `kezek` tiny purple lizard that burps; `frog_pilgrim`, `frog_bishop`, `frog_fool` of the procession hopping to the river (small dignified differences: a leaf mitre, a reed staff); `rat_duchess` a59 pet giant rat, 2hp, fat, friendly, collar and chain, ribbon; `worm_scribe` a mat of worms that writes letters.
-
-## jungle.py : the tree babies
-24 evil tree babies, a29, 4hp each, `baby_01`..`baby_24`, 45 cm: chubby, happy, adorable, glowing yellow eyes, needle fangs, black-leaf hair, bark on the back, twig fingers and toes that grip. 24 individuals from one generator + a hand-written table: name (our own silly names), hair (leaf bob, thorn mohawk, single sprout, fern curls, mushroom cap...), face shape, mouth and fang layout, expression, body (fat, lanky, tiny), skin tone from charcoal to violet-brown, a treasure (one wears the jester's bell, one sucks a gnome finger, one has a teddy made of moss, one wears an acorn cup, two are joined...). tex 512, 1000-1600 tris. Clips shared code but own style numbers: idle (sitting, swinging the legs), climb, run on all fours, leap `atk1`, bite-and-hang `atk2`, giggle, hit, die. Gore root (dark sap). They are monsters shaped like dolls: keep them wooden and leafy (bark skin, twig hands), not human infants.
-
-## roots.py : plants that act
-- `stump` a60 32hp "the Evil Stump", FINAL BOSS: rough stump 1 m across, face of a weeping child in bark, jumble of 8-10 long roots that sway, caress, stab and grab, sap tears, gnome offerings, candles, red hats nailed on; mouth deep with amber glow; roots come off one by one (gore root). Clips: idle, atk1 stab, atk2 sweep, atk_grab, sig_laugh, sig_charm (sings), sig_rage, hit, die. See props/statues.evil_stump for the look the room already has. Up to 10000 tris.
-- `face_codger`, `face_pipsqueak`, `face_dandy` a4: faces of roots in the wall that talk (old codger, young pipsqueak, dashing youth): wall relief facing +z, back at z=0, moss glow; clips idle, talk, laugh, take (roots swallow a coin), fade.
-- `grab_root` a3: a root like an arm with a many-knuckled hand that bursts from the wall and steals things: idle, burst, grab, point, retract. Cut anywhere.
-- `black_ivy` a26: thorned black ivy, a wall patch 2.4x2 m of runners with 6 whipping vines: idle, atk1, atk2, hit, die.
-- `rock_pixie` a43: palm-size angry pixie of stone, gem eyes (gore stone).
-- `hound_moss`: no. (left out)
-
-## reptile_spectral.py : the old war
-- `lizardman_blue_a`..`_d` wandering 10hp: elixir-addled lizard men daubed with blue paint in ritual patterns (each its own pattern: handprints, spiral, half-face, script), spears with different heads, dilated eyes, swaying trance walk, one drummer, one carries an incense lizard skull, one very old. digi legs, tails.
-- `lizard_figment` a38 15hp: giant hunch-backed rabid lizard man 2.5 m, wounded, foam; faded like an old fresco (fx ghost green-gold low).
-- `warrior_figment` a38 10hp: human warrior of the White League, leather armour, spear, shield with a stag's head with ivy in the antlers, bleeding, stubborn (fx ghost pale). A woman or man with a real face.
-- `hunter` a13 10hp the Spectral Hunter: demented shade, stag-antler hood, bow, sword, horn, eyes insane; ghost blue-white, gore ecto. Boss-ish quality. sig_horn, atk_bow, atk1 sword.
-- `hound_gnash` 5hp, `hound_howl` 7hp: his spectral hounds, one all ribs and teeth, one long-eared and mourning, trailing mist; quadruped run, bite, leap.
+- `crab_spider` a14 8hp: spindly giant crab spider 5 ft long, takes the colour of the stone, red eyes glinting, drops from above, shrieks about sucking out innards.
+- Seven giant fire beetles a39 2.5 ft long, three glowing glands: two above the eyes, one on the abdomen; clicking, slime from the lizard they eat. - Four giant tuataras a46 27hp: iguana-like, 8 ft long, olive scales, ridge of WHITE spikes along the back, hypnotic misty purple eyes, muck. - `bat_a/b/c`, `bat_ornery`, `kezek` (small purple lizard), three frogs, `rat_duchess` a59 fat friendly giant rat on a chain, `worm_scribe`.
+## roots.py, jungle.py
+- `stump` a60 32hp: rough stump 3 ft across, creepy face like a weeping child, jumble of roots swaying and twitching, laughs evilly to itself, megalomaniac; roots stab, voice charms. Final boss. - `face_codger face_pipsqueak face_dandy` a4: root faces covered in glowing green moss, orange-red eyes in the picture. - `grab_root` a3: a root with a finger-like tip. - `black_ivy` a26 black thorned ivy that lashes. - `rock_pixie` a43 angry.
+- 24 evil tree babies a29 4hp: cute, chubby, happy, glowing yellow eyes, vicious needle fangs, climb. Ours: made of bark, moss and leaf, wooden dolls of the tree, never human infants.
+## old_war.py
+- `lizardman_blue_a.._d` wandering 10hp: aquatic humanoids with reptilian heads and tails, elixir-addled, daubed with blue paint, spears. - `lizard_figment` a38 15hp: GIANT lizard man (2.6 m), hunchbacked and rabid, wounded and bleeding, claws and bite. - `warrior_figment` a38 10hp: human, leather armour, spear, shield with a stag's head with ivy woven into the antlers, wounded and bleeding. - `hunter` a13 10hp: demented shade of the hunter: insane look in his eyes, bow in hand, sword at the belt, horn with the stag's head and ivy; incorporeal. - `hound_gnash` 5hp, `hound_howl` 7hp: his spectral hounds.
