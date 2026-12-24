@@ -73,7 +73,7 @@ export function creatureMaterial(def, U, { baked = false } = {}) {
   return m;
 }
 const goreMats = new Map();
-export function goreMaterial(def) { let m = goreMats.get(def.goreMap); if (!m) { m = new THREE.MeshPhongMaterial({ map: def.goreMap, shininess: 46, specular: 0x8a7a78, side: THREE.DoubleSide }); goreMats.set(def.goreMap, m); } return m; }
+export function goreMaterial(def) { let m = goreMats.get(def.goreMap); if (!m) { m = new THREE.MeshPhongMaterial({ map: def.goreMap, color: 0x9c8680, shininess: 46, specular: 0x2e2422, side: THREE.DoubleSide }); goreMats.set(def.goreMap, m); } return m; }
 
 let blobG, blobM; const blob = () => { if (!blobM) { const n = 64, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n + .5) / n * 2 - 1, ((i / n | 0) + .5) / n * 2 - 1); d[i * 4 + 3] = 255 * Math.max(0, 1 - r) ** 1.1; } const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; blobG = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); blobM = new THREE.MeshBasicMaterial({ map: t, color: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); } return blobM; };   // soft dark spots under feet and body: they glue a figure to the floor
 const _m = new THREE.Matrix4(), _a = v3(), _b = v3(), _c = v3(), _d = v3(), _q = q4(), _r = q4(), _w = q4(), _p = q4();
