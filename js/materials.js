@@ -48,6 +48,9 @@ attribute vec3 colA, colF;
 #ifdef PROP
 attribute float aRow; uniform sampler2D uProbe;
 #endif
+#ifdef AO
+attribute float aAo; varying float vAo;
+#endif
 #ifdef DYN
 uniform vec3 uCubeA[6], uCubeF[6];
 #endif
@@ -76,6 +79,9 @@ void main(){
     w.xyz+=(o*uSway.x+vec3(d.x/r,-.25,d.z/r)*push*min(1.,uSway.x*2.))*h; }
   #endif
   vW=w.xyz; vN=n;
+  #ifdef AO
+  vAo=aAo;
+  #endif
   #ifdef SHELL
   vUv2=uv1;
   #endif
@@ -99,6 +105,9 @@ varying vec2 vUv; varying vec3 vW, vN;
 varying vec2 vUv2; uniform sampler2D uLmA, uLmF;
 #else
 varying vec3 vA, vF;
+#endif
+#ifdef AO
+varying float vAo;
 #endif
 uniform sampler2D map; uniform vec3 uTint; uniform vec2 uScroll; uniform float uEmis, uEnvK, uAmbMin; uniform vec2 uGain;
 #ifdef EMTEX
@@ -161,7 +170,7 @@ void main(){
         vec3 px=dFdx(vW), py=dFdy(vW); vec2 ux=dFdx(uv), uy=dFdy(uv); vec3 e1=cross(py,N), e2=cross(N,px); float dt=dot(px,e1);
         vec3 T=(e1*ux.x+e2*uy.x)/(abs(dt)+1e-9)*sign(dt), B=(e1*ux.y+e2*uy.y)/(abs(dt)+1e-9)*sign(dt);
         vec2 l=vec2(dot(T,d),dot(B,d)); l=l/(length(l)+1e-6)*RELIEF*length(d-N*dot(N,d));
-        float h=dot(texture2D(map,uv+l).rgb*uTint,vec3(.3,.59,.11)); nl*=clamp(1.+(sqrt(lum)-sqrt(h))*2.6,.35,1.9); }
+        float h=dot(texture2D(map,uv+l).rgb*uTint,vec3(.3,.59,.11)); nl*=clamp(1.+(sqrt(lum)-sqrt(h))*1.8,.5,1.55); }
       #endif
       vec3 k=uLanCol*uLanOn*lanAtt(r)*s; L+=k*nl;
       #ifdef ENV
@@ -170,6 +179,9 @@ void main(){
     }
   }
   for(int i=0;i<${NDL};i++){ vec3 d=uDLp[i].xyz-vW; float r=length(d), q=clamp(1.-r/uDLp[i].w,0.,1.); if(q>0.) L+=uDLc[i]*q*q/(r*r+.6)*clamp(dot(N,d/r)*.7+.3,0.,1.); }
+  #ifdef AO
+  L*=vAo; spec*=vAo*vAo;
+  #endif
   vec3 c=alb*L;
   #ifdef ENV
   { vec3 R=mat3(viewMatrix)*reflect(-V,N); float m=2.*sqrt(R.x*R.x+R.y*R.y+(R.z+1.)*(R.z+1.)); vec3 e=texture2D(uEnv,R.xy/m+.5).rgb;
@@ -187,6 +199,9 @@ void main(){
   #endif
   #endif
   float fd=length(vW-cameraPosition), f=clamp((fd-uFog.x)/(uFog.y-uFog.x),0.,1.); f=1.-pow(1.-f,1.6); f*=uFog.z;
+  #ifdef NOFOG
+  f*=NOFOG;
+  #endif
   #ifdef ADD
   c*=1.-f;
   #else
@@ -270,11 +285,11 @@ export class Materials {
   /** @param kind shell|static|prop|dyn  opt: {lmA,lmF,lmKey,area,cube,noShadow,twoSide,own} */
   get(name, kind, opt = {}) {
     const area = opt.area, gold = name === 'statue_stone' && area === 'a22', gain = area && this.special?.has(area) ? area : '';
-    const key = [name, kind, opt.lmKey || '', gold ? 'gold' : '', gain, opt.noShadow ? 'ns' : '', opt.twoSide ? '2' : ''].join('|');
+    const key = [name, kind, opt.lmKey || '', gold ? 'gold' : '', gain, opt.noShadow ? 'ns' : '', opt.ao ? 'ao' : '', opt.twoSide ? '2' : ''].join('|');
     if (!opt.own && this.cache.has(key)) return this.cache.get(key);
     const d = this.def(name), mode = d.mode || 'opaque', D = {}, env = d.env || 0, two = d.double || opt.twoSide, sway = d.sway || 0;
     D[kind.toUpperCase()] = 1; if (mode === 'cutout') { D.CUTOUT = 1; if (this.a2c) D.A2C = 1; } if (mode === 'blend') D.BLEND = 1; if (mode === 'add') D.ADD = 1;
-    if (env > 0 || gold) D.ENV = 1; if (two) D.TWOSIDE = 1; if (sway && kind !== 'prop') D.SWAY = 1; if (gold) D.GOLD = 1; if (d.emissiveTex) D.EMTEX = 1; if (opt.noShadow) D.NOSHADOW = 1;
+    if (env > 0 || gold) D.ENV = 1; if (two) D.TWOSIDE = 1; if (sway && kind !== 'prop') D.SWAY = 1; if (gold) D.GOLD = 1; if (d.emissiveTex) D.EMTEX = 1; if (opt.noShadow) D.NOSHADOW = 1; if (opt.ao) D.AO = 1; if (d.fog != null ? d.fog < 1 : /^(sky_dome|stars|moon)$/.test(name)) D.NOFOG = (d.fog ?? 0).toFixed(2);
     if (mode === 'cutout' && (d.surface === 'foliage' || sway)) D.FOLI = 1; else if (mode === 'opaque' && (d.tile || 1) > 0) D.RELIEF = d.relief != null ? d.relief.toFixed(4) : '.0045';
     const u = { ...U, map: { value: this.mapOf(name) }, uTint: { value: v3(...(d.tint || [1, 1, 1])) }, uScroll: { value: new THREE.Vector2(d.scroll?.[0] || 0, -(d.scroll?.[1] || 0)) }, uEmis: { value: d.emissive || 0 }, uEnvK: { value: env }, uGain: gain ? this.gain(area) : { value: new THREE.Vector2(1, 1) } };
     if (kind === 'shell') { u.uLmA = { value: opt.lmA || this.half }; u.uLmF = { value: opt.lmF || this.black }; }

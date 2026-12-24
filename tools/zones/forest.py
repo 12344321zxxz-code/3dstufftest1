@@ -28,7 +28,7 @@ def ground():
     G={'grass_ground':(1.5*fbm(q*.30+31,3)+.35*noise3(q*1.7)+.34-np.clip(1.25-D,0,1.25)*1.3-np.clip(5.2-ok,0,3)*.55-np.clip(e-10.5,0,9)*.16,.07),
        'mud_floor':(np.clip(1.0-D/.72,-1,1)+.50*noise3(q*1.5+4)-.08-np.clip(e-14,0,9)*.1+.3*np.clip(1.9-r,0,1),.04),
        'moss':(1.4*fbm(q*.45+77,3)-.30+.4*noise3(q*2.1+9)-np.clip(1.0-D,0,1.)*1.2+.42*np.exp(-np.maximum(ok-2.6,0)/2.2)+.25*np.exp(-((x-RING[0])**2+(z-RING[1])**2)/7),.11)}
-    for mt,(g,k) in G.items(): Y=V+np.array([0,1,0])*(np.clip(g,-.5,.55)*k)[:,None]; Y[r<.63,1]=np.minimum(Y[r<.63,1],V[r<.63,1]-.01); f=F[(g[F]>-.03).any(1)]; u,iv=np.unique(f,return_inverse=True); o.add(mt,Y[u],iv.reshape(-1,3),uv(Y[u],mt))
+    for mt,(g,k) in G.items(): Y=V+np.array([0,1,0])*(np.clip(g,-.5,.55)*k)[:,None]; Y[r<.63,1]=np.minimum(Y[r<.63,1],V[r<.63,1]-.01); f=F[(g[F]>-.03).any(1)]; u,iv=np.unique(f,return_inverse=True); o.add(mt,Y[u],iv.reshape(-1,3),uv(Y[u],mt)*(1.7 if mt=='moss' else 1))
     # earthen collar that hides the cut edge of the shaft
     ys=[g1(.6,0),g1(.6,0)-.05,-.05,-.42]; rs=[.605,.572,.575,.60]; tt=np.linspace(0,2*np.pi,41); CV=np.array([[math.cos(q)*R_,y,math.sin(q)*R_] for R_,y in zip(rs,ys) for q in tt]); f=[]
     for i in range(3):
@@ -88,7 +88,7 @@ def build(z):
         a=g.uniform(0,6.28); r=g.uniform(2.6,12.5); X,Z=math.cos(a)*r,math.sin(a)*r+1; 
         if pathd(X,Z)>.75 and math.hypot(X+.25,Z+3.15)>2.6: dec(('decal_leaves','decal_leaves','decal_moss')[i%3],X,Z,s:=g.uniform(1.1,2.3),s,g.uniform(0,360),.03+.003*(i%7))
     for X,Z in((-1.25,3.3),(1.2,4.9),(-1.5,8.8),(1.25,10.4),(.9,2.3)): dec('decal_leaves',X,Z,1.5,1.5,g.uniform(0,360),.056)
-    dec('decal_puddle',.95,7.6,1.15,.95,20,.05); dec('decal_soot',-4.7,3.6,2.3,2.3,0,.06)
+    dec('decal_puddle',6.9,6.6,1.3,1.1,20,.05); dec('decal_soot',-4.7,3.6,2.3,2.3,0,.06)
     z.shell(world(D),A); z.put(world(far_ground()),0,0,0,area=A); z.put(world(sky()),0,0,0,area=A,nobake=True)
     # ================================================================ the oak
     wood,inner,leaves,dress,limbs=G.oak_giant(0); sink=lambda m:m.map(lambda v:v+np.array([0,1,0])*(gh(v[:,0],v[:,2])*np.clip(1-v[:,1]/2.2,0,1))[:,None])
@@ -120,13 +120,13 @@ def build(z):
         t=math.radians(a+sunaz+g.uniform(-3,3)); X,Z=math.sin(t)*r,1-math.cos(t)*r
         if abs(X-_cx(np.clip(Z,0,24)))<1.6 and Z>8: X+=2.4
         kind=i%6; h=g.uniform(14,19); tree(X,Z,i+2,h,g.uniform(.30,.52),leafmats=('leaf_branch_oak',)*3+('leaf_branch_autumn',) if kind!=3 else ('leaf_branch_autumn',),cards=54,size=(2.2,3.6),dead=False) if kind!=5 else tree(X,Z,i+2,h*.8,.34,cards=0,dead=True,ivy=3)
-    for i in range(34):            # second row, thinner; the sun's alley stays open
-        a=-180+360*(i+g.uniform(-.3,.3))/34; r=g.uniform(20,27)
-        if abs(a)<9: continue
+    for i in range(29):            # second row, thinner; the sun's alley stays open
+        a=-180+360*(i+g.uniform(-.3,.3))/29; r=g.uniform(20,27)
+        if abs(a)<11: continue
         t=math.radians(a+sunaz); X,Z=math.sin(t)*r,1-math.cos(t)*r; m,_,_=G.tall_tree(i+40,g.uniform(15,21),g.uniform(.28,.46),leafmats=('leaf_branch_oak',)*2+('leaf_branch_autumn',)*(i%3==0),cards=26,size=(3.2,5.0),nl=4,seg=6,roots=3,ivy=0,crown=.5,n=7,bn=4); put(m,X,Z,i*50,dy=-.1)
-    for i in range(46):            # third row: trunks and big masses
-        a=-180+360*(i+g.uniform(-.4,.4))/46; r=g.uniform(28.5,40); h=g.uniform(15,22)*(.75 if abs(a)<8 else 1); t=math.radians(a+sunaz); X,Z=math.sin(t)*r,1-math.cos(t)*r; m,_,_=G.tall_tree(i+90,h,g.uniform(.28,.42),cards=9 if abs(a)>7 else 4,size=(5.,7.5),nl=2,seg=5,roots=0,ivy=0,crown=.45,n=5,bn=3); put(m,X,Z,i*50,dy=-.2)
-    loc(NF.tree_line_ring(45.,15.,58,3,2).map(lambda v:v+np.array([0,2.2,0])))
+    for i in range(40):            # third row: trunks and big masses
+        a=-180+360*(i+g.uniform(-.4,.4))/40; r=g.uniform(28.5,40); h=g.uniform(15,22)*(.75 if abs(a)<8 else 1); t=math.radians(a+sunaz); X,Z=math.sin(t)*r,1-math.cos(t)*r; m,_,_=G.tall_tree(i+90,h,g.uniform(.28,.42),cards=9 if abs(a)>9 else 0,size=(5.,7.5),nl=2,seg=5,roots=0,ivy=0,crown=.45,n=5,bn=3); put(m,X,Z,i*50,dy=-.2)
+    tl=NF.tree_line_ring(45.,15.,58,3,2).map(lambda v:v+np.array([0,2.2,0])); v,f,u=tl.parts['tree_far']; f=f[np.abs(np.array([az(*q) for q in v[f].mean(1)[:,[0,2]]]))>8.5]; loc(Mesh().add('tree_far',v,f,u))
     # two birches inside the glade, one with the birdhouse
     def birch(X,Z,seed,h,r,lean=.06): m,P_,R_=G.tall_tree(seed,h,r,'bark_pale',('leaf_branch_autumn','leaf_branch_oak','leaf_branch_autumn'),40,(1.2,2.0),.4,7,8,lean,4,0,False); put(m,X,Z); solid(X,Z,r*2,4,r*2); trees.append((X,Z,.3)); return P_,R_
     P_,R_=birch(-9.3,-1.2,201,11.,.17); birch(-10.1,-2.0,202,9.,.13,.1); birch(9.4,5.4,203,10.5,.16,.08); birch(10.2,4.7,204,12.,.19)
@@ -144,7 +144,7 @@ def build(z):
     for i in range(74):
         a=360*i/74+g.uniform(-2.4,2.4); t=math.radians(a); r=g.uniform(13.4,15.6) if i%3 else g.uniform(16,18.5); X,Z=math.sin(t)*r,1-math.cos(t)*r; low=abs(az(X,Z))<13; h=g.uniform(1.2,2.3)*(.5 if low else 1); put(thicket(i,h*1.2,h,('bush_card','bush_card','leaf_branch_oak') if i%4 else ('bush_card','leaf_branch_autumn')),X,Z,g.uniform(0,360))
     for i in range(30): a=g.uniform(0,6.28); r=g.uniform(19,30); X,Z=math.sin(a)*r,1-math.cos(a)*r; h=g.uniform(1.6,3.0)*(.5 if abs(az(X,Z))<12 else 1); put(thicket(i+100,h*1.2,h),X,Z,i*40)
-    for i in range(7): a=(35,100,150,-160,-100,-70,60)[i]+sunaz; t=math.radians(a); put(PL_.bramble(i%3,.9,.9,6),math.sin(t)*12.7,1-math.cos(t)*12.7,i*50)
+    for i in range(4): a=(35,100,-160,-70)[i]+sunaz; t=math.radians(a); put(PL_.bramble(i%3,.9,.9,6),math.sin(t)*12.7,1-math.cos(t)*12.7,i*50)
     for i in range(30): a=math.radians(i*12); X,Z=math.sin(a)*14.2,1-math.cos(a)*14.2; solid(X,Z,3.1,5.,.5,-i*12,y=-.5,surface='foliage')
     # ================================================================ carpet: grass, ferns, flowers, twigs
     busy=[(-4.7,3.6,2.5),(3.5,5.8,1.25),(RING[0],RING[1],1.2),(-1.9,6.2,.5),(1.35,6.4,.3),(-7.6,.4,1.0)]
@@ -160,8 +160,8 @@ def build(z):
     for i in range(34): Zc=g.uniform(1.6,15); s=g.choice([-1,1]); X=float(_cx(Zc))+s*g.uniform(.62,1.05); add(PL_.grass_patch(.26,5,i+300,g.uniform(.16,.30)),X,Zc)          # fringe of the path
     for i,(X,Z) in enumerate(spots(46,4,14.8,1.5,2)): add(PL_.fern(i,g.uniform(.45,.95),n=8).rot(y=i*47),X,Z)
     for i,(X,Z) in enumerate(spots(15,3.5,11,1.1,3)): add(PL_.grass_patch(.5,4,i+90,.30,False,6),X,Z)
-    for i,(X,Z) in enumerate(spots(9,3.5,11,1.2,4)): add(PL_.dead_branch(i%5,g.uniform(.8,1.9)).rot(y=g.uniform(0,360)),X,Z)
-    for i,(X,Z) in enumerate(spots(11,3.2,11.5,1.2,5)): add(PL_.mushroom_cluster(i*3+1,('flat','bell','red','flat')[i%4],6,1.1),X,Z)
+    for i,(X,Z) in enumerate(spots(6,3.5,11,1.2,4)): add(PL_.dead_branch(i%5,g.uniform(.8,1.9)).rot(y=g.uniform(0,360)),X,Z)
+    for i,(X,Z) in enumerate(spots(8,3.2,11.5,1.2,5)): add(PL_.mushroom_cluster(i*3+1,('flat','bell','red','flat')[i%4],5,1.1),X,Z)
     for i in range(12): a=(200+i*13 if i<8 else 300+i*9)*math.pi/180; r=g.uniform(3.6,5.2); X,Z=-.25+math.cos(a)*r,-3.15+math.sin(a)*r; add(PL_.fern(i+60,g.uniform(.6,1.),n=8).rot(y=i*50),X,Z)
     loc(c.mesh())
     p=Bag(); q=np.random.default_rng(8)             # loose leaves everywhere, thicker under the oak
@@ -202,7 +202,7 @@ def build(z):
     prop('candle_stub',RING[0]+.1,RING[1]+.05,0,y=g1(*RING)+.33); prop('glade_coin',RING[0]-.2,RING[1]+.12,0,y=g1(*RING)+.33); prop('fruit_black_small' if False else 'mushroom_a',RING[0]+.3,RING[1]-.1,0,y=g1(*RING)+.31)
     # ================================================================ fairy ring, sign, the little picker's basket
     f=Bag()
-    for i in range(19): a=i/19*6.283+g.uniform(-.09,.09); r=1.05*g.uniform(.94,1.07); X,Z=3.5+math.cos(a)*r,5.8+math.sin(a)*r; f.add(PL_.mushroom(g.uniform(.11,.22),g.uniform(.05,.095),('red','red','bell','red')[i%4],i,7).move(X,g1(X,Z)+.01,Z))
+    for i in range(15): a=i/15*6.283+g.uniform(-.09,.09); r=1.05*g.uniform(.94,1.07); X,Z=3.5+math.cos(a)*r,5.8+math.sin(a)*r; f.add(PL_.mushroom(g.uniform(.11,.22),g.uniform(.05,.095),('red','red','bell','red')[i%4],i,7).move(X,g1(X,Z)+.01,Z))
     loc(f.mesh()); fx('fireflies',3.5,.7,5.8,(2.,1.,2.),(.8,1.,.5),.7); prop('teacup',3.5,5.75,20); prop('saucer',3.5,5.75,0,y=g1(3.5,5.75)+.001)
     put(G.arrow_sign(),1.55,6.3,-14); solid(1.55,6.3,.1,1.1,.1); wx,wz=W(1.55,6.3); z.trigger('sign',p=[wx,TOP+g1(1.55,6.3)+.85,wz],text='Mind the hole')
     prop('glade_basket',-1.95,6.35,25); 
@@ -212,7 +212,7 @@ def build(z):
     GOLD=(1.,.60,.26); BLUE=(.36,.62,1.); TEAL=(.30,.85,.80)
     light(SUN[0],SUN[1],SUN[2],GOLD,27000,r=1.3,group='A',halo=0,reach=0,name='sun')
     light(-27.,12.,-44.,(1.,.50,.30),6000,r=2.5,group='A',halo=0,reach=0,name='sun2')
-    light(1.,34.,10.,BLUE,3000,r=8,group='A',halo=0,reach=0,name='sky'); light(22.,20.,20.,TEAL,1100,r=7,group='A',halo=0,reach=0,name='sky2'); light(-20.,17.,18.,(.45,.6,1.),800,r=6,group='A',halo=0,reach=0,name='sky3')
+    light(1.,34.,10.,BLUE,4200,r=8,group='A',halo=0,reach=0,name='sky'); light(22.,20.,20.,TEAL,1500,r=7,group='A',halo=0,reach=0,name='sky2'); light(-20.,17.,18.,(.45,.6,1.),1100,r=6,group='A',halo=0,reach=0,name='sky3')
     light(0,1.0,-1.6,(.42,1.,.36),1.6,r=.25,group='A',halo=0,reach=4,name='moss'); light(0,-1.3,0,(.45,1.,.42),5.,r=.2,group='A',halo=0,reach=5,name='moss')
     for X,y,Z,s in((-.72,.05,-1.55,1),(.66,.0,-1.72,2),(-.35,.0,-2.15,3),(.80,.02,-.95,4)): put(PL_.mushroom_cluster(s,'glow',6,1.25,.17),X,Z,s*40)
     # sun disc behind the trees and shafts of light through the crowns

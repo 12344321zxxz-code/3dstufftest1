@@ -93,7 +93,7 @@ def skeleton(J,mat='bone_old',q=0,seed=0,skull=None,missing=()):
         T=np.gradient(sp,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]
         for i in range(24):
             c=(sp[i]+sp[i+1])/2; h=np.linalg.norm(sp[i+1]-sp[i])*.44; k=np.interp(i,[0,6,17,23],[.024,.021,.015,.012]); f=np.interp(i,[0,8,17],[0,1,1]); F_=PB[:,2]*(1-f)+CB[:,2]*f; Bz=_basis(T[i],F_)
-            m+=lathe(mat,[(0,-h),(k,-h),(k*.78,0),(k,h),(0,h)],6,cap=False).map(lambda v:v@Bz.T+c); m+=tube(mat,[c-Bz[:,2]*k*.7,c-Bz[:,2]*(k+.018)-Bz[:,1]*.006,c-Bz[:,2]*(k+.030)-Bz[:,1]*.020],[.0065,.005,.002],3,cap=False)
+            m+=lathe(mat,[(k,-h),(k*.76,0),(k,h)],6,cap=False).map(lambda v:v@Bz.T+c); m+=tube(mat,[c-Bz[:,2]*k*.7,c-Bz[:,2]*(k+.018)-Bz[:,1]*.006,c-Bz[:,2]*(k+.030)-Bz[:,1]*.020],[.0065,.005,.002],3,cap=False)
             if i<20: m+=tube(mat,[c-Bz[:,0]*(k+.017)-Bz[:,2]*.012,c-Bz[:,2]*.008,c+Bz[:,0]*(k+.017)-Bz[:,2]*.012],[.003,.006,.003],3,cap=False)
     else: m+=tube(mat,np.repeat(sp,2,0)[1:-1]*1.0+np.tile([[0,0,0]],(28,1)) if 0 else sp,[.021 if i%2 else .013 for i in range(15)],5)
     # ribs

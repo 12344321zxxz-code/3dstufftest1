@@ -6,8 +6,8 @@ export const RAPIER = RAPIER_;
 export const STATIC = 1, PROP = 2, PLAYER = 4, DOOR = 8, DEBRIS = 16, HANG = 32, LIGHT = 64, FALLEN = 128;
 export const groups = (member, filter) => (member << 16) | filter;
 export const G_STATIC = groups(STATIC, 0xffff), G_PROP = groups(PROP, STATIC | PROP | PLAYER | DOOR | HANG | LIGHT | FALLEN), G_LIGHT = groups(LIGHT, STATIC | PROP | LIGHT | DOOR | HANG | FALLEN),
-  G_PLAYER = groups(PLAYER, STATIC | PROP | DOOR | HANG | FALLEN), G_DOOR = groups(DOOR, PROP | PLAYER | LIGHT | DEBRIS), G_DEBRIS = groups(DEBRIS, STATIC | DOOR), G_HANG = groups(HANG, PROP | LIGHT), G_FALLEN = groups(FALLEN, PROP | LIGHT | PLAYER | STATIC),
-  Q_SOLID = groups(PLAYER, STATIC | DOOR | FALLEN), Q_WORLD = groups(PLAYER, STATIC), Q_ALL = groups(0xffff, STATIC | PROP | DOOR | HANG | LIGHT | FALLEN);
+  G_PLAYER = groups(PLAYER, STATIC | PROP | DOOR | HANG), G_DOOR = groups(DOOR, PROP | PLAYER | LIGHT | DEBRIS), G_DEBRIS = groups(DEBRIS, STATIC | DOOR), G_HANG = groups(HANG, PROP | LIGHT), G_FALLEN = groups(FALLEN, PROP | LIGHT | STATIC),
+  Q_SOLID = groups(PLAYER, STATIC | DOOR), Q_WORLD = groups(PLAYER, STATIC), Q_ALL = groups(0xffff, STATIC | PROP | DOOR | HANG | LIGHT | FALLEN);
 const ID = { x: 0, y: 0, z: 0, w: 1 }, DOWN = { x: 0, y: -1, z: 0 };
 
 export class Physics {

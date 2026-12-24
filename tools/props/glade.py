@@ -30,7 +30,7 @@ def mesh_sdf(sdf,lo,hi,res,tris):
     for a in range(3): x=np.arange(N[a])/k; i0=np.minimum(x.astype(int),n[a]-2); sh=[1,1,1]; sh[a]=-1; f=(x-i0).reshape(sh).astype(np.float32); D=np.take(D,i0,a)*(1-f)+np.take(D,i0+1,a)*f
     I=np.where(np.abs(D)<res*k*1.2); p=np.stack([lo[a]+I[a]*res for a in range(3)],1); D[I]=np.concatenate([sdf(c) for c in np.array_split(p,max(1,len(p)//60000))]); V,F,_,_=marching_cubes(D,0,spacing=(res,)*3); V=V+lo
     cc=trimesh.graph.connected_component_labels(trimesh.Trimesh(V,F,process=False).face_adjacency,len(F)); F=F[cc==np.bincount(cc).argmax()]
-    if len(F)>tris: V,F=fs.simplify(V.astype(np.float32),F.astype(np.int32),target_reduction=1-tris/len(F),agg=3)
+    if len(F)>tris: V,F=fs.simplify(V.astype(np.float32),F.astype(np.int32),target_reduction=1-tris/len(F),agg=6)
     V=V.astype(float); a=V[F]; return V,(F[:,::-1] if np.einsum('ij,ij->i',a[:,0],np.cross(a[:,1],a[:,2])).sum()<0 else F)
 
 # ------------------------------------------------------------------ THE oak

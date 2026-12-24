@@ -17,9 +17,14 @@ def gem(kind='ruby',r=.012,cut='brilliant',seed=0):
     else: R=[ring(r*.03,-r*.85,0),ring(r*.97,-r*.06,pi/4),ring(r,r*.06,pi/4),ring(r*.60,r*.42,pi/4)]
     m=loft(mat,np.array(R)); v,f,u=m.parts[mat]; m=Mesh().add(mat,v[f].reshape(-1,3),np.arange(len(f)*3).reshape(-1,3),u[f].reshape(-1,2))      # flat facets
     return ground(uvshift(m,seed).rot(38 if cut!='drop' else 80,20*seed,0))
+def _heap(k):
+    """coin-heap texture for a metal if the material table has it"""
+    from holelib.mesh import _matcache
+    return 'coins_'+k if 'coins_'+k in _matcache() else k
+def _planar(m): return Mesh().add(*[(k,v,f,v[:,[0,2]]/tile(k)+[.5,.5]) for k,(v,f,u) in m.parts.items()][0])
 def _coin(mat,r=.014,t=.0022,n=10,simple=False):
-    if simple: return lathe(mat,[(r,0),(r,t),(0,t)],n,uv_rep=1)
-    return lathe(mat,[(0,.0),(r*.8,0),(r*.84,-.0002),(r,.0002),(r,t),(r*.84,t+.0003),(r*.78,t-.0004),(r*.40,t-.0003),(r*.30,t+.0002),(0,t+.0002)],n,uv_rep=1).move(0,.0003,0)
+    if simple: return _planar(lathe(mat,[(r,0),(r,t),(0,t)],n,uv_rep=1))
+    return _planar(lathe(mat,[(0,.0),(r*.8,0),(r*.84,-.0002),(r,.0002),(r,t),(r*.84,t+.0003),(r*.78,t-.0004),(r*.40,t-.0003),(r*.30,t+.0002),(0,t+.0002)],n,uv_rep=1).move(0,.0003,0))
 def _stack(mat,n,seed,r=.014):
     R=rng(seed); m=Mesh(); y=0
     for i in range(n): m+=_coin(mat,r,.0024,9,i<n-1).move(R.uniform(-.0012,.0012),y,R.uniform(-.0012,.0012)); y+=.0025
@@ -28,7 +33,7 @@ def coin_pile(r=.45,seed=0,mats=('gold','gold','silver','copper'),h=None,extras=
     """hoard mound: coin-studded heap with cups, plates, gems and loose coins round it"""
     R=rng(seed); h=h or r*.42; s=seed*3.3; g0=mats[0]
     def hf(x,z): q=np.hypot(x,z)/r; q=q*(1+.18*noise3(np.stack([x*2.2/r+s,z*2.2/r,x*0],1))); return np.where(q<1,h*np.clip(1-q**1.5,0,1),-.02)+.012*noise3(np.stack([x*34,z*34,x*0+s],1))*(q<1)
-    k=max(10,int(r*34)); k=min(k,22); g=grid(g0,2.2*r,2.2*r,k,k,hf); v,f,u=g.parts[g0]; m=Mesh().add(g0,v,f[(v[f][:,:,1]>-.008).any(1)],u); H=lambda x,z:max(0.,float(hf(np.array([x]),np.array([z]))[0]))
+    k=max(10,int(r*34)); k=min(k,22); gm=_heap(g0); g=grid(gm,2.2*r,2.2*r,k,k,hf); v,f,u=g.parts[gm]; m=Mesh().add(gm,v,f[(v[f][:,:,1]>-.008).any(1)],u); H=lambda x,z:max(0.,float(hf(np.array([x]),np.array([z]))[0]))
     def tilt(x,z): e=.02; return math.degrees(math.atan((H(x,z-e)-H(x,z+e))/(2*e))),math.degrees(math.atan((H(x+e,z)-H(x-e,z))/(2*e)))
     n=n or int(min(260,70+r*r*620))
     for i in range(n):
@@ -52,7 +57,7 @@ def chest(open=False,slimy=False,w=.78,d=.46,h=.36,seed=0,fill=None,wood='wood_d
         for z in (-1,1): m+=block('wood_dark',.07,.05,.07,.012,x+z*2+seed+5).move(x*(w/2-.05),-.005,z*(d/2-.05))
     lid=Mesh(); a=np.linspace(0,pi,9)                                     # lid: hinge line at y=0,z=-d/2; spans to z=+d/2
     for i in range(8):
-        a0,a1=a[i]+.012,a[i+1]-.012; rg=[[(x,math.sin(b)*(ry-o),-math.cos(b)*(rz-o)) for b,o in ((a0,0),(a1,0),(a1,.022),(a0,.022))] for x in np.linspace(-w/2,w/2,3)]; lid+=uvshift(loft(wood,rg),seed+i+30)
+        a0,a1=a[i]+.002,a[i+1]-.002; rg=[[(x,math.sin(b)*(ry-o),-math.cos(b)*(rz-o)) for b,o in ((a0,0),(a1,0),(a1,.022),(a0,.022))] for x in np.linspace(-w/2,w/2,3)]; lid+=uvshift(loft(wood,rg),seed+i+30)
     for x in (-1,1):
         P=[(0,0)]+[(math.sin(b)*(ry-.02),-math.cos(b)*(rz-.02)) for b in a]; q=loft(wood,[[(o,y,z) for y,z in P] for o in (-.012,.012)]); lid+=q.move(x*(w/2-.014),0,0)
     b=np.linspace(0,pi,11)
@@ -68,7 +73,7 @@ def chest(open=False,slimy=False,w=.78,d=.46,h=.36,seed=0,fill=None,wood='wood_d
     else: q=lid.move(0,h+.004,0)
     m+=q
     if open and fill:
-        W,D=w-2*t-.01,d-2*t-.01; g0='gold'; y0=h*.66; hf=lambda x,z:y0+.085*np.clip(1-(np.abs(x)/(W/2))**2.4,0,1)*np.clip(1-(np.abs(z)/(D/2))**2.4,0,1)+.010*noise3(np.stack([x*36+seed,z*36,x*0],1)); m+=grid(g0,W,D,12,8,hf)
+        W,D=w-2*t-.01,d-2*t-.01; g0=_heap('gold'); y0=h*.66; hf=lambda x,z:y0+.085*np.clip(1-(np.abs(x)/(W/2))**2.4,0,1)*np.clip(1-(np.abs(z)/(D/2))**2.4,0,1)+.010*noise3(np.stack([x*36+seed,z*36,x*0],1)); m+=grid(g0,W,D,12,8,hf)
         for i in range(70): x,z=R.uniform(-.47,.47)*W,R.uniform(-.46,.46)*D; m+=_coin(['gold','gold','silver'][i%3],.0145,.0024,7,True).rot(R.normal(0,18),R.uniform(0,360),R.normal(0,18)).move(x,float(hf(np.array([x]),np.array([z]))[0])+.001,z)
         for i in range(6): x,z=R.uniform(-.4,.4)*W,R.uniform(-.38,.38)*D; m+=gem(['ruby','sapphire','emerald'][i%3],.015,['step','brilliant','drop'][i%3],i).move(x,float(hf(np.array([x]),np.array([z]))[0])+.002,z)
         m+=pearls(.30,.0055,seed).move(-.12,y0+.075,.05)
@@ -197,7 +202,7 @@ def mirror_hand():
 @prop('horn_hunting',col='box',mass=.6,sound='wood',float=True)
 def horn_hunting():
     P=spline([(-.17,0,.050),(-.10,0,-.005),(0,0,-.030),(.10,0,-.010),(.165,0,.045),(.185,0,.085)],18); r=np.interp(np.arange(18),[0,2,17],[.0055,.0070,.0360]); m=tube('horn',P,r,10,False); d=(P[-1]-P[-2]); d/=np.linalg.norm(d); m+=tube('coal',[P[-1]-d*.055,P[-1]-d*.001],[.017,.0335],10,False).flip()
-    for i,w in ((2,.012),(9,.013),(16,.016)): q=(P[i]-P[i-1]); q/=np.linalg.norm(q); m+=tube('brass',[P[i]-q*w/2,P[i]-q*w*.2,P[i]+q*w*.2,P[i]+q*w/2],[r[i]*1.02,r[i]*1.09,r[i]*1.09,r[i]*1.04],10)
+    for i,w in ((2,.012),(9,.013),(16,.016)): q=(P[i]-P[i-1]); q/=np.linalg.norm(q); m+=tube('brass',[P[i]-q*w/2,P[i]-q*w*.2,P[i]+q*w*.2,P[i]+q*w/2],[r[i]*1.02,r[i]*1.09,r[i]*1.09,r[i]*1.04],10,False)
     m+=tube('brass',[P[0]-(P[1]-P[0])*.8,P[0]],[.0095,.0058],8)
     for i in (2,9): m+=torus('brass',.0065,.0014,7,4).move(P[i][0],r[i]+.006,P[i][2])
     return ground(m+tube('leather_old',spline([(P[2][0],r[2]+.004,P[2][2]),(-.10,.006,.07),(-.02,.004,.105),(.05,.005,.06),(P[9][0],r[9]+.004,P[9][2])],14),.0032,4))

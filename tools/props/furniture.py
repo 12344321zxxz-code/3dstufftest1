@@ -2,6 +2,7 @@
 from functools import lru_cache
 from holelib import *
 from props._home import *
+from holelib.mesh import _matcache
 
 # ------------------------------------------------------------------ joinery parts
 def _leg_prof(h,r,style=0):
@@ -30,6 +31,7 @@ def _claw_foot(wood,claw,s,seed=0,toes=3):
 def table(w=1.4,d=.8,h=.75,style='rough',seed=0,mat=None):
     """style: rough (nailed boards) | fancy (carved, varnished) | round (pedestal, w = diameter) | gnome (tree slab on root legs)"""
     r=R(seed); m=Mesh()
+    if style=='round' and h<.68: return table(w,d,.72,style,seed,mat).scale(1,h/.72,1)
     if style=='rough':
         W=mat or 'wood_rough'; t=.038; m+=_boards_top(W,w,d,t,r).move(0,h-t,0)
         for s in (-1,1):
@@ -421,7 +423,7 @@ def wardrobe(w=1.1,h=2.0,d=.55,open=False,seed=0,mat='wood_fancy',clothes=('clot
         yr=yt-.12; m+=limb('brass',[(-w/2+t,yr,-.02),(w/2-t,yr,-.02)],.010,7); n=int((w-.2)/.12); x=-w/2+.13
         for i in range(n):
             if r.random()<.14: x+=.12; continue
-            L=r.uniform(.72,min(1.05,H-.22)); c=clothes[r.integers(len(clothes))]; g=garment(c,[(0,.022,0),(-.018,.10,.05),(-.05,.19,.14),(-.20,.205,.35),(-L*.6,.215,.6),(-L,.235,.8)],seed*5+i,5,15,.26,.30,slit=False); m+=g.move(0,0,-.04).rot(0,90+r.normal(0,9),0).move(x,yr-.045,-.02); m+=limb('iron_cast',spline([(0,-.05,0),(0,-.015,0),(.016,.004,0),(0,.020,0),(-.012,.010,0)],6),.0028,4,cap=False).rot(0,90,0).move(x,yr,-.02); x+=.115
+            L=min(r.uniform(.72,1.05),max(.35,H-.22)); c=clothes[r.integers(len(clothes))]; g=garment(c,[(0,.022,0),(-.018,.10,.05),(-.05,.19,.14),(-.20,.205,.35),(-L*.6,.215,.6),(-L,.235,.8)],seed*5+i,5,15,.26,.30,slit=False); m+=g.move(0,0,-.04).rot(0,90+r.normal(0,9),0).move(x,yr-.045,-.02); m+=limb('iron_cast',spline([(0,-.05,0),(0,-.015,0),(.016,.004,0),(0,.020,0),(-.012,.010,0)],6),.0028,4,cap=False).rot(0,90,0).move(x,yr,-.02); x+=.115
         m+=cloak_heap(clothes[seed%len(clothes)],seed+3,.42,.10).move(.15,y0+dr+t,-.02)
     return m
 # ------------------------------------------------------------------ cloaks, hats, hangings
@@ -456,6 +458,7 @@ def cloak_heap(material='cloth_tweed',seed=0,s=.75,h=.20):
 def picture_frame(material='portrait_1',w=.4,h=.5,style='gold',seed=0):
     """framed picture for ANY picture material. back at z=0, y=0 is the bottom edge. style gold | wood | bark | thin"""
     m=quad(material,(-w/2,0,.012),(w/2,0,.012),(w/2,h,.012),(-w/2,h,.012),uv='fit' if isfit(material) else None); r=R(seed)
+    if _matcache().get(material,{}).get('mode')=='cutout': m+=quad('wood_dark',(-w/2,0,.008),(w/2,0,.008),(w/2,h,.008),(-w/2,h,.008))   # ragged parchment on a board
     if style=='bark':
         for s in(-1,1):
             m+=limb('bark_oak',spline([(-w/2-.08,h/2+s*(h/2+.012),.022),(0,h/2+s*(h/2+.014)+r.normal(0,.006),.026),(w/2+.08,h/2+s*(h/2+.012),.022)],6),[.017,.021,.018,.021,.019,.015],7); m+=limb('bark_oak',spline([(s*(w/2+.012),-.08,.03),(s*(w/2+.014)+r.normal(0,.006),h/2,.032),(s*(w/2+.012),h+.08,.03)],6),[.016,.020,.018,.02,.018,.014],7)

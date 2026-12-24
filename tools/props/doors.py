@@ -81,15 +81,14 @@ def door_wood_tree():
         m+=_ring(.335,.98,z+s*.018,s,'bronze',.046)
     return m+_hinges('bronze')
 def _leaf(mat,L,w,seed=0):
-    V=np.array([(0,0,0),(w/2,.010,L*.42),(0,.020,L*.45),(-w/2,.010,L*.42),(0,-.004,L)]); return Mesh().add(mat,V,[(0,1,2),(0,2,3),(2,1,4),(3,2,4)],V[:,[0,2]]/tile(mat)+seed*.13)
+    V=np.array([(0,0,0),(w/2,.010,L*.42),(0,.020,L*.45),(-w/2,.010,L*.42),(0,-.004,L)]); return Mesh().add(mat,V,[(0,2,1),(0,3,2),(2,4,1),(3,4,2)],V[:,[0,2]]/tile(mat)+seed*.13)
 @prop('door_stone_secret',col='box',mass=120,sound='stone')
 def door_stone_secret():
     """slab dressed as wall blocks, .2 thick; the back (-z) shows iron bracing, rollers and a pull"""
-    m=Mesh(); R=rng(3); y=0; j=0; hs=[.33,.34,.32,.33,.31,.32]
-    for j,hh in enumerate(hs):
-        cut=[-W/2,(-.10,.13)[j%2]+R.uniform(-.03,.03),W/2]
-        for i in range(2): a,b=cut[i],cut[i+1]; q=box('stone_wall',b-a-.004,hh-.004,.15,bevel=.009,seg=2); q=q.map(lambda v,x=(a+b)/2,y=y:v+[x,y,.022]); v,f,u=q.parts['stone_wall']; q.parts['stone_wall']=(v,f,np.stack([(v[:,0]+v[:,2]*.9)/3.0+.13*j,(v[:,1]+v[:,2]*.3)/3.0],1)); m+=warp(q,.0025,j*3+i,.012 if R.random()<.4 else 0)
-        y+=hh
+    q=box('stone_wall',W-.006,H-.006,.15,.014,seg=1); f=quad('stone_wall',(-W/2+.017,.014,.078),(W/2-.017,.014,.078),(W/2-.017,H-.020,.078),(-W/2+.017,H-.020,.078),6,13)
+    v,fc,u=f.parts['stone_wall']; v=v+np.stack([v[:,0]*0,v[:,0]*0,.007*noise3(v*7)+.004*noise3(v*17)],1)*(np.minimum(np.minimum(v[:,0]+W/2-.017,W/2-.017-v[:,0]),np.minimum(v[:,1]-.014,H-.020-v[:,1]))>.01)[:,None]; m=Mesh().add('stone_wall',v,fc,v[:,:2]/3.0+[.31,.07])
+    v,fc,u=q.parts['stone_wall']; m.add('stone_wall',v+[0,0,.0215-.0215+.002],fc,np.stack([v[:,0]+v[:,2],v[:,1]],1)/3.0+[.31,.07]); m=warp(m,.002,5)
+    for i,(x,y) in enumerate(((-.36,.03),(.38,.9),(-.40,1.5),(.20,.02))): m+=uvshift(rock('statue_dark',.045,i,26,.6),i).move(x,y,.055)
     z=-.055
     for x in (-1,1): m+=box('iron_rust',.06,H-.06,.03,.005).move(x*.36,.03,z-.012)
     for q in (.22,.97,1.70): m+=box('iron_rust',W-.04,.07,.022,.005).move(0,q,z-.022)
@@ -160,7 +159,7 @@ def _face_door(kind,seed,metal='bronze'):
         if s<0:
             for y in (.42,1.45): m+=_strap(y,z,-1,.74,seed+int(y*9))
             m+=_ring(.29,1.0,z,-1)
-    q=_face(kind); lo,hi=q.bounds(); k=min(.70/(hi[0]-lo[0]),1.12/(hi[1]-lo[1]),.30/max(hi[2]-lo[2],.01)); q=q.move(-(lo[0]+hi[0])/2,-(lo[1]+hi[1])/2,-lo[2]).scale(k); hh=(hi[1]-lo[1])*k; cy=min(1.20,H-.13-hh/2); m+=q.move(0,cy,f-.004)
+    q=_face(kind).remat('wood_fancy','bronze'); lo,hi=q.bounds(); k=min(.70/(hi[0]-lo[0]),1.12/(hi[1]-lo[1]),.30/max(hi[2]-lo[2],.01)); q=q.move(-(lo[0]+hi[0])/2,-(lo[1]+hi[1])/2,-lo[2]).scale(k); hh=(hi[1]-lo[1])*k; cy=min(1.20,H-.13-hh/2); m+=q.move(0,cy,f-.004)
     # square lozenge studs beneath
     for i in range(5):
         for j in range(2): 

@@ -1,4 +1,5 @@
 """Kitchen: static pieces (functions) + movable crockery, jars, bottles (@prop). base y=0, front +z"""
+from functools import lru_cache
 from holelib import *
 from props._home import *
 
@@ -25,7 +26,7 @@ def saucer(): return lathe('ceramic_white',[(0,.003),(.030,.003),(.031,0),(.036,
 @prop('plate',col='cyl',mass=.4,sound='ceramic',brk='ceramic_white')
 def plate(): return lathe('ceramic_white',[(0,.004),(.062,.004),(.064,0),(.070,.002),(.092,.013),(.123,.020),(.124,.023),(.092,.0185),(.078,.0105),(0,.0095)],22)+lathe('ceramic_blue',[(.1242,.0222),(.1225,.0246),(.1060,.0222)],22)
 def _smear(seed=0):
-    r=R(seed); m=lump('jerky',.040,.004,.030,8,4,seed,.35).move(.015,.009,-.01)
+    r=R(seed); m=lump('jerky',.040,.004,.030,14,4,seed,.30,4.).move(.015,.009,-.01)
     for i in range(5): a,d=r.uniform(0,6.28),r.uniform(.03,.075); m+=lump('bread',.006*r.uniform(.5,1.4),.003,.005,4,3,i,.4).move(d*math.cos(a),.0098,d*math.sin(a))
     return m
 @prop('plate_dirty',col='cyl',mass=.45,sound='ceramic',brk='ceramic_white')
@@ -55,11 +56,11 @@ def cleaver():
     m=b.rot(0,-90,0).rot(0,0,88)+sweep('wood_dark',[(-.02,.0,.0),(-.02,0,.05),(-.021,0,.10),(-.024,0,.135)],rrect(.030,.022,.007),[.85,1.02,.95,1.15],(1,0,0)); m+=join([nail('iron_rust',.004,.0018).move(-.02,.0148,z) for z in(.03,.08)]); lo,hi=m.bounds(); return m.move(-(lo[0]+hi[0])/2,-lo[1],.02)
 @prop('ladle',col='box',mass=.25,sound='metal')
 def ladle(): return pot('tin',[(0,0),(.020,.002),(.036,.014),(.043,.034)],.002,12).move(0,0,.13)+sweep('tin',spline([(0,.030,.092),(0,.060,.070),(0,.052,-.04),(0,.036,-.13),(0,.030,-.165),(0,.018,-.172),(0,.012,-.158)],10),rrect(.011,.0035,.001),[1.3,1,.9,.9,.9,.95,1.1,1.2,1.0,.8],(0,1,0))
-@prop('rolling_pin',col='cyl',mass=.6,sound='wood',axis='x')
-def rolling_pin(): return turned('wood_plank',[(0,-.215),(.008,-.213),(.014,-.205),(.013,-.180),(.010,-.150),(.010,-.142),(.026,-.138),(.030,-.130),(.030,.130),(.026,.138),(.010,.142),(.010,.150),(.013,.180),(.014,.205),(.008,.213),(0,.215)],12).rot(0,0,90).move(0,.030,0)+disc('decal_flour',.0,0,3) if False else turned('wood_plank',[(0,-.215),(.008,-.213),(.014,-.205),(.013,-.180),(.010,-.150),(.010,-.142),(.026,-.138),(.030,-.130),(.030,.130),(.026,.138),(.010,.142),(.010,.150),(.013,.180),(.014,.205),(.008,.213),(0,.215)],12).rot(0,0,90).move(0,.030,0)
-@prop('frying_pan',col='cyl',mass=1.2,sound='metal')
+@prop('rolling_pin',col='box',mass=.6,sound='wood')
+def rolling_pin(): return turned('wood_plank',[(0,-.215),(.008,-.213),(.014,-.205),(.013,-.180),(.010,-.150),(.010,-.142),(.026,-.138),(.030,-.130),(.030,.130),(.026,.138),(.010,.142),(.010,.150),(.013,.180),(.014,.205),(.008,.213),(0,.215)],14).rot(0,0,90).move(0,.030,0)
+@prop('frying_pan',col='hull',mass=1.2,sound='metal')
 def frying_pan(): return pot('iron_cast',[(0,0),(.095,0),(.102,.004),(.122,.036),(.125,.038)],.005,18)+sweep('iron_cast',spline([(.118,.030,0),(.16,.040,0),(.26,.052,0),(.315,.050,0)],6),rrect(.026,.008,.0025),[1.2,.9,.7,.8,1.0,.9],(0,1,0))+ring('iron_cast',.010,.004,8,4,axis='y').move(.324,.050,0)
-@prop('pot_small',col='cyl',mass=1.0,sound='metal')
+@prop('pot_small',col='hull',mass=1.0,sound='metal')
 def pot_small(): return pot('copper',[(0,0),(.066,0),(.073,.006),(.075,.075),(.079,.080)],.003,16,'tin')+sweep('iron_cast',spline([(.070,.062,0),(.11,.070,0),(.20,.082,0),(.245,.080,0)],6),rrect(.020,.007,.002),[1.4,.9,.75,.8,1.0,.9],(0,1,0))+join([nail('copper',.005,.004).rot(0,0,-90).move(.0752,.062+q,z) for q,z in((.008,.008),(-.006,0),(.008,-.008))])
 @prop('pot_big',col='cyl',mass=3.0,sound='metal')
 def pot_big():
@@ -77,7 +78,7 @@ def colander():
 @prop('teapot',col='cyl',mass=.8,sound='ceramic',brk='ceramic_blue')
 def teapot():
     B='ceramic_blue'; m=lathe(B,[(0,.004),(.040,0),(.046,.004),(.074,.032),(.083,.062),(.076,.092),(.050,.112),(.042,.116),(.040,.114)],16)+lathe('ceramic_white',[(.0785,.040),(.0838,.055),(.0838,.068),(.0790,.083)],16)+lathe(B,[(.046,.113),(.046,.118),(.034,.128),(.012,.134),(.007,.138),(.012,.146),(.010,.154),(0,.157)],14)
-    m+=tube(B,spline([(.068,.045,0),(.105,.055,0),(.118,.088,0),(.140,.116,0)],7),[.019,.017,.014,.0115,.010,.009,.0095],8)+handle(B,[(-.068,.092,0),(-.105,.112,0),(-.128,.082,0),(-.112,.045,0),(-.074,.038,0)],[.006,.008,.0085,.008,.0075,.007,.0065],6,7); return m+disc('coal',.0068,0,8).rot(0,0,-40).move(.1408,.1168,0)
+    m+=tube(B,spline([(.068,.045,0),(.105,.055,0),(.118,.088,0),(.140,.116,0)],7),[.019,.017,.014,.0115,.010,.009,.0095],10)+handle(B,[(-.068,.092,0),(-.105,.112,0),(-.128,.082,0),(-.112,.045,0),(-.074,.038,0)],[.006,.0075,.0085,.0088,.0085,.008,.0075,.0072,.007,.0065],7,10); return m+disc('coal',.0068,0,8).rot(0,0,-40).move(.1408,.1168,0)
 @prop('kettle',col='cyl',mass=1.4,sound='metal')
 def kettle():
     C='copper'; m=lathe(C,[(0,0),(.086,0),(.098,.010),(.102,.030),(.094,.070),(.072,.102),(.046,.114),(.042,.114)],18)+lathe('iron_cast',[(.087,-.001),(.0995,.009),(.1005,.016)],18)+lathe(C,[(.048,.113),(.047,.119),(.030,.128),(.010,.132)],14)+lathe('wood_dark',[(.008,.131),(.007,.137),(.014,.146),(.012,.156),(0,.160)],8)
@@ -92,15 +93,22 @@ def salt_cellar(): return grain(pot('wood_dark',[(0,.0),(.028,0),(.031,.006),(.0
 
 # ------------------------------------------------------------------ food
 @prop('crumpet',col='cyl',mass=.08,sound='cloth')
-def crumpet(): m=lathe('bread',[(0,0),(.038,0),(.043,.006),(.0435,.014),(.040,.0205)],14)+lathe('crumpet',[(.040,.0205),(.034,.0225),(.018,.0215),(0,.0220)],14); v,f,u=m.parts['crumpet']; m.parts['crumpet']=(v,f,np.stack([v[:,0],v[:,2]],1)/.12+.5); return m.jitter(.0022,42,3)
-def _loaf(w,h,d,seed,mat='bread',cuts=3):
-    def sh(U,V,x,y,z): c=np.zeros_like(x); s=z>0; pu=(1+U)/2*(cuts+.4)-.2+V*.22; c=-.13*h*np.exp(-((pu%1-.5)/.10)**2)*(np.abs(V)<.72)*s*((pu>0)&(pu<cuts)); return x*(1-.12*V**2),y-d/2,np.where(s,z+c,z*.35)+.0*x
-    m=pad(mat,w,d,h*1.05,h*.35,12,6,.09,sh).rot(-90,0,0); lo,_=m.bounds(); m=m.move(0,-lo[1],0).jitter(.006,14,seed); lo,_=m.bounds(); return m.move(0,-lo[1],0)
+def crumpet(): m=lathe('bread',[(0,0),(.036,0),(.0420,.004),(.0440,.010),(.0430,.016),(.0395,.0205)],18)+lathe('crumpet',[(.0395,.0205),(.034,.0226),(.018,.0215),(0,.0220)],18); v,f,u=m.parts['crumpet']; m.parts['crumpet']=(v,f,np.stack([v[:,0],v[:,2]],1)/.12+.5); return m.jitter(.0018,34,3)
+def _loaf(w,h,d,seed,mat='bread',cuts=3,tris=460):
+    """hand-shaped loaf on a skewed grid, so the baker's slashes run along the mesh lines: burst lip on one side, soft valley on the other"""
+    X=[-1,-.96,-.86]; D=[0,0,0]; c=np.linspace(-.80,.80,cuts+1)
+    for a,b in zip(c,c[1:]): X+=[a+.05,a+(b-a)*.35,b-.12,b-.055]; D+=[-.13,.05,.07,-.06]
+    X+=[.86,.96,1]; D+=[0,0,0]; X=np.array(X); D=np.array(D); n=12 if tris>300 else 9; th=np.linspace(-.12*math.pi,1.12*math.pi,n+1); r=R(seed); ph=r.uniform(0,6.28,3); P=[]
+    for x,dd in zip(X,D):
+        k=max(1e-4,(1-abs(x)**2.8))**.5; s_=np.sin(th); y=h*(.93*k**.8*np.maximum(s_,-.02)*(1+dd*np.clip(s_*1.5-.45,0,1))); z=-np.cos(th)*d/2*k*(1+.05*np.sin(x*3+ph[0])); y=np.where(s_<0,0,y); z=np.where(s_<-.05,z*.86,z); P.append(np.stack([x*w/2+z*.42*(1-x*x)+.004*np.sin(x*5+ph[1]),y+.004*np.sin(x*4+ph[2])*np.clip(s_,0,1),z],1))
+    P=np.array(P); m=sheet(mat,P,back=False,rim=False); m=m if m.parts[mat][0][m.parts[mat][1]].shape[0] and _up(m,mat) else m.flip(); return m
+def _up(m,mat):
+    V,F,_=m.parts[mat]; T=V[F]; N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); return (N[:,1]*T[:,:,1].mean(1)).sum()>0
 @prop('bread_loaf',col='box',mass=.5,sound='cloth')
 def bread_loaf(): return _loaf(.27,.095,.125,1)
 @prop('bread_mushroom',col='cyl',mass=.5,sound='cloth')
 def bread_mushroom():
-    m=lathe('bread',[(0,0),(.068,0),(.088,.012),(.093,.030),(.080,.054),(.050,.072),(.020,.079),(0,.080)],14).jitter(.008,16,4); r=R(5)
+    m=lathe('bread',[(0,0),(.070,0),(.088,.010),(.0935,.028),(.086,.046),(.068,.063),(.040,.075),(0,.080)],20).jitter(.007,14,4); r=R(5)
     for i in range(9):   # sliced mushrooms baked into the crust
         a=i*2.4; d=.018+.055*math.sqrt(i/9); y=.079-.5*(d/.09)**2.2*.075; s=mushroom_slice(.024*r.uniform(.8,1.2)); nn=np.array([math.cos(a)*d*13,1,math.sin(a)*d*13]); m+=s.rot(0,r.uniform(0,360),0).map(lambda v,A=_align(nn/np.linalg.norm(nn)),d=d,a=a,y=y:v@A.T+[d*math.cos(a),y-.0005,d*math.sin(a)])
     lo,_=m.bounds(); return m.move(0,-lo[1],0)
@@ -233,7 +241,7 @@ def _weave(rx,rz,h,seed=0,flare=1.12,th=.010,mat='wicker'):
 def basket_bread():
     a=np.linspace(0,2*math.pi,19); m=_weave(.17,.125,.095)
     for q,k in((0,.0),(1,math.pi)): m+=tube('wicker',np.stack([.187*np.cos(a),.096+.005*np.sin(a*9+k),.137*np.sin(a)+.0],1),.0075,4,cap=False)
-    m+=handle('wicker',[(0,.085,-.135),(0,.20,-.125),(0,.265,0),(0,.20,.125),(0,.085,.135)],.009,6,9); m+=_loaf(.22,.080,.085,3).rot(6,24,4).move(-.02,.036,.035)+_loaf(.20,.075,.080,4).rot(-10,-12,-5).move(.02,.046,-.045)+lathe('bread',[(0,0),(.034,.002),(.043,.018),(.032,.040),(0,.047)],9).jitter(.004,30,2).move(.095,.060,.035)
+    m+=handle('wicker',[(0,.085,-.135),(0,.20,-.125),(0,.265,0),(0,.20,.125),(0,.085,.135)],.009,6,9); m+=_loaf(.22,.080,.085,3,tris=260).rot(6,24,4).move(-.02,.036,.035)+_loaf(.20,.075,.080,4,tris=260).rot(-10,-12,-5).move(.02,.046,-.045)+lathe('bread',[(0,0),(.034,.002),(.043,.018),(.032,.040),(0,.047)],9).jitter(.004,30,2).move(.095,.060,.035)
     n=11; g=np.linspace(-1,1,n); X,Z=np.meshgrid(g,-g[::2]); rn=np.maximum(np.abs(X),np.abs(Z)); cl=sheet('cloth_linen',np.stack([X*.155+.02,.036+.075*rn**3+.012*np.sin(X*7+Z*4),Z*.115],-1),.004,back=False); return m+cl
 @prop('bucket_wood',col='cyl',mass=1.8,sound='wood')
 def bucket_wood(): return _bucket()+handle('rope',[(-.155,.235,0),(-.150,.30,.05),(0,.305,.115),(.150,.30,.05),(.155,.235,0)],.007,5,9)
@@ -251,7 +259,7 @@ def pail_water():
     m=pot('tin',[(0,.006),(.098,.004),(.100,0),(.103,.0),(.104,.010),(.120,.120),(.122,.124),(.120,.130),(.134,.235),(.140,.240),(.139,.247)],.0035,16)+disc('water_still',.1275,.205,16)
     for s in(-1,1): m+=lathe('tin',[(.016,0),(.012,.005),(0,.006)],7).rot(0,0,-s*90).move(s*.132,.222,0)
     return m+handle('iron_rust',[(-.139,.222,0),(-.146,.25,-.045),(0,.255,-.150),(.146,.25,-.045),(.139,.222,0)],.0035,4,10)+turned('wood_dark',[(.004,-.045),(.011,-.04),(.012,.0),(.011,.04),(.004,.045)],7).rot(0,0,90).move(0,.2555,-.148)
-@prop('watering_can',col='cyl',mass=1.5,sound='metal')
+@prop('watering_can',col='hull',mass=1.5,sound='metal')
 def watering_can():
     T='copper'; m=lathe(T,[(0,.004),(.092,.002),(.094,0),(.097,.0),(.097,.012),(.092,.018),(.088,.150),(.092,.156),(.092,.162),(.070,.180),(.040,.186)],16)+lathe(T,[(.040,.186),(.0,.176)],10)
     m+=tube(T,spline([(.080,.040,0),(.13,.075,0),(.20,.170,0),(.255,.235,0)],6),[.021,.018,.014,.012,.011,.011],8)+lathe('brass',[(.011,0),(.034,.030),(.038,.036),(.030,.043),(0,.047)],12).rot(0,0,-48).move(.250,.230,0); m+=join([tube(T,[(.088,.158,0),(.215,.190,0)],.0035,4,cap=False)])
@@ -354,7 +362,7 @@ def range_iron(w=1.55,d=.72,h=.86,flue=2.6,seed=0,lit=True):
     # top plate with rolled edge
     m+=box(I,w-.04,.030,d-.04,.0).move(0,top-.034,0)+moulding(I,w-.05,d-.05,[(0,.0),(.012,.002),(.022,-.004),(.026,-.016),(.022,-.028),(.008,-.034),(-.004,-.034)]).rot(-90,0,0).move(0,top,0)
     for (x,z,q) in((-.47,.12,.135),(-.12,.14,.150),(.25,.12,.135),(.56,.13,.115)):
-        x=x*w/1.55; z=z*d/.72-.02; prof=[(q,0),(q*.985,.010),(q*.94,.004),(q*.90,.010),(q*.64,.010),(q*.61,.004),(q*.58,.010),(q*.30,.011),(q*.27,.004),(q*.24,.011),(0,.012)]; m+=lathe(I,prof,16).move(x,top,z)+lathe('coal',[(q*.09,.0),(0,.001)],6).scale(1.6,1,.7).move(x+q*.13,top+.0118,z)
+        x=x*w/1.55; z=z*d/.72-.02; prof=[(q,0),(q*.985,.010),(q*.94,.004),(q*.90,.010),(q*.64,.010),(q*.61,.004),(q*.58,.010),(q*.30,.011),(q*.27,.004),(q*.24,.011),(0,.012)]; m+=lathe(I,prof,16).move(x,top,z)+lathe('steel',[(q*1.09,.0),(q*1.045,.0045),(q*1.0,.001)],16).move(x,top,z)+lathe('coal',[(q*.09,.0),(0,.001)],6).scale(1.6,1,.7).move(x+q*.13,top+.0118,z)
     m+=lathe('steel',[(.140,0),(.140,.0008)],16).move(-.12*w/1.55,top+.0095,.12*d/.72) if False else Mesh()
     # front: firebox (left) with glowing grate, oven doors, ash drawer
     zf=bd/2; fw=bw*.24; ow=bw*.345; y0=by+.05; H=h-by-.05-.075-.02

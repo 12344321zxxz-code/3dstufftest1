@@ -146,7 +146,16 @@ def sculpt(mat,sdf,lo,hi,res=.02,tris=600,agg=7):
 def rock(mat,r=.3,seed=0,tris=80,squash=.7,rough=.35):
     s=seed*13.7; return sculpt(mat,lambda p:np.linalg.norm(p/[1,squash,1],axis=1)-r*(1+rough*fbm(p/r*1.1+s,3)),[-r*1.4]*3,[r*1.4]*3,r/6,tris).move(0,r*squash*.6,0)
 def swapuv(m): n=m.copy(); n.parts={k:(v,f,u[:,::-1].copy()) for k,(v,f,u) in n.parts.items()}; return n
-def two(m): return m+m.flip()          # make a thin sheet visible from both sides
+def two(m,t=.0007):
+    """thin sheet visible from both sides: two skins t apart (coplanar twins would bake black)"""
+    def push(q,s):
+        o=Mesh()
+        for k,(v,f,u) in q.parts.items():
+            T=v[f]; fn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); n=np.zeros_like(v)
+            for j in range(3): np.add.at(n,f[:,j],fn)
+            o.add(k,v+s*n/(np.linalg.norm(n,axis=1)[:,None]+1e-12),f,u)
+        return o
+    return push(m,t)+push(m,-t).flip()
 def ground(m): lo,_=m.bounds(); return m.move(0,-lo[1],0)
 def loft(mat,rings,closed=True,cap=True,uv=None):
     """rings: [n][k][3] points -> skin. closed = wrap around each ring"""
@@ -178,8 +187,8 @@ def fishy(L=.4,mat='skin_fish',seed=0,deep=.24,wide=.12,n=11,k=8,gut=False,open_
     def f2(P): V=np.array([(x,y,0) for x,y in P]); t=tile(fin); return two(Mesh().add(fin,V,[[0,1,2],[0,2,3]] if len(P)==4 else [[0,1,2]],V[:,:2]/t))
     m+=f2(tl); top=deep*L*.42; m+=f2([(L*.16,top*.98),(L*.02,top*1.62),(-L*.16,top*1.12),(-L*.12,top*.7)])+f2([(-L*.05,-top*.9),(-L*.14,-top*1.5),(-L*.2,-top*.8)])
     for z in (-1,1):
-        m+=f2([(L*.24,-top*.1),(L*.12,-top*.55),(L*.10,-top*.12)]).move(0,0,0).rot(0,-24*z,0).move(0,0,z*wide*L*.42)
-        m+=sphere('eggshell',L*.022,6,4).scale(1,1,.5).move(L*.385,deep*L*.06,z*wide*L*.31)+sphere('obsidian',L*.012,5,4).scale(1,1,.6).move(L*.386,deep*L*.07,z*wide*L*.345)
+        m+=f2([(0,top*.10),(-L*.115,-top*.10),(-L*.095,-top*.42),(-L*.01,-top*.10)]).rot(0,16*z,0).move(L*.24,-top*.12,z*wide*L*.40)
+        m+=sphere('eggshell',L*.022,6,4).scale(1,1,.5).move(L*.385,deep*L*.06,z*wide*L*.268)+sphere('obsidian',L*.012,5,4).scale(1,1,.6).move(L*.386,deep*L*.07,z*wide*L*.302)
     if gut: 
         u=np.linspace(.18,.72,7); P=[(((q-.5)*L*.86+L*.05),-np.interp(q,s,hp)*deep*L*.53,0) for q in u]; W=np.sin(np.linspace(0,pi,7))*open_*wide*L*.5+.002; V=np.array([[(x,y+.004-.0,-w),(x,y+.05*L,0),(x,y+.004,w)] for (x,y,_),w in zip(P,W)]).reshape(-1,3); F=[]
         for i in range(6):
@@ -205,3 +214,7 @@ def scatter_bones(r,n,seed,smin=.12,smax=.4):
     R=rng(seed); m=Mesh()
     for i in range(n): a=R.uniform(0,2*pi); q=r*math.sqrt(R.random()); L=R.uniform(smin,smax); m+=bone_long(L,L*.036+.003,i,'bone_old' if i%3 else 'bone').rot(0,R.uniform(0,360),R.uniform(-8,8)).move(q*math.cos(a),L*.055,q*math.sin(a))
     return m
+def have(mat,alt):
+    """mat if the material table knows it, else alt"""
+    from holelib.mesh import _matcache
+    return mat if mat in _matcache() else alt

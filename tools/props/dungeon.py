@@ -62,19 +62,22 @@ def lever_stand(n=1):
         for y in (.035,.405): m+=studz('iron_rust',x*.105,y,.022,.013,.010)
     m+=box('coal',.05,.27,.002,.0005).move(0,.085,.0225); a,b=(n-1)/6.,n/6.; q=quad('sign_levers',(-.05,.372,.031),(.05,.372,.031),(.05,.432,.031),(-.05,.432,.031),uv='fit'); v,f,u=q.parts['sign_levers']; q.parts['sign_levers']=(v,f,np.stack([a+(b-a)*u[:,0],u[:,1]],1))
     return m+box('brass',.112,.072,.008,.002).move(0,.366,.026)+q
-def boulder_giant(r=1.45,seed=0,mat='statue_dark'):
-    """HERO. perfectly carved stone sphere, block seams. base y=0"""
-    m=Mesh(); n=6; e=np.concatenate([[0,.022],np.linspace(.022,.978,n)[1:-1],[.978,1]]); K=len(e); dep=np.minimum(np.minimum(e,1-e)/.022,1); R=rng(seed)
-    for ax in range(3):
-        for s in (-1,1):
-            for i in range(2):
-                for j in range(2):
-                    U,Vv=np.meshgrid(e,e); a=np.tan((U.ravel()*.5+i*.5-.5)*pi/2); b=np.tan((Vv.ravel()*.5+j*.5-.5)*pi/2); dd=np.minimum.outer(dep,dep).ravel(); p=np.zeros((K*K,3)); p[:,ax]=s; p[:,(ax+1)%3]=a*s; p[:,(ax+2)%3]=b; p/=np.linalg.norm(p,axis=1)[:,None]
-                    rr=r*(1-.020*(1-dd))+.004*noise3(p*3+seed); V=p*rr[:,None]; F=[]
-                    for y in range(K-1):
-                        for x in range(K-1): q=y*K+x; F+=[[q,q+1,q+K+1],[q,q+K+1,q+K]]
-                    F=np.array(F); T=V[F]; F=F if np.einsum('ij,ij->i',T[:,0],np.cross(T[:,1],T[:,2])).sum()>0 else F[:,::-1]; o=R.uniform(0,1,2); m.add(mat,V,F,np.stack([U.ravel()*r*.78/tile(mat)+o[0],Vv.ravel()*r*.78/tile(mat)+o[1]],1))
-    return m.rot(17,9,24).move(0,r,0)
+def boulder_giant(r=1.45,seed=0,mat='statue_dark',moss=True):
+    """HERO. perfectly carved stone sphere built of ring courses, hairline joints, a few chips. base y=0"""
+    m=Mesh(); R=rng(seed); lat=np.radians([-90,-58,-31,-6,20,46,68,90]); cnt=[3,5,7,8,7,5,3]; g=.010/r
+    for j,(a0,a1) in enumerate(zip(lat,lat[1:])):
+        n=cnt[j]; e=np.arange(n)/n*2*pi+R.uniform(0,2*pi)+0*R.uniform(-.08,.08,n); e=np.append(e,e[0]+2*pi); e[1:-1]+=R.uniform(-.09,.09,n-1); nv=max(3,int((a1-a0)/.15))
+        for i in range(n):
+            nu=max(4,int((e[i+1]-e[i])/.20)); U=np.linspace(0,1,nu+1); W=np.linspace(0,1,nv+1); cl=max(.12,math.cos((a0+a1)/2)); gu=g/cl/(e[i+1]-e[i]); gw=g/(a1-a0); U=np.concatenate([[0,gu],U[1:-1],[1-gu,1]]); W=np.concatenate([[0,gw],W[1:-1],[1-gw,1]]); K=len(U); u,w=np.meshgrid(U,W); du=(np.minimum(u,1-u)<gu*.5)|(np.minimum(w,1-w)<gw*.5)
+            lo=e[i]+(e[i+1]-e[i])*u; la=a0+(a1-a0)*w; P=np.stack([np.cos(la)*np.sin(lo),np.sin(la),np.cos(la)*np.cos(lo)],-1).reshape(-1,3); cor=(np.minimum(u,1-u)<.16)&(np.minimum(w,1-w)<.2); rr=r*np.ones(len(P))-np.where(du.ravel(),.016,0)-.05*np.clip(noise3(P*5+seed*3+j)-.42,0,1)-np.where(cor.ravel(),.05*np.clip(noise3(P*3+seed+20)-.25,0,1),0)
+            V=P*rr[:,None]; F=[]
+            for y in range(len(W)-1):
+                for x in range(K-1): q=y*K+x; F+=[[q,q+1,q+K+1],[q,q+K+1,q+K]]
+            o=R.uniform(0,1,2); m.add(mat,V,F,np.stack([(lo*cl).ravel()*r/tile(mat)+o[0],la.ravel()*r/tile(mat)+o[1]],1))
+    m=m.rot(17,9,24).move(0,r,0)
+    if moss:
+        for i,(a,t,sz) in enumerate(((20,18,.9),(150,30,.6),(265,24,.75))): c=rotmat(t,a,0); m+=patch('decal_moss',1,1,lambda U,V,c=c,sz=sz:(lambda q:q/np.linalg.norm(q,axis=1)[:,None]*(r+.006))(np.stack([(U-.5)*sz,U*0+r,(.5-V)*sz],1))@c.T+[0,r,0],7,7)
+    return m
 def cauldron(r=.36,full=True,seed=0):
     """cast-iron belly pot on three feet, lugs and bail"""
     I='iron_cast'; m=lathe(I,[(0,.07),(r*.5,.085),(r*.86,.17),(r,r*.78),(r*.98,r*1.05),(r*.80,r*1.36),(r*.80,r*1.44),(r*.90,r*1.50),(r*.90,r*1.55),(r*.76,r*1.53),(r*.74,r*1.38),(r*.88,r*1.1)]+([] if full else [(r*.9,r*.7),(r*.5,.13),(0,.12)]),18)
@@ -90,8 +93,8 @@ def hearth_ogre(r=.85,seed=0):
     """HERO. round boulder hearth, ember bed, tripod with a big pot, bones around. Add fire fx at y .35, light at y .6"""
     R=rng(seed); m=Mesh(); n=11
     for i in range(n):
-        a=i*2*pi/n; q=block('cave_wall',r*.60*R.uniform(.92,1.06),R.uniform(.26,.40),R.uniform(.26,.36),.06,i+3,.022,seg=3,chip=.05).jitter(.03,4,i).rot(R.uniform(-5,5),0,R.uniform(-5,5)); m+=q.rot(0,math.degrees(a),0).move(math.sin(a)*r,-.04,math.cos(a)*r)
-        if i%2: m+=rock('cave_wall',.10*R.uniform(.7,1.2),i,40).move(math.sin(a+.25)*(r+.02),.26,math.cos(a+.25)*(r+.02))
+        a=i*2*pi/n; q=block('cave_wall',r*.60*R.uniform(.92,1.06),R.uniform(.26,.40),R.uniform(.26,.36),.06,i+3,.022,seg=3,chip=.05).jitter(.03,4,i).rot(R.uniform(-5,5),0,R.uniform(-5,5)); m+=q.uvscale(2).rot(0,math.degrees(a),0).move(math.sin(a)*r,-.04,math.cos(a)*r)
+        if i%2: m+=rock('cave_wall',.10*R.uniform(.7,1.2),i,40).uvscale(2.2).move(math.sin(a+.25)*(r+.02),.26,math.cos(a+.25)*(r+.02))
     bed=lambda x,z,k,o:k*np.clip(1-(np.hypot(x,z)/(r*.88))**2,-.3,1)+o
     m+=grid('coal',r*1.9,r*1.9,10,10,lambda x,z:bed(x,z,.17,.03*noise3(np.stack([x*9,z*9,x*0+4],1)))); m+=grid('ember',r*1.5,r*1.5,14,14,lambda x,z:bed(x,z,.17,-.01+.05*noise3(np.stack([x*15,z*15,x*0+4],1))))
     for i in range(16): a=R.uniform(0,2*pi); q=r*.6*math.sqrt(R.random()); m+=uvshift(rock('coal' if i%3 else 'ember',R.uniform(.04,.075),i%6,24),i).move(q*math.cos(a),.13*(1-(q/r)**2),q*math.sin(a))
@@ -105,7 +108,7 @@ def hearth_ogre(r=.85,seed=0):
     return m+decal('decal_soot',r*4.2,r*4.2,.012)
 def nest_giant(r=1.5,seed=0):
     """3 m nest of river weed, driftwood and bones, bowl in the middle"""
-    R=rng(seed); s=seed*3.1; ring=lambda q:.40*np.exp(-((q-r*.70)/(r*.26))**2)
+    R=rng(seed); s=seed*3.1; ring=lambda q:.55*np.exp(-((q-r*.72)/(r*.22))**2)
     def hf(x,z): q=np.hypot(x,z); n=noise3(np.stack([x*4+s,z*4,x*0],1)); return np.where(q<r*1.04,ring(q)*(1+.35*n)+.05*noise3(np.stack([x*11,z*11,x*0+s],1))+.03,-.03)
     g=grid('leaf_litter',2.15*r,2.15*r,20,20,hf); v,f,u=g.parts['leaf_litter']; m=Mesh().add('leaf_litter',v,f[(v[f][:,:,1]>0).any(1)],u); al=grid('algae',2.0*r,2.0*r,16,16,lambda x,z:hf(x,z)-.035+.09*noise3(np.stack([x*5+7,z*5,x*0],1))); v,f,u=al.parts['algae']; m.add('algae',v,f[(v[f][:,:,1]>.02).any(1)],u)
     for i in range(58):
@@ -114,7 +117,7 @@ def nest_giant(r=1.5,seed=0):
     for i in range(26): a=R.uniform(0,2*pi); q=r*R.uniform(.35,.95); L=R.uniform(.2,.55); m+=bone_long(L,L*.034+.004,i,'bone' if i%2 else 'bone_old').rot(0,math.degrees(-a)+90+R.uniform(-45,45),R.uniform(-22,22)).move(q*math.cos(a),float(ring(q))+.06,q*math.sin(a))
     for i in range(4): a=R.uniform(0,2*pi); m+=skull_lo(i,240,False).scale(R.uniform(.9,1.2)).rot(R.uniform(-40,20),R.uniform(0,360),R.uniform(-60,60)).move(r*.62*math.cos(a),float(ring(r*.62))+.09,r*.62*math.sin(a))
     m+=ribcage(.5,3).rot(8,60,10).move(-.25,.10,.15)
-    for i in range(16): a=i*pi/8+R.uniform(-.15,.15); h=R.uniform(.4,.7); m+=card('riverweed',.42,h).move(0,-h*.85,0).rot(-52,0,0).rot(0,90-math.degrees(a),0).move(r*.76*math.cos(a),.40,r*.76*math.sin(a))
+    for i in range(16): a=i*pi/8+R.uniform(-.15,.15); h=R.uniform(.4,.7); m+=card('riverweed',.42,h).move(0,-h*.85,0).rot(-52,0,0).rot(0,90-math.degrees(a),0).move(r*.76*math.cos(a),.55,r*.76*math.sin(a))
     return m
 def rubble_ring(r=.2,seed=0,n=7,mat='cave_wall'):
     """small stones packed round the foot of a pole"""
@@ -154,7 +157,7 @@ def stone_seat(seed=0,mat='cave_wall'):
         q=sd_box(p,(0,.22,0),(w/2,.23,d/2),.05); q=smax(q,-sd_ellipsoid(p,(0,.60,.05),(w*.42,.20,d*.48)),.05)
         if b: q=smin(q,sd_box(p,(0,.48,-d/2+.06),(w*.44,.42,.075),.05),.05)
         return q+.030*fbm(p*4+s,3)+.008*fbm(p*15+s,2)
-    return sculpt(mat,f,(-w/2-.05,-.05,-d/2-.08),(w/2+.05,1.0 if b else .52,d/2+.05),.03,320)
+    return sculpt(mat,f,(-w/2-.05,-.05,-d/2-.08),(w/2+.05,1.0 if b else .52,d/2+.05),.03,320).uvscale(2.4)
 def blade_pendulum(L=1.7,seed=0):
     """crescent blade on an iron arm, hangs in the xy plane: pivot at (0,L,0), cutting edge at y=0"""
     a=np.radians(np.linspace(-62,62,13)); R0=.62; g=np.radians(np.linspace(-88,88,13)); ou=np.stack([np.sin(a)*R0,R0-np.cos(a)*R0],1); inn=np.stack([np.sin(a*.93)*R0*.98,R0-np.cos(a*.93)*R0*.98+.235*np.cos(g)**.7],1); rg=[]
@@ -186,7 +189,7 @@ def notice_board(w=1.1,h=.8,seed=0):
     for i in range(n): m+=uvshift(box('wood_rough',w-.06,h/n-.004,.022,.004),i).move(0,h*i/n,.012)
     for s in (-1,1): m+=block('wood_dark',.06,h+.08,.045,.010,s+4,.003).move(s*(w/2),-.04,.022)
     for y in (-.05,h-.01): m+=block('wood_dark',w+.16,.06,.05,.010,int(y*9)+7,.003).move(0,y,.026)
-    m+=beam('wood_dark',(-w*.56,h+.03,.09),(0,h+.24,.09),.20,.02,.006,3)+beam('wood_dark',(w*.56,h+.03,.09),(0,h+.24,.09),.20,.02,.006,4)
+    m+=beam('wood_dark',(-w*.56,h+.03,.09),(0,h+.24,.09),.02,.20,.006,3)+beam('wood_dark',(w*.56,h+.03,.09),(0,h+.24,.09),.02,.20,.006,4)
     m+=quad('notice_items',(-w/2+.04,.03,.0265),(w/2-.04,.03,.0265),(w/2-.04,h-.04,.0265),(-w/2+.04,h-.04,.0265),uv='fit')
     for i,(mt,x,y,ww,hh,a) in enumerate((('parchment_1',-.30,.40,.20,.27,6),('parchment_2',.24,.12,.19,.25,-9),('parchment_3',.30,.50,.17,.22,4))):
         q=patch(mt,1,1,lambda U,V,ww=ww,hh=hh:np.stack([(U-.5)*ww,V*hh,.004+.030*(1-V)**2*(.4+.6*U)],1),3,3); m+=q.rot(0,0,a).move(x*w/1.1,y*h/.8,.028)+stud(['brass','iron_rust','brass'][i],.009,.008).rot(90,0,0).move(x*w/1.1-hh*.92*math.sin(math.radians(a)),y*h/.8+hh*.92,.031)
@@ -211,14 +214,22 @@ def map_table(w=1.7,d=1.0,h=.74,seed=0):
     for i in range(3): m+=tube('paper_old',[(w*.30+.02*i,h+.020+.028*(i==2),-d*.44+.045*(i%2)),(w*.05+.03*i,h+.020+.028*(i==2),-d*.42+.045*(i%2))],.018,8)
     return m
 def bird_log_statue(seed=0,h=None):
-    """bird hacked out of a log with a hatchet: facets, bark left on, stump base"""
-    R=rng(seed); h=h or R.uniform(.7,1.25); r=h*.17; k=R.uniform(-1,1); s=seed*3.7; up=seed%3; Q=rotmat(38,0,0)
+    """bird hacked out of a log with a hatchet: seed%3 = crow | owl | heron. facets, bark-covered stump base. looks to +z"""
+    R=rng(seed); h=h or R.uniform(.75,1.2); r=h*.17; s=seed*3.7; kind=seed%3; Q=rotmat(-52 if kind==0 else -30,0,0); A=rotmat(-9,0,0)
     def f(p):
-        q=p/h; g=q.copy(); g[:,0]=np.abs(g[:,0]); d=sd_capsule(q,(0,.30,-.02),(0,.60,.01),.150,.120); d=smin(d,sd_sphere(q,(0,.80,.045+.02*k),.098),.07)
-        d=smin(d,sd_ellipsoid(g,(.115,.44,-.05),(.055,.19,.11)),.012); d=smin(d,sd_box((q-[0,.26,-.20])@Q,(0,0,0),(.070,.15,.022),.01),.02)      # folded wings, tail plank
-        d=np.minimum(d,sd_ellipsoid(q,(0,.785,.165),(.034+.012*(up==1),.034,.11))); d=smax(d,-sd_ellipsoid(g,(.066,.82,.112),(.017,.017,.022)),.004)
-        cell=np.floor(q*np.array([13,9,13])+s); return (d+.012*noise3(cell*1.7+3))*h
-    m=sculpt('wood_rough',f,(-.24*h,.10*h,-.38*h),(.24*h,.95*h,.32*h),h*.021,620)
+        q=p/h; g=q.copy(); g[:,0]=np.abs(g[:,0])
+        if kind==2:                                                                     # heron: slim, long neck, long bill
+            d=sd_ellipsoid(q,(0,.42,-.04),(.105,.20,.135)); d=smin(d,sd_capsule(q,(0,.54,.03),(0,.70,-.005),.060,.040),.05); d=smin(d,sd_capsule(q,(0,.70,-.005),(0,.86,.03),.040,.042),.03); d=smin(d,sd_ellipsoid(q,(0,.885,.055),(.048,.046,.070)),.02); d=np.minimum(d,sd_capsule(q,(0,.880,.10),(0,.855,.33),.026,.005)); d=np.minimum(d,sd_capsule(q,(0,.905,.01),(0,.93,-.13),.016,.004)); ey=(.043,.895,.085)
+        elif kind==1:                                                                   # owl: broad, ear tufts, face disc
+            d=smin(sd_ellipsoid(q,(0,.44,-.01),(.170,.27,.150)),sd_ellipsoid(q,(0,.76,.015),(.150,.120,.125)),.05); d=smin(d,sd_capsule(g,(.085,.84,.02),(.125,.955,.02),.035,.006),.02); d=smax(d,-sd_ellipsoid(g,(.062,.775,.175),(.060,.066,.055)),.008); d=np.minimum(d,sd_capsule(q,(0,.775,.125),(0,.700,.165),.030,.004)); ey=(.060,.775,.128)
+        else:                                                                           # crow: hunched, thick beak
+            d=smin(sd_ellipsoid(q@A,(0,.46,-.03),(.135,.25,.150)),sd_sphere(q,(0,.755,.065),.100),.07); d=np.minimum(d,sd_capsule(q,(0,.765,.13),(0,.715,.315),.046,.008)); d=smax(d,-sd_box(q,(0,.728,.27),(.06,.004,.09)),.004); ey=(.075,.785,.115)
+        d=np.minimum(d,smax(sd_ellipsoid(g,((.125,.150,.095)[kind],.44,-.06),(.042,.215,.115)),.02-g[:,0],.01))                    # folded wings
+        d=smin(d,sd_box((q-[0,(.20,.20,.25)[kind],(-.17,-.13,-.17)[kind]])@Q,(0,0,0),(.062,.17,.020),.01),.02); d=smin(d,sd_capsule(q,(0,.17,0),(0,.30,0),.12 if kind!=2 else .07,.09),.04)
+        d=np.minimum(smax(d,-sd_sphere(g,ey,.026),.004),sd_sphere(g,(ey[0]-.004,ey[1],ey[2]-.004),.015))
+        cell=np.floor((q+[0,.2*q[:,0].mean(),0])*np.array([12,8,12])+s); return (d+.011*noise3(cell*1.7+3)-.006*np.clip(np.cos(q[:,1]*46+q[:,0]*9)*(np.abs(q[:,0])>.09)*(q[:,1]<.62),0,1))*h
+    m=swapuv(sculpt('wood_rough',f,(-.24*h,.10*h,-.42*h),(.24*h,1.0*h,.36*h),h*.0165,900)); ey=((.075,.785,.115),(.060,.775,.128),(.043,.895,.085))[kind]
+    for x in (-1,1): m+=sphere('coal',.017*h,6,5).move(x*(ey[0]+.001)*h,(ey[1]-.017)*h,(ey[2]+.002)*h)
     m+=uvshift(lathe('bark_oak',[(r*1.25,-.02),(r*1.18,h*.05),(r*1.12,h*.17)],11).jitter(.02,5,seed),seed)+lathe('end_grain',[(r*1.12,h*.17),(0,h*.185)],11,uv_rep=1).jitter(.02,5,seed)
     for i in range(7): a=R.uniform(0,2*pi); q=r*R.uniform(1.4,2.3); m+=warp(box('wood_rough',R.uniform(.04,.09),.008,R.uniform(.02,.04),.002),.004,i).rot(0,R.uniform(0,360),R.uniform(-12,12)).move(q*math.cos(a),.004,q*math.sin(a))
     return m+decal('decal_sawdust',r*5,r*5,.008)
@@ -279,7 +290,7 @@ def gnome_shrine_small(seed=0):
     S='statue_stone';D='statue_dark'; m=block(D,.62,.12,.46,.022,seed,.005,seg=2,chip=.03)+block(S,.50,.07,.36,.016,seed+1,.004).move(0,.118,0)+block(D,.40,.36,.10,.012,seed+2,.004).move(0,.185,-.11)
     for s in (-1,1): m+=lathe(S,[(.040,0),(.040,.03),(.028,.045),(.031,.16),(.026,.29),(.040,.315),(.040,.35)],8).move(s*.17,.187,.09)+block(D,.05,.34,.12,.008,seed+s+4).move(s*.175,.187,-.03)
     m+=arch_ring(S,.26,.23,.05,.05,7,3,.006,rough=.001).move(0,.19,.10)
-    for s in (-1,1): m+=beam('wood_dark',(s*.30,.50,0),(-s*.010,.74,0),.44,.030,.008,s+6)+uvshift(patch('bark_moss',1,1,lambda U,V,s=s:np.stack([s*(.315-.32*V),.535+.245*V+.012*noise3(np.stack([U*5,V*5,U*0+s],1)),(.5-U)*.47*s],1),5,5),s)
+    for s in (-1,1): m+=beam('wood_dark',(s*.32,.485,0),(-s*.008,.735,0),.030,.44,.008,s+6)+uvshift(patch('bark_moss',1,1,lambda U,V,s=s:np.stack([s*(.315-.32*V),.535+.245*V+.012*noise3(np.stack([U*5,V*5,U*0+s],1)),(.5-U)*.47*s],1),5,5),s)
     m+=tube('wood_dark',[(0,.765,-.25),(0,.775,.25)],.020,6)+tube('wood_dark',[(0,.77,.24),(.02,.83,.27),(.06,.83,.28)],[.018,.012,.005],5)
     m+=lathe('clay_pot',[(.05,0),(.075,.06),(.05,.12),(.03,.135)],10).move(0,.188,-.02)+sphere('clay_pot',.036,8,6).move(0,.315,-.02)+lathe('cloth_red_felt',[(.043,0),(.030,.045),(.010,.10),(0,.115)],8).move(0,.350,-.02)+lathe('fur_wool',[(0,0),(.030,.035),(.034,.06),(.018,.075)],8).move(0,.262,.012)
     m+=candle(.07,.014,1).move(-.10,.188,.12)+candle(.045,.015,2).move(.11,.188,.11)+lathe('brass',[(0,0),(.03,0),(.036,.016),(.030,.016),(.025,.005),(0,.005)],9).move(.03,.188,.13)
@@ -310,24 +321,26 @@ def driftwood(seed=0,L=None):
     for i in range(2+seed%3): c=spline(P,30)[int(R.uniform(.15,.8)*29)]; a=R.uniform(-1,1); m+=root('wood_grey',[c,c+[.12*L,.10*L*R.random()+.02,a*.14*L],c+[.22*L,.16*L*R.random()+.03,a*.24*L]],r*.45,r*.10,seed+i+4,7,6,.2)
     return m
 # =============================================================================== PROPS
-def _staves(mat,h,r0,r1,n=14,t=.018,skip=(),seed=0,bulge=lambda t:math.sin(t*pi)):
+def _staves(mat,h,r0,r1,n=14,t=.018,skip=(),seed=0,bulge=lambda t:math.sin(t*pi),solid=True):
     """barrel staves; r0 end radius, r1 belly radius"""
     R=rng(seed); m=Mesh(); ys=np.linspace(0,1,6)
     for i in range(n):
         if i in skip: continue
         a0,a1=2*pi*(i+.02)/n,2*pi*(i+.98)/n; dr=R.uniform(-.0025,.0025); am=(a0+a1)/2; rg=[]
         for q in ys: r=r0+(r1-r0)*bulge(q)+dr; rg.append([(math.sin(a)*rr,q*h,math.cos(a)*rr) for a,rr in ((a0,r-.004),(am,r+.001),(a1,r-.004),(a1,r-t),(a0,r-t))])
-        m+=uvshift(loft(mat,rg),seed*20+i)
+        q=loft(mat,rg) if solid else loft(mat,[g[:3] for g in rg],False); v,f,_=q.parts[mat]; T=v[f]
+        if not solid and (np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])*(T.mean(1)*[1,0,1])).sum()<0: q=q.flip()
+        m+=uvshift(q,seed*20+i)
     return m
 def _hoop(mat,y,r,w=.045,t=.005,n=16): return lathe(mat,[(r-.004,y),(r+t,y+.002),(r+t,y+w-.002),(r-.004,y+w)],n)
 def _belly(t): return max(0,math.sin(t*pi))**.85
 def _barrel_end(mat,r0,y,seed):
     m=Mesh()
-    for i in range(4): x=(i-1.5)*.105; L=2*math.sqrt(max(.01,(r0-.005)**2-(abs(x)+.02)**2)); m+=uvshift(box(mat,L+.02,.014,.101,.003),i+seed).move(0,y,x)
+    for i in range(4): x=(i-1.5)*.105; L=2*math.sqrt(max(.01,(r0-.005)**2-(abs(x)+.02)**2)); m+=uvshift(warp(box(mat,L+.02,.014,.101),.0012,i+seed),i+seed).move(0,y,x)
     return m
 @prop('barrel',col='cyl',mass=22,sound='wood',brk='wood_plank',float=True)
 def barrel():
-    h,r0,r1=.82,.235,.305; m=_staves('wood_plank',h,r0,r1,14,.02,(),1,_belly); rr=lambda y:r0+(r1-r0)*_belly(y/h)
+    h,r0,r1=.82,.235,.305; m=_staves('wood_plank',h,r0,r1,14,.02,(),1,_belly,False); rr=lambda y:r0+(r1-r0)*_belly(y/h)
     for y in (.035,.21,.565,.74): m+=_hoop('iron_rust',y,rr(y+.022),.05)+studz('iron_cast',0,y+.025,rr(y+.022)+.005,.009,.006)
     return m+_barrel_end('wood_rough',r0,.023,1)+_barrel_end('wood_rough',r0,h-.037,8)+cyl('wood_dark',.024,.022,8,bevel=.004).rot(90,0,0).move(0,h*.5,r1-.006)
 @prop('barrel_broken',col='cyl',mass=12,sound='wood',float=True)
@@ -339,15 +352,15 @@ def _crate(w,h,d,seed,mat='wood_plank',frame='wood_rough'):
     m=Mesh(); R=rng(seed); t=.016; n=4
     for f in range(4):
         W=w if f%2==0 else d; D=(d if f%2==0 else w)/2
-        for i in range(n): m+=uvshift(box(mat,W-.03,(h-.02)/n-.004,t,.003),seed+f*7+i).rot(0,0,R.uniform(-.5,.5)).move(0,.01+(h-.02)*i/n,D-.022).rot(0,90*f,0)
-        for y in (0,h-.062): m+=uvshift(box(frame,W-.075,.06,.020,.004),seed+f+int(y*50)).move(0,y,D-.010).rot(0,90*f,0)
+        for i in range(n): m+=uvshift(box(mat,W-.03,(h-.02)/n-.004,t),seed+f*7+i).rot(0,0,R.uniform(-.5,.5)).move(0,.01+(h-.02)*i/n,D-.022).rot(0,90*f,0)
+        for y in (0,h-.062): m+=uvshift(box(frame,W-.075,.06,.020),seed+f+int(y*50)).move(0,y,D-.010).rot(0,90*f,0)
         if f%2==0: m+=beam(frame,(-W/2+.06,.075,D-.012),(W/2-.06,h-.075,D-.012),.050,.016,.003,seed+f).rot(0,90*f,0)
         for x in (-1,1):
-            for y in (.03,h-.032): m+=studz('iron_rust',x*(W/2-.07),y,D,.006,.004,1,5).rot(0,90*f,0)
+            for y in (.03,h-.032): m+=studz('iron_rust',x*(W/2-.07),y,D,.007,.004,1,4).rot(0,90*f,0)
     for x in (-1,1):
         for z in (-1,1): m+=uvshift(box(frame,.052,h+.004,.052,.007),seed+x+z*3+9).move(x*(w/2-.026),0,z*(d/2-.026))
     for y in (.006,h-.020):
-        for i in range(n): m+=uvshift(box(mat,(w-.02)/n-.004,.015,d-.03,.003),seed+i+40).move(-w/2+.01+(w-.02)*(i+.5)/n,y,0)
+        for i in range(n): m+=uvshift(box(mat,(w-.02)/n-.004,.015,d-.03),seed+i+40).move(-w/2+.01+(w-.02)*(i+.5)/n,y,0)
     return m
 @prop('crate',col='box',mass=14,sound='wood',brk='wood_plank',float=True)
 def crate(): return _crate(.62,.55,.58,1)
@@ -387,7 +400,7 @@ def hook_chain(): return chain('iron_chain',[(0,.95,0),(0,.20,0)],.092,.056,.009
 def chain_hang(): return chain('iron_chain',[(0,1.2,0),(0,.10,0)],.10,.06,.0098,2)+torus('iron_rust',.050,.010,11,5).move(0,.060,0)
 @prop('rope_coil',col='cyl',mass=2.5,sound='cloth')
 def rope_coil():
-    a=np.linspace(0,2*pi*5.2,70); r=.165+.022*np.sin(a*.37)+.012*np.cos(a*1.3); y=.018+.021*a/(2*pi)+.004*np.sin(a*2.7); P=np.stack([np.cos(a)*r,y,np.sin(a)*r],1); e=P[-1]; P=np.vstack([P,[(e[0]*1.25,.09,e[2]*1.2+.06),(e[0]*1.5,.018,e[2]*1.5+.13),(e[0]*1.45,.015,e[2]*1.4+.22)]]); return tube('rope',P,.015,5)+torus('rope',.030,.010,7,4,'x').move(.165,.07,0)
+    a=np.linspace(0,2*pi*5.2,84); r=.165+.022*np.sin(a*.37)+.012*np.cos(a*1.3); y=.018+.021*a/(2*pi)+.004*np.sin(a*2.7); P=np.stack([np.cos(a)*r,y,np.sin(a)*r],1); e=P[-1]; P=np.vstack([P,[(e[0]*1.25,.09,e[2]*1.2+.06),(e[0]*1.5,.018,e[2]*1.5+.13),(e[0]*1.45,.015,e[2]*1.4+.22)]]); return tube('rope',P,.015,5)+torus('rope',.030,.010,7,4,'x').move(.165,.07,0)
 @prop('bucket_iron',col='cyl',mass=2.2,sound='metal')
 def bucket_iron():
     m=lathe('iron_rust',[(0,.012),(.092,.012),(.095,0),(.103,.006),(.135,.255),(.142,.262),(.142,.275),(.132,.275),(.130,.255),(.098,.02),(0,.02)],14)+_hoop('iron_cast',.095,.1165,.018,.004,14)
@@ -434,11 +447,18 @@ def _hand(s=1.0,mat='leather',seed=0,curl=.35,cuff=.055):
 def glove_leather(): return _hand(1,'leather',1)+torus('leather_old',.044,.005,10,4,'x').scale(1,1,1.15).move(-.105,.044,0)
 @prop('gauntlet',col='box',mass=1.1,sound='metal')
 def gauntlet():
-    m=_hand(1.12,'iron_rust',2,.6,.058)
+    """articulated steel hand over a leather glove, lying palm down"""
+    m=_hand(1.12,'steel',2,.45,.040); S='steel'; Y=.024
+    def arc(P,w=0): q=loft(S,P,False); v,f,_=q.parts[S]; T=v[f]; return two(q if np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])[:,1].sum()>0 else q.flip(),.001)
+    def lame(w,h,L,n=7): return arc([[(o*L/2,h*math.cos(a)*(1+.10*(o<0)),w*math.sin(a)*(1+.06*(o<0))) for a in np.linspace(-1.25,1.25,n)] for o in (-1,1)])
+    for i in range(4): m+=lame(.060-.001*i,.050-.002*i,.032).move(-.045+.027*i,Y,0)
+    m+=arc([[(x,Y+k*.060*math.cos(a),k*.066*math.sin(a)) for a in np.linspace(-1.45,1.45,9)] for x,k in ((-.062,.86),(-.10,.92),(-.15,1.08),(-.185,1.26))])
+    m+=tube('brass',[(-.185,Y+1.27*.060*math.cos(a),1.27*.066*math.sin(a)) for a in np.linspace(-1.45,1.45,9)],.0042,5)+tube('brass',[(-.064,Y+.002+.88*.060*math.cos(a),.88*.066*math.sin(a)) for a in np.linspace(-1.35,1.35,7)],.003,4)
     for i in range(4):
-        for x,y,r in ((.056,.058,.017),(.082,.070,.016),(.108,.058,.015)): m+=lathe('steel',[(r,0),(r*.9,.006),(0,.011)],6).scale(.75,1,.9).move(x,y-.004,(i-1.5)*.030)
-    for x in (-.03,0,.03): m+=tube('steel',[(x,.040,-.058),(x+.004,.060,-.032),(x+.006,.066,0),(x+.004,.060,.032),(x,.040,.058)],[.004,.013,.015,.013,.004],5,flat=.5)
-    a=np.radians(np.linspace(-20,200,9)); return ground(m+tube('brass',np.stack([a*0-.150,.048+np.sin(a)*.062,np.cos(a)*.064],1),.006,5))
+        z=(i-1.5)*.027; L=(.060,.076,.074,.056)[i]*1.12; ya=-math.degrees(math.atan2(z*.28,L))
+        for k,(t,y,p) in enumerate(((.12,.026,10),(.48,.033,-6),(.86,.026,-26))): m+=lame(.0170-.0012*k,.0195-.001*k,L*.36,6).rot(0,0,p).rot(0,ya,0).move(.052+L*t,Y+y-.006,z*(1+.28*t))
+        m+=stud('brass',.0045,.004).move(.044,Y+.047-.010*abs(i-1.5),z)
+    return ground(m)
 def _boot(mat,sole,s=1.0,seed=0,ogre=False):
     def f(p):
         d=sd_ellipsoid(p,(.105,.052,0),(.105,.052,.050)); d=smin(d,sd_box(p,(.02,.045,0),(.09,.032,.038),.02),.03); d=smin(d,sd_capsule(p,(-.035,.06,0),(-.040,.17,0),.050,.052),.035); d=smin(d,sd_capsule(p,(-.040,.17,0),(-.050+.03*ogre,.29,.008),.054,.066+.01*ogre),.03); d=d+.006*noise3(p*17+seed)+.005*np.cos(p[:,1]*95+p[:,0]*20)*np.clip(1-np.abs(p[:,1]-.13)/.05,0,1)
@@ -455,8 +475,8 @@ def boot_ogre():
     m=_boot('leather_old','wood_dark',1.75,5,True)+warp(box('leather',.11,.10,.010,.003),.006,1).rot(0,0,12).move(.02,.10,.084)+warp(box('cloth_sack',.10,.12,.010,.003),.006,2).rot(0,0,-8).move(-.07,.30,.098)
     for s in (-1,1):
         for x in (-.06,.05,.16,.26): m+=stud('iron_rust',.010,.008).rot(90*s,0,0).move(x,.035,s*(.070 if x<.2 else .076))
-    for i in range(4): y=.20+.055*i; m+=tube('rope',[(.06-.035*i,y,-.07),(.085-.037*i,y+.012,0),(.06-.035*i,y,.07)],.007,4)
-    return m+torus('rope',.115,.010,12,5,'y').scale(1.05,1,.98).move(-.08,.44,.01)
+    for i in range(3): y=.215+.062*i; x=.028-.020*i; m+=tube('rope',[(x-.03,y,-.090),(x+.022,y+.006,-.045),(x+.034,y+.008,0),(x+.022,y+.006,.045),(x-.03,y,.090)],.0075,4)
+    return ground(m)
 def _cone_hat(mat,band,h,r,brim,bend,seed,flop=0):
     m=lathe(mat,[(r*brim,0),(r*(brim+1)/2,.012),(r,.018),(r*.92,h*.18),(r*.72,h*.42),(r*.46,h*.66),(r*.22,h*.86),(r*.07,h*.98),(0,h)],14)+lathe(mat,[(r*brim*.99,-.001),(r*.95,.010),(r*.6,h*.40),(0,h*.7)],10).flip()+lathe(band,[(r*.995,.020),(r*1.03,.026),(r*.985,.052),(r*.95,.055)],14)
     def fn(v): t=np.clip(v[:,1]/h,0,1); w=.010*noise3(v*14+seed); rr=np.hypot(v[:,0],v[:,2])/(r*brim); return v+np.stack([bend*t**2.2*h,-flop*t**2.4*h,.10*h*np.sin(t*5+seed)*t],1)+np.stack([w,w*.6+.016*np.sin(np.arctan2(v[:,2],v[:,0])*3+seed)*(t<.02)*rr**2*(rr>.8),w],1)
@@ -490,8 +510,7 @@ def shield_wood():
 @prop('shield_white_league',col='box',mass=5,sound='metal')
 def shield_white_league():
     """heater with the stag, lying face up"""
-    O=_heater(.52,.64); w=.26; z=lambda x:.060*(1-(x/w)**2); m=_shieldbody(O,'steel','leather_old','silver',.060,.012,.010)+patch('white_league_shield',1,1,lambda U,V:np.stack([(U-.5)*.52,V*.64,z((U-.5)*.52)+.0035],1),8,8)
-    for x,y in ((0,.605),(-.225,.57),(.225,.57),(-.235,.40),(.235,.40),(-.16,.20),(.16,.20),(0,.04)): m+=stud('silver',.011,.008).rot(90,0,0).move(x*.93,y*.97+.01,z(x*.93)+.004)
+    O=_heater(.52,.64); w=.26; z=lambda x:.060*(1-(x/w)**2); m=_shieldbody(O,'steel','leather_old','silver',.060,.012,.010)+patch('white_league_shield',1,1,lambda U,V:np.stack([(U-.5)*.575,.325+(V-.5)*.70,z((U-.5)*.575)+.0035],1),8,8)
     return _lie(m+tube('leather',[(-.12,.38,0),(-.06,.38,-.04),(.06,.38,-.04),(.12,.38,0)],.011,5))
 def _hilt(guard='iron_rust',grip='leather_old',pom='iron_rust',gw=.19,gl=.13,style=0):
     if style==0: m=tube(guard,[(0,0,-gw/2),(.004,0,-gw*.25),(0,0,0),(.004,0,gw*.25),(0,0,gw/2)],[.010,.008,.012,.008,.010],6)
@@ -593,16 +612,18 @@ def lever_arm():
     """axle at the origin (goes to lever_stand's (0,.22,.075)); handle points up; rotate about x"""
     return box('iron_cast',.026,.30,.020,.005)+cyl('iron_cast',.026,.044,10,bevel=.004).rot(0,0,90).move(.022,0,0)+lathe('wood_fancy',[(.012,.29),(.017,.30),(.020,.34),(.016,.375),(.021,.385)],8)+sphere('brass',.029,10,7).move(0,.375,0)+torus('brass',.0165,.004,8,4,'y').move(0,.292,0)
 # ------------------------------------------------------------------ boat
+@prop('lever_handle',col='box',mass=1.2,sound='metal')
+def lever_handle(): return lever_arm()          # name the engine looks for
 @prop('rowing_boat',col='hull',mass=70,sound='wood',float=True)
 def rowing_boat():
     """HERO. battered clinker-built boat, bow at +x, 2.6 m"""
     L=2.6; n=17; T=np.linspace(0,1,n); x=(T-.5)*L
     hb=np.maximum(.56*np.clip(1-np.clip((T-.42)/.58,0,1)**2.5,0,1)*np.interp(T,[0,.12,.42],[.70,.86,1.0]),.018); sheer=.44+.19*np.clip((T-.45)/.55,0,1)**2+.06*np.clip((.25-T)/.25,0,1)**2; keel=.025+.17*np.clip((T-.80)/.20,0,1)**2.2+.03*np.clip((.1-T)/.1,0,1)
     def sec(i,q): a=q*pi/2; return hb[i]*math.sin(a)**.72,keel[i]+(sheer[i]-keel[i])*(1-max(math.cos(a),0)**.80)
-    m=Mesh(); ns=6; e=np.linspace(.06,1,ns+1)**.92
+    m=Mesh(); ns=6; e=np.linspace(0,1,ns+1)**.92
     for s in (-1,1):
         for k in range(ns):
-            q0,q1=e[k]-(.035 if k else 0),e[k+1]
+            q0,q1=e[k]-(.035 if k else -.003),e[k+1]
             for i0,i1 in ([(0,8),(10,n-1)] if s>0 and k==3 else [(0,n-1)]):          # one sprung, missing strake piece
                 rg=[]
                 for i in range(i0,i1+1):

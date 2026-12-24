@@ -10,6 +10,8 @@ const V = () => new THREE.Vector3(), M4 = new THREE.Matrix4(), S3 = V(), P3 = V(
 const BREAK_AT = { glass: 3.2, ceramic: 3.6, bone: 5.5, wood: 8 };
 const FAMILY = { stone: 'stone', wood: 'wood', metal: 'metal', ceramic: 'ceramic', glass: 'glass', bone: 'bone', cloth: 'cloth', wet: 'wet', foliage: 'foliage', paper: 'paper', sand: 'dirt', dirt: 'dirt' };
 
+function mergePos(list) { let n = 0, m = 0; for (const g of list) { n += g.attributes.position.count; m += g.index.count; } const P = new Float32Array(n * 3), I = n > 65535 ? new Uint32Array(m) : new Uint16Array(m); let a = 0, b = 0; for (const g of list) { P.set(g.attributes.position.array, a * 3); const q = g.index.array; for (let i = 0; i < q.length; i++) I[b++] = q[i] + a; a += g.attributes.position.count; } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(P, 3)); o.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); o.setIndex(new THREE.BufferAttribute(I, 1)); return o; }
+
 export class Props {
   constructor(game, defs, buf) {
     this.g = game; this.defs = new Map(); this.list = []; this.byBody = new Map(); this.active = new Set(); this.debris = []; this.held = null; this.shadowDefs = []; this.rows = 0; this.lastSort = V().set(1e9, 0, 0);
@@ -40,8 +42,10 @@ export class Props {
       for (const m of d.meshes) {
         const geo = m.geo.clone(); for (const k in m.geo.attributes) geo.setAttribute(k, m.geo.attributes[k]); geo.setIndex(m.geo.index); geo.setAttribute('aRow', d.rowA); const mat = this.g.mats.get(m.mat, 'prop');
         const im = new THREE.InstancedMesh(geo, mat, c); im.instanceMatrix = d.inst; im.frustumCulled = false; im.matrixAutoUpdate = false; im.count = 0; im.visible = false; this.g.scene.add(im); d.draw.push(im);
-        if (mat.userData.shadow) { const sm = new THREE.InstancedMesh(m.geo, this.g.mats.depth(m.mat), c); sm.instanceMatrix = d.inst; sm.frustumCulled = false; sm.matrixAutoUpdate = false; sm.count = 0; sm.visible = false; this.g.shadowScene.add(sm); d.cast.push(sm); }
       }
+      // for the lantern shadow all solid parts of a prop are one mesh
+      const solid = d.meshes.filter(m => (this.g.mats.def(m.mat).mode || 'opaque') === 'opaque'), cut = d.meshes.filter(m => this.g.mats.def(m.mat).mode === 'cutout'); d.near = new THREE.Box3();
+      for (const [geo, name] of [...(solid.length ? [[mergePos(solid.map(m => m.geo)), solid[0].mat]] : []), ...cut.map(m => [m.geo, m.mat])]) { const sm = new THREE.InstancedMesh(geo, this.g.mats.depth(name), c); sm.instanceMatrix = d.inst; sm.frustumCulled = false; sm.matrixAutoUpdate = false; sm.count = 0; sm.visible = false; this.g.shadowScene.add(sm); d.cast.push(sm); }
     }
   }
   setVisible(isVis) {
@@ -70,9 +74,9 @@ export class Props {
     this.fc = (this.fc || 0) + 1; for (const p of this.active) { this.place(p, alpha); if ((this.fc + p.row) % 4 === 0) this.light(p, clamp(dt * 24)); }
     const resort = this.lastSort.distanceToSquared(eye) > .3; if (resort) this.lastSort.copy(eye);
     for (const d of this.defs.values()) { if (!d.draw || !(d.dirty || resort)) continue; d.dirty = false; const near = [], far = [];
-      for (const p of d.list) if (p.vis && !p.gone) (p.pos.distanceToSquared(eye) < 60 ? near : far).push(p);
+      for (const p of d.list) if (p.vis && !p.gone) (p.pos.distanceToSquared(eye) < 42 ? near : far).push(p);
       let i = 0; for (const a of [near, far]) for (const p of a) { p.mat.toArray(d.inst.array, i * 16); d.rowA.array[i++] = p.row; }
-      d.inst.needsUpdate = d.rowA.needsUpdate = true; for (const m of d.draw) { m.count = i; m.visible = i > 0; } for (const m of d.cast) { m.count = near.length; m.visible = near.length > 0; } }
+      d.inst.needsUpdate = d.rowA.needsUpdate = true; for (const m of d.draw) { m.count = i; m.visible = i > 0; } for (const m of d.cast) m.count = near.length; d.near.makeEmpty(); for (const p of near) { const r = d.radius * p.s * 1.7; d.near.expandByPoint(T3.copy(p.pos).addScalar(r)); d.near.expandByPoint(T3.copy(p.pos).addScalar(-r)); } }
     for (const d of this.debris) { const k = clamp((d.life - d.t) / .8); d.mesh.position.lerpVectors(d.pp, d.pos, alpha); d.mesh.quaternion.slerpQuaternions(d.pr, d.rot, alpha); d.mesh.scale.setScalar(Math.max(.001, k)); d.mesh.updateMatrix(); d.mesh.matrixWorld.copy(d.mesh.matrix); d.cast?.matrixWorld.copy(d.mesh.matrix); }
   }
   wake(p) { p.body.wakeUp(); }

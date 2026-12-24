@@ -22,3 +22,13 @@ Final reply under 150 words: what each room has, known problems, wishes.
 - KIT (arch, doors, dungeon, loot): WALL things (corbel, wall_niche, plinth_course, cornice, buttress, brick_patch, lever_stand, notice_board) have their back at z=0 and stick out to +z. CEILING things (ceiling_beam, roof_boss) have their top at y=0. Tools and weapons lie flat along x. Frames and arches: you walk along z. lever_arm prop goes at (0,.22,.075) of lever_stand(n). dungeon.candle_tops(n,seed,sc) = wick positions of candle_cluster. Extras: dungeon.blade_scythe, dungeon.cauldron, loot.pearls, loot.gem. arch_trees defaults to H=2.44, the other arches to 3.05.
 - The generated shell was rebuilt at 22:25: high cave roofs (a29 13 m, a33 9 m, riverE) are closed now. a29 shares edges with both rivers: close those gaps (east side map y 385-480, west side y 331-425) with rock/culvert masonry from the jungle zone.
 - Economy: usage is limited. Work in few, well-prepared rounds: write the whole room first, then look, then fix everything you saw in one edit. 3-4 shots per render call. Stop polishing when the room is good from the doorway and from the far end.
+
+## UPDATE 24 Dec (read this, it overrides the above where different)
+- **Budget: at most ~25 tool rounds and ~200k tokens per zone.** The usage limit has killed this project twice. Round 1-6: write the COMPLETE zone file (every area dressed and lit, moods, sounds, triggers) and get `pipeline.py build` clean. After that, 3-4 look-and-fix rounds. Save early: a cut-off agent must leave a playable zone behind.
+- **Fast previewer, use this one**: `python3 tools/rt.py <zone> out.png 480x300 [-b] area:yaw:pitch:x,z[:eye[:fov]] ...` (~2 s per shot, 6-9 shots per call, -b builds first). Its hotspots near lamps are about 2x brighter than in the game. Don't use preview.py (slow).
+- **The quality bar is tools/zones/trogs.py** (already excellent): skim it for how it combines ribs, lintels, moss, hanging things, puddles, coloured counter-light, and helper functions. Copy its patterns.
+- All kits are complete: 290 props; statues, bones, plants, rocks, roots, arch, dungeon, loot, furniture, kitchen, books_light. Get signatures with `grep -n "^def \|^@prop" tools/props/<file>.py`. Don't model new things unless a room really needs one.
+- Triangles: count before placing. Furniture from furniture.py is 1-6k each. Keep each zone's statics <= 160k triangles.
+- Big statues: the stone texture is too busy at that size, use `.uvscale(.45)` on kings/queens/hunter/fishman, `.uvscale(.25)` on bronze_colossus, `.uvscale(.4)` on lizard_god_altar.
+- Light power: candle 2-4, lantern 6-10, hearth 25-40 in small rooms (the burrow was overlit with more).
+- docs/ENGINE.md has the final trigger, fx, prop and mood schemas.

@@ -72,7 +72,8 @@
    0
   ],
   "surface": "wood",
-  "aspect": 2.6667
+  "aspect": 2.6667,
+  "relief": 0.002
  },
  "book_covers": {
   "tex": "book_covers.webp",
@@ -91,7 +92,8 @@
   "atlas": [
    4,
    4
-  ]
+  ],
+  "relief": 0.002
  },
  "portrait_1": {
   "tex": "portrait_1.webp",
@@ -106,7 +108,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 0.8
+  "aspect": 0.8,
+  "relief": 0.0016
  },
  "portrait_2": {
   "tex": "portrait_2.webp",
@@ -121,7 +124,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 0.8
+  "aspect": 0.8,
+  "relief": 0.0016
  },
  "portrait_3": {
   "tex": "portrait_3.webp",
@@ -136,7 +140,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 0.8
+  "aspect": 0.8,
+  "relief": 0.0016
  },
  "portrait_4": {
   "tex": "portrait_4.webp",
@@ -151,7 +156,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 0.8
+  "aspect": 0.8,
+  "relief": 0.0016
  },
  "portrait_5": {
   "tex": "portrait_5.webp",
@@ -166,7 +172,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 0.8
+  "aspect": 0.8,
+  "relief": 0.0016
  },
  "portrait_6": {
   "tex": "portrait_6.webp",
@@ -181,7 +188,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 0.8
+  "aspect": 0.8,
+  "relief": 0.0016
  },
  "portrait_7": {
   "tex": "portrait_7.webp",
@@ -196,7 +204,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 0.8
+  "aspect": 0.8,
+  "relief": 0.0016
  },
  "portrait_8": {
   "tex": "portrait_8.webp",
@@ -211,7 +220,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 0.8
+  "aspect": 0.8,
+  "relief": 0.0016
  },
  "portrait_nook": {
   "tex": "portrait_nook.webp",
@@ -226,7 +236,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 0.8
+  "aspect": 0.8,
+  "relief": 0.0016
  },
  "map_forest": {
   "tex": "map_forest.webp",
@@ -256,7 +267,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 1.1429
+  "aspect": 1.1429,
+  "anchor": "top"
  },
  "jigsaw": {
   "tex": "jigsaw.webp",
@@ -286,7 +298,8 @@
    0
   ],
   "surface": "wood",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "relief": 0.002
  },
  "playing_cards": {
   "tex": "playing_cards.webp",
@@ -489,7 +502,8 @@
    0
   ],
   "surface": "glass",
-  "aspect": 0.6275
+  "aspect": 0.6275,
+  "relief": 0
  },
  "sign_nolly": {
   "tex": "sign_nolly.webp",
@@ -1003,7 +1017,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "top"
  },
  "ivy_black_thorn": {
   "tex": "ivy_black_thorn.webp",
@@ -1018,7 +1033,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "top"
  },
  "leaf_black_big": {
   "tex": "leaf_black_big.webp",
@@ -1033,7 +1049,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 0.75
+  "aspect": 0.75,
+  "anchor": "bottom"
  },
  "fern_black": {
   "tex": "fern_black.webp",
@@ -1048,7 +1065,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "bottom"
  },
  "palm_black": {
   "tex": "palm_black.webp",
@@ -1063,7 +1081,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "bottom"
  },
  "grass_black": {
   "tex": "grass_black.webp",
@@ -1078,7 +1097,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.3333
+  "aspect": 1.3333,
+  "anchor": "bottom"
  },
  "frond_black": {
   "tex": "frond_black.webp",
@@ -1093,7 +1113,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 0.5
+  "aspect": 0.5,
+  "anchor": "bottom"
  },
  "vine_strip": {
   "tex": "vine_strip.webp",
@@ -1109,7 +1130,8 @@
   ],
   "surface": "foliage",
   "aspect": 0.25,
-  "tileV": true
+  "tileV": true,
+  "anchor": "top"
  },
  "roots_hang_1": {
   "tex": "roots_hang_1.webp",
@@ -1124,7 +1146,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 0.5
+  "aspect": 0.5,
+  "anchor": "top"
  },
  "roots_hang_2": {
   "tex": "roots_hang_2.webp",
@@ -1139,7 +1162,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 0.5
+  "aspect": 0.5,
+  "anchor": "top"
  },
  "roots_hang_3": {
   "tex": "roots_hang_3.webp",
@@ -1154,7 +1178,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 0.5
+  "aspect": 0.5,
+  "anchor": "top"
  },
  "roots_flat": {
   "tex": "roots_flat.webp",
@@ -1184,7 +1209,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 0.5
+  "aspect": 0.5,
+  "anchor": "top"
  },
  "moss_hang_glow": {
   "tex": "moss_hang_glow.webp",
@@ -1199,7 +1225,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 0.5
+  "aspect": 0.5,
+  "anchor": "top"
  },
  "cobweb_corner": {
   "tex": "cobweb_corner.webp",
@@ -1214,7 +1241,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "top"
  },
  "cobweb_sheet": {
   "tex": "cobweb_sheet.webp",
@@ -1229,7 +1257,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "top"
  },
  "algae_hang": {
   "tex": "algae_hang.webp",
@@ -1244,7 +1273,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 0.5
+  "aspect": 0.5,
+  "anchor": "top"
  },
  "riverweed": {
   "tex": "riverweed.webp",
@@ -1259,7 +1289,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 0.5
+  "aspect": 0.5,
+  "anchor": "bottom"
  },
  "grass_tuft": {
   "tex": "grass_tuft.webp",
@@ -1274,7 +1305,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.3333
+  "aspect": 1.3333,
+  "anchor": "bottom"
  },
  "fern": {
   "tex": "fern.webp",
@@ -1289,7 +1321,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "bottom"
  },
  "ivy_green": {
   "tex": "ivy_green.webp",
@@ -1304,7 +1337,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "top"
  },
  "leaf_branch_oak": {
   "tex": "leaf_branch_oak.webp",
@@ -1319,7 +1353,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "bottom"
  },
  "leaf_branch_autumn": {
   "tex": "leaf_branch_autumn.webp",
@@ -1334,7 +1369,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "bottom"
  },
  "wildflowers": {
   "tex": "wildflowers.webp",
@@ -1349,7 +1385,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "bottom"
  },
  "mushrooms_card": {
   "tex": "mushrooms_card.webp",
@@ -1379,7 +1416,8 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 1.1429
+  "aspect": 1.1429,
+  "anchor": "bottom"
  },
  "tree_far": {
   "tex": "tree_far.webp",
@@ -1398,7 +1436,8 @@
   "atlas": [
    4,
    1
-  ]
+  ],
+  "anchor": "bottom"
  },
  "net_fishing": {
   "tex": "net_fishing.webp",
@@ -1413,7 +1452,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 1.0
+  "aspect": 1.0,
+  "anchor": "top"
  },
  "chain_strip": {
   "tex": "chain_strip.webp",
@@ -1764,11 +1804,7 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 1.0,
-  "atlas": [
-   2,
-   2
-  ]
+  "aspect": 1.0
  },
  "moon": {
   "tex": "moon.webp",
@@ -1843,7 +1879,8 @@
    0
   ],
   "surface": "cloth",
-  "aspect": 2.0
+  "aspect": 2.0,
+  "relief": 0
  },
  "notice_board": {
   "tex": "notice_items.webp",
@@ -1911,6 +1948,7 @@
    0
   ],
   "surface": "foliage",
-  "aspect": 0.5
+  "aspect": 0.5,
+  "anchor": "top"
  }
 }

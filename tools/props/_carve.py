@@ -247,15 +247,16 @@ def kept(fn):
     def f(*a,**k):
         b=sig.bind(*a,**k); b.apply_defaults(); key=repr(sorted(b.arguments.items()))
         if key not in mem:
-            if not h: h.append(_source(fn,set()))
+            if not h:
+                from holelib.mesh import _mats; h.append(_source(fn,set())+repr(sorted((k,v.get('tile')) for k,v in _mats().items())))
             d=os.path.join(ROOT,'build','sculpt'); p=os.path.join(d,fn.__name__+'_'+hashlib.md5((h[0]+key).encode()).hexdigest()[:16]+'.npz'); m=None
             if os.path.exists(p):
                 try:
-                    z=np.load(p); m=Mesh(); [m.add(n,z['v'+str(i)],z['f'+str(i)],np.zeros((len(z['v'+str(i)]),2))) for i,n in enumerate(z['names'])]; m=m.boxuv()
+                    z=np.load(p); m=Mesh(); [m.add(str(n),z['v'+str(i)],z['f'+str(i)],z['u'+str(i)]) for i,n in enumerate(z['names'])]
                 except Exception: m=None
             if m is None:
                 m=fn(*a,**k); os.makedirs(d,exist_ok=True); z={'names':np.array(list(m.parts))}
-                for i,(v,f_,u) in enumerate(m.parts.values()): z['v'+str(i)]=np.asarray(v,np.float32); z['f'+str(i)]=np.asarray(f_,np.int32)
+                for i,(v,f_,u) in enumerate(m.parts.values()): z['v'+str(i)]=np.asarray(v,np.float32); z['f'+str(i)]=np.asarray(f_,np.int32); z['u'+str(i)]=np.asarray(u,np.float32)
                 t=p+'.%d.npz'%os.getpid(); np.savez(t,**z); os.replace(t,p)
             mem[key]=m
         return mem[key].copy()

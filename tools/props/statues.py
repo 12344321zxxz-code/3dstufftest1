@@ -125,7 +125,7 @@ def body_sdf(p0,F):
     # chest: U shaped folds slung between the shoulders + pulls above the belt
     up=step(yb+.03,yb+.12,y)
     if g('uf',.010):
-        r=np.sqrt((x*.9)**2+(y-1.66)**2); d=d-g('uf',.010)*(fold(r*62+1.2*wob2)-.55)*up*step(1.47,1.40,y)*step(-.02,.05,z)
+        r=np.sqrt((x*.9)**2+(y-1.66)**2); d=d-1.6*g('uf',.010)*(fold(r*50+1.2*wob2)-.55)*up*step(1.47,1.40,y)*step(-.02,.05,z)
         d=d-.008*(fold(n*1.3*th+wob*2)-.5)*step(yb+.16,yb+.03,y)*(y>yb)
     if g('fem'): d=smin(d,ell(q,(.068,1.285,.085),(.058,.064,.062)),.045)
     if g('chest'): d=smin(d,ell(q,(.085,1.33,.075),(.09,.075,.06)),.05)
@@ -227,7 +227,7 @@ def plinth(mat,w=.66,h=.4,d=None,seed=0,tris=300,chips=4,round_=False,panel=True
     return carve(mat,sdf,(-w/2,0,-d/2),(w/2,h,d/2),max(.013,w/50),tris)
 
 # ------------------------------------------------------------------ assemble a figure from a spec
-def figure(mat,F,H=2.6,base=.4,plw=.68,res=.0165,tris=1150,extra=None,top=1.80):
+def figure(mat,F,H=2.6,base=.4,plw=.68,res=.0165,tris=1250,extra=None,top=1.80):
     """F = spec dict. Returns the finished statue, H metres to the top of the headgear, standing on its plinth"""
     g=F.get; s0=g('seed',0); k=(H-base)/top; m=Mesh(); L=lambda m_:m_.scale(k).move(0,base,0)
     bw=.46*g('bulk',1.)*max(1.,g('cloak',0) or 0)
@@ -235,7 +235,7 @@ def figure(mat,F,H=2.6,base=.4,plw=.68,res=.0165,tris=1150,extra=None,top=1.80):
     for sg,k_ in ((1,'L'),(-1,'R')):
         if g(k_): pts=np.stack(arm_pts(sg,g(k_),F)); lo=np.minimum(lo,pts.min(0)-.09); hi=np.maximum(hi,pts.max(0)+.09)
     lo[1]=max(lo[1],0) if g('kind')!='x' else lo[1]
-    m+=carve(mat,lambda p:body_sdf(p,F),lo,hi,res,tris,uv=False,weight=lambda V:np.where(V[:,2]>-.03,1.,.3)*np.where(V[:,1]>1.0,1.5,1.))
+    m+=carve(mat,lambda p:body_sdf(p,F),lo,hi,res,tris,uv=False,weight=lambda V:np.where(V[:,2]>-.03,1.,.3)*np.where(V[:,1]>1.0,2.4,1.))
     hd=g('head')
     if hd is not None:
         hm=head_mesh(mat,hd,seed=s0); yaw,pit,til=hd.get('rot',(0,0,0)); off=float(sway(A([1.62]),g('sway',0.))[0]); m+=hm.scale(hd.get('s',1.06)).move(0,.10,0).rot(pit,yaw,til).move(off,1.655-.10+hd.get('dy',0),.0+hd.get('dz',0))
@@ -301,7 +301,7 @@ def king_statue(seed=0,mat='statue_stone',plinth=True):
         e+=lathe(mat,[(.0,-.42),(.02,-.41),(.013,-.38),(.013,.12),(.026,.14),(.014,.16),(.03,.2),(.036,.235),(.02,.27),(0,.30)],8).rot(6,0,3).move(-.212,1.15,.30)
     if s==4: e=lathe(mat,[(.018,0),(.019,1.72),(.03,1.735),(.02,1.76),(.045,1.80),(.03,1.86),(0,1.9)],8).rot(-1,0,1.5).move(-.235,0,.31)
     if s==5: e=_shield(mat).move(.36,.0,.235)
-    m=figure(mat,F,2.6 if s!=3 else 2.28,.40 if plinth else 0,.70,tris=1250,extra=e,top=top if s!=4 else 1.93)
+    m=figure(mat,F,2.6 if s!=3 else 2.28,.40 if plinth else 0,.70,tris=1420,extra=e,top=top if s!=4 else 1.93)
     return m
 def _shield(mat):
     """kite shield standing on its point, boss and rim, facing +z"""
@@ -383,14 +383,14 @@ def hound_statue(seed=0,mat='statue_stone',base=.10):
     def paw(p,x,y,z): return smax(smin(ell(p,(x,y+.028,z+.02),(.034,.032,.050)),ell(p,(x,y+.02,z+.055),(.030,.022,.024)),.012)+.0035*(1-fold((p[:,0]-x)*190+3.14))*(p[:,2]>z+.03),y-p[:,1],.004)
     def sdf(p):
         x,y,z=p.T
-        if sit: g=A([0,.13,-.20]); a=math.radians(38); c_,s_=math.cos(a),math.sin(a); v=p-g; b=np.stack([v[:,0],c_*v[:,1]-s_*v[:,2],s_*v[:,1]+c_*v[:,2]],1)+[0,.55,-.24]
+        if sit: g=A([0,.13,-.20]); a=math.radians(55); c_,s_=math.cos(a),math.sin(a); v=p-g; b=np.stack([v[:,0],c_*v[:,1]-s_*v[:,2],s_*v[:,1]+c_*v[:,2]],1)+[0,.55,-.24]
         else: b=p
         q=sym(b)
         d=smin(ell(b,(0,.505,.17),(.108,.165,.19)),cap(b,(0,.545,.05),(0,.585,-.22),.105,.082),.07); d=smin(d,ell(q,(.045,.565,-.27),(.062,.095,.105)),.05); d=d-.0045*np.exp(-((b[:,1]-.50)/.09)**2)*np.sin(b[:,2]*95)*(np.abs(b[:,2]-.06)<.13)*(np.abs(b[:,0])>.04)   # ribs show
         d=smin(d,ell(q,(.070,.56,.21),(.045,.12,.075)),.04)
         if sit:
-            for sg in (1,-1): d=smin(d,leg(p,[(sg*.085,.46,.14),(sg*.088,.30,.12),(sg*.080,.14,.165),(sg*.080,.05,.17)],[.060,.040,.029,.027]),.03); d=np.minimum(d,paw(p,sg*.080,0,.17)); d=smin(d,ell(p,(sg*.105,.185,-.13),(.058,.135,.155)),.04); d=smin(d,leg(p,[(sg*.125,.10,.02),(sg*.125,.055,-.10),(sg*.125,.035,.0)],[.045,.030,.028]),.03); d=np.minimum(d,paw(p,sg*.125,0,.02))
-            d=smin(d,chain(p,[(0,.10,-.33),(.05,.035,-.45),(.20,.028,-.50),(.30,.025,-.40)],[.032,.026,.020,.010],.02),.03); N=(0,.665,.115); H=A([0,.955,.215])
+            for sg in (1,-1): d=smin(d,leg(p,[(sg*.082,.44,.08),(sg*.088,.29,.095),(sg*.080,.14,.150),(sg*.080,.05,.17)],[.060,.040,.029,.027]),.03); d=np.minimum(d,paw(p,sg*.080,0,.17)); d=smin(d,ell(p,(sg*.105,.185,-.13),(.058,.135,.155)),.04); d=smin(d,leg(p,[(sg*.125,.10,.02),(sg*.125,.055,-.10),(sg*.125,.035,.0)],[.045,.030,.028]),.03); d=np.minimum(d,paw(p,sg*.125,0,.02))
+            d=smin(d,chain(p,[(0,.10,-.33),(.05,.035,-.45),(.20,.028,-.50),(.30,.025,-.40)],[.032,.026,.020,.010],.02),.03); N=(0,.57,.075); H=A([0,.875,.205])
         else:
             for sg in (1,-1):
                 if pt and sg<0: d=smin(d,leg(p,[(sg*.080,.50,.24),(sg*.088,.375,.215),(sg*.080,.345,.37),(sg*.078,.245,.36)],[.058,.040,.028,.024]),.03); d=np.minimum(d,ell(p,(sg*.078,.215,.35),(.028,.040,.028)))
@@ -409,15 +409,26 @@ def hound_statue(seed=0,mat='statue_stone',base=.10):
 # ===================================================================== THE WEEPING ONES
 def _beast_body(p,s,lean=0):
     """bare standing torso with a loincloth: chest, belly, hips"""
-    q=sym(p); d=smin(ell(p,(0,1.27,-.005),(.165,.20,.118)),cap(p,(0,1.16,.01),(0,.98,.0),.112,.122),.06); d=smin(d,ell(q,(.075,1.335,.080),(.080,.058,.040)),.03); d=smin(d,ell(q,(.10,.955,-.01),(.09,.085,.10)),.05); d=smin(d,cap(q,(.03,1.47,-.03),(.17,1.42,-.02),.050,.055),.04); d=smin(d,cap(p,(0,1.40,-.02),(0,1.56,.01),.070,.062),.04)
+    q=sym(p); d=smin(ell(p,(0,1.27,-.005),(.165,.20,.118)),cap(p,(0,1.16,.01),(0,.98,.0),.112,.122),.06); d=smin(d,ell(q,(.080,1.345,.062),(.085,.060,.040)),.05); d=smin(d,ell(q,(.10,.955,-.01),(.09,.085,.10)),.05); d=smin(d,cap(q,(.04,1.42,-.02),(.165,1.405,-.012),.070,.066),.05); d=smin(d,cap(p,(0,1.40,-.02),(0,1.56,.01),.070,.062),.04)
     d=d+.004*np.exp(-(p[:,0]/.008)**2)*(p[:,2]>0)*step(1.0,1.05,p[:,1])*step(1.36,1.30,p[:,1])-.004*np.sin(p[:,1]*52)*np.exp(-(p[:,0]/.05)**2)*(p[:,2]>.05)*step(1.0,1.05,p[:,1])*step(1.24,1.18,p[:,1]); return d
 def _kilt(p,s,yb=.99,hem=.56,n=11,amp=.030,a=.20,b=.165,fl=.05):
     x,y,z=p.T; t=np.clip((yb-y)/(yb-hem),0,1); r=np.sqrt((x/(a+fl*t))**2+(z/(b+fl*t))**2); th=np.arctan2(x,z); d=(r-1)*(b+fl*t); w=noise3(np.stack([np.sin(th)*1.4,y*2,np.cos(th)*1.4],1)+s*3); d=d-amp*t*(fold(n*th+2.6*w+s)-.5)*1.5; d=smax(d,y-yb,.01); d=smax(d,hem+.05*np.sin(th*2+1+s)+.02*w-y,.01); return smin(d,smax((r-1)*(b+fl*t)-.020,np.abs(y-yb+.015)-.020,.006),.004)
-def _tears(q,pts,r=.005): return chain(q,pts,[r*1.3]+[r]*(len(pts)-2)+[r*1.9],.006)
+def _streaks(sdf,hp,a,paths,r=.0062):
+    """dark wet runs of tears: paths of (x,y) in head space, dropped onto the front of the sculpt"""
+    m=Mesh(); B=A([[1,0,0],[0,math.cos(a),math.sin(a)],[0,-math.sin(a),math.cos(a)]])
+    for sg in (1,-1):
+        for pts in paths:
+            q=spline(pts,9); P=[]
+            for i,(x,y) in enumerate(q):
+                z=np.linspace(.26,-.02,120); w=np.stack([np.full(120,sg*x+.002*math.sin(i*2.1)),np.full(120,y),z],1)@B+hp; d=sdf(w); k=np.where(d<.0015)[0]
+                if len(k): P.append(w[k[0]])
+                elif P: break
+            if len(P)>2: n=len(P); m+=tube('statue_dark',P,[r*.5]+[r*(.8+.25*math.sin(i*1.7)) for i in range(1,n-1)]+[r*1.5],5,flat=.8)
+    return m
 @kept
 def fishman_statue(mat='statue_stone',plinth_=True,seed=0):
     """weeping fish-man: head bowed, one webbed hand over half the face, the other limp. 2.25 m with plinth"""
-    F=dict(sh=.205,bulk=1.); La=dict(w=(.33,.80,.06),pole=(.5,-.3,-1),sleeve='bare'); Ra=dict(w=(-.115,1.415,.255),pole=(-1,-1,.1),sleeve='bare'); a=math.radians(24); hp=A([0,1.50,0.]); 
+    F=dict(sh=.188,bulk=1.); La=dict(w=(.32,.80,.07),pole=(.5,-.3,-1),sleeve='bare'); Ra=dict(w=(-.115,1.415,.255),pole=(-1,-1,.1),sleeve='bare'); a=math.radians(9); hp=A([0,1.545,0.02]); 
     def sdf(p):
         d=_beast_body(p,1); q=sym(p)
         for sg,ar in ((1,La),(-1,Ra)):
@@ -431,15 +442,16 @@ def fishman_statue(mat='statue_stone',plinth_=True,seed=0):
         lip=chain(w,[(0,.052,.180),(.045,.040,.163),(.085,.004,.110)],[.0145,.0135,.009],.01); lo_=chain(w,[(0,.020,.172),(.044,.010,.152),(.082,-.012,.104)],[.0135,.0125,.008],.01); k=smin(k,np.minimum(lip,lo_),.006); k=cut(k,chain(w,[(0,.036,.192),(.048,.025,.170),(.098,-.010,.105)],[.005,.005,.004]),k=.004)
         k=cut(k,*[chain(w,[(.098,.085-.0*i,-.012-i*.024),(.104,.035,-.028-i*.024),(.085,-.025,-.026-i*.022)],[.0055,.007,.005]) for i in range(3)],k=.006); k=cut(k,sd_sphere(w,(.018,.100,.158),.006),k=.004)
         fan=np.arctan2(y-.08,-(z+.02)); fin=sd_tri(w,(.095,.120,-.030),(.100,.040,-.045),(.165,.110,-.150))-.007-.005*fold(fan*34); k=np.minimum(k,fin)
-        cr=sd_tri(h,(0,.215,.05),(0,.150,-.135),(0,.330,-.075))-.008-.006*fold(np.arctan2(h[:,1]-.12,-(h[:,2]-.12))*30); cr2=sd_tri(h,(0,.17,-.11),(0,-.12,-.14),(0,.10,-.215))-.007-.005*fold(h[:,1]*120); k=np.minimum(k,np.minimum(cr,cr2)); k=np.minimum(k,_tears(w,[(.088,.108,.092),(.086,.070,.100),(.088,.025,.098),(.078,-.030,.090)],.0062)); d=smin(d,k,.03)
+        cr=sd_tri(h,(0,.215,.05),(0,.150,-.135),(0,.330,-.075))-.008-.006*fold(np.arctan2(h[:,1]-.12,-(h[:,2]-.12))*30); cr2=sd_tri(h,(0,.17,-.11),(0,-.12,-.14),(0,.10,-.215))-.007-.005*fold(h[:,1]*120); k=np.minimum(k,np.minimum(cr,cr2)); d=smin(d,k,.03)
         return d-worn(p,.003,12,3)
     lo,hi=(-.52,0,-.26),(.45,1.88,.40); m=carve(mat,sdf,lo,hi,.0125,2000,uv=False,weight=lambda V:np.where(V[:,1]>1.42,4.,1.)*np.where(V[:,2]>-.05,1,.5))
     S,E,W=arm_pts(1,La,F); m+=hand(mat,W,W-E,(-1,0,.2),1,.22,.26,1.25,240,web=True); S,E,W=arm_pts(-1,Ra,F); m+=hand(mat,W,(.28,.93,-.05),(.25,.1,-1),-1,[.10,.14,.18,.22],.24,1.30,280,web=True)
+    m+=_streaks(sdf,hp,a,[[(.104,.118),(.100,.070),(.092,.02),(.080,-.045),(.075,-.12)],[(.078,.108),(.066,.060),(.060,.015),(.052,-.03)]])
     k=(2.25-(.36 if plinth_ else 0))/1.80; m=tidy(m.scale(k).move(0,.36 if plinth_ else 0,0)).boxuv(); return m+plinth(mat,.72,.36,seed=21) if plinth_ else m
 @kept
 def mantisman_statue(mat='statue_stone',plinth_=True,seed=0):
     """weeping mantis-man: folded raptor arms, one laid across the face, wing cases hanging like a mourning cloak. 2.35 m with plinth"""
-    a=math.radians(20); hp=A([0,1.58,.03])
+    a=math.radians(8); hp=A([0,1.58,.03])
     fa=[[(-.10,1.40,.05),(-.30,1.14,.12),(-.045,1.545,.215),(.055,1.60,.215)],[(.10,1.40,.05),(.27,1.10,.17),(.17,1.47,.27),(.155,1.31,.315)]]
     def sdf(p):
         q=sym(p); d=U(.05,ell(p,(0,1.30,0),(.115,.185,.095)),cap(p,(0,1.15,0),(0,.98,0),.080,.098),ell(p,(0,.95,0),(.125,.10,.10))); d=smin(d,chain(p,[(0,1.40,-.01),(0,1.52,-.03),(0,1.60,.0)],[.080,.052,.045],.03),.04); d=d-.004*np.sin(p[:,1]*62)*(p[:,1]>1.0)*(p[:,1]<1.52)*(p[:,2]>0)
@@ -459,9 +471,9 @@ def mantisman_statue(mat='statue_stone',plinth_=True,seed=0):
         v=p-hp; h=np.stack([v[:,0],math.cos(a)*v[:,1]+math.sin(a)*v[:,2],-math.sin(a)*v[:,1]+math.cos(a)*v[:,2]],1); w=sym(h)
         k=U(.03,ell(h,(0,.12,.01),(.085,.062,.055)),chain(h,[(0,.10,.03),(0,.03,.055),(0,-.025,.066)],[.056,.040,.021],.03)); k=smin(k,ell(np.stack([w[:,0]*.91-w[:,1]*.42*0,w[:,1],w[:,2]],1),(.086,.140,.022),(.042,.066,.050)),.010); k=cut(k,chain(w,[(.050,.17,.070),(.052,.115,.076),(.047,.075,.070)],.0045),k=.006)
         k=smin(k,chain(w,[(.020,-.005,.070),(.026,-.040,.072),(.008,-.062,.074)],[.013,.011,.004],.006),.005); k=cut(k,cap(h,(0,.01,.10),(0,-.05,.095),.0035),k=.004); k=smin(k,sd_sphere(w,(.018,.155,.062),.012),.006)
-        k=np.minimum(k,chain(w,[(.018,.165,.062),(.045,.235,.075),(.075,.275,.050)],[.008,.007,.004],.005)); k=np.minimum(k,_tears(w,[(.060,.075,.074),(.040,.035,.082),(.032,-.02,.078),(.034,-.075,.070)],.0055)); d=smin(d,k,.02)
+        k=np.minimum(k,chain(w,[(.018,.165,.062),(.045,.235,.075),(.075,.275,.050)],[.008,.007,.004],.005)); d=smin(d,k,.02)
         return d-worn(p,.003,12,6)
-    m=carve(mat,sdf,(-.36,0,-.28),(.36,1.92,.40),.0125,2500,uv=False,weight=lambda V:np.where(V[:,1]>1.42,4.,1.)*np.where(V[:,2]>-.05,1,.45)); k=(2.35-(.36 if plinth_ else 0))/1.88
+    m=carve(mat,sdf,(-.36,0,-.28),(.36,1.92,.40),.0125,2500,uv=False,weight=lambda V:np.where(V[:,1]>1.42,4.,1.)*np.where(V[:,2]>-.05,1,.45))+_streaks(sdf,hp,a,[[(.052,.098),(.044,.060),(.034,.020),(.026,-.02),(.024,-.055)],[(.040,.085),(.030,.045),(.020,.005)]]); k=(2.35-(.36 if plinth_ else 0))/1.88
     m=tidy(m.scale(k).move(0,.36 if plinth_ else 0,0)).boxuv(); return m+plinth(mat,.68,.36,seed=23) if plinth_ else m
 
 # ===================================================================== THE BRONZE COLOSSUS
@@ -494,10 +506,10 @@ def bronze_colossus(H=7.6,mat='bronze'):
         return d
     m=carve(mat,sdf,(-.80,-.01,-.42),(.80,1.30,.82),.0155,2700,uv=False,weight=lambda V:np.where(V[:,2]>0,1.,.3)*np.where(V[:,1]>.95,1.5,1))
     def head(p):
-        q=sym(p); d=head_sdf(p,w=1.20,gaunt=0,nose=.75,hook=-.6,brow=.9,sad=.15,smile=1.25,lids=.99,age=.35,jaw=1.28,mouth=.0,ear=1.45,neck=False,seed=7)
+        q=sym(p); d=head_sdf(p,w=1.20,gaunt=0,nose=.75,hook=-.6,brow=.9,sad=.15,smile=1.25,lids=1.35,age=.35,jaw=1.28,mouth=.0,ear=1.45,neck=False,seed=7)
         d=smin(d,ell(q,(.052,-.042,.056),(.030,.024,.027)),.018); d=smin(d,ell(p,(0,-.112,.030),(.074,.034,.062)),.022); d=smin(d,ell(p,(0,-.145,.005),(.082,.034,.072)),.022); d=smin(d,ell(p,(0,.045,-.012),(.086,.082,.098)),.03)
         d=cut(d,chain(q,[(.018,-.040,.092),(.042,-.058,.082),(.050,-.082,.066)],[.003,.004,.002]),k=.006); d=smin(d,chain(q,[(.012,.032,.092),(.036,.043,.085),(.066,.026,.052)],[.006,.0085,.003]),.004)
-        d=cut(d,chain(q,[(.016,-.007,.079),(.036,.001,.0815),(.060,-.010,.060)],[.002,.0028,.002]),k=.003)                              # happy crescent eyes
+        d=cut(d,chain(q,[(.013,-.010,.084),(.024,-.0015,.0850),(.036,.0005,.0825),(.049,-.004,.0745),(.058,-.012,.064)],[.0026,.0036,.0040,.0034,.002]),k=.004)                              # happy crescent eyes
         d=smin(d,cap(q,(.094,-.030,-.012),(.095,-.062,-.008),.0095,.011),.008); return d
     h=carve(mat,head,(-.13,-.20,-.13),(.13,.14,.135),.0042,1350,uv=False,weight=face_weight); m+=h.scale(hs).rot(4).map(lambda v:v+hc)
     for sd in (-1,1): m+=tube(mat,[(sd*.232+.0*t,1.545-.205-.045*math.cos(t),.02+.045*math.sin(t)) for t in np.linspace(0,2*math.pi,11)],.011,6,cap=False)
@@ -511,17 +523,18 @@ def bronze_colossus(H=7.6,mat='bronze'):
 _RF=[ # height, face, extras.  br = brow drop at the nose (+ cross, - sorrow)
  (.68,dict(nose=2.0,hook=2.6,brow=1.5,sad=-1.0,smile=-1.1,gaunt=.8,age=1.,lids=.5,jaw=1.1,w=1.05),dict(beard=9,L=.24,br=1.0,hair=9,st=1.,moss=.25)),            # 0 cross old codger
  (.62,dict(nose=1.6,hook=-1.2,brow=1.3,sad=.4,smile=1.5,gaunt=0,age=.8,lids=.62,jaw=1.2,w=1.14,mouth=1.5),dict(beard=8,L=.16,br=-.5,hair=8,st=.8,cheek=1.,moss=.4)),   # 1 laughing
- (.70,dict(nose=2.2,hook=.6,brow=1.4,sad=.9,smile=-.3,gaunt=.6,age=1.1,lids=1.02),dict(beard=11,L=.30,br=-.8,hair=7,st=1.7,moss=.5)),                                 # 2 asleep on his moustache
+ (.70,dict(nose=2.2,hook=.6,brow=1.4,sad=.9,smile=-.3,gaunt=.6,age=1.1,lids=1.35),dict(beard=11,L=.30,br=-.8,hair=7,st=1.7,moss=.5)),                                 # 2 asleep on his moustache
  (.44,dict(nose=.8,brow=.8,sad=.2,smile=1.0,gaunt=0,age=0,lids=.25,fem=True,w=.97),dict(beard=0,L=.05,br=-.3,hair=15,st=0,curl=1.,moss=.3)),                         # 3 bright youth
  (.42,dict(nose=.9,brow=.9,sad=.7,smile=-.2,gaunt=.0,age=0,lids=.0,mouth=2.4,w=.96),dict(beard=2,L=.05,br=-1.0,hair=12,st=0,curl=.6,moss=.2)),                       # 4 startled youth
  (.36,dict(nose=.55,hook=-1.,brow=.8,sad=.0,smile=1.7,gaunt=0,age=.0,lids=.3,ear=2.0,jaw=1.05,w=1.18),dict(beard=0,L=.03,br=.2,hair=9,st=0,cheek=1.2,curl=1.,moss=.35)),  # 5 pipsqueak, all ears
  (.35,dict(nose=.6,hook=-1.4,brow=1.2,sad=-.8,smile=-1.6,gaunt=0,age=.1,lids=.35,ear=1.5,w=1.16),dict(beard=0,L=.03,br=1.1,hair=11,st=0,cheek=1.3,curl=.3,moss=.2)),       # 6 pipsqueak in a sulk
  (.58,dict(nose=2.3,hook=3.6,brow=1.1,sad=.3,smile=.5,gaunt=1.1,age=1.4,lids=.6,jaw=.9,w=.94),dict(beard=3,L=.07,br=-.2,hair=13,st=0,chin=1.,moss=.3)),                 # 7 toothless granny
  (.66,dict(nose=1.5,hook=1.,brow=1.2,sad=1.8,smile=-1.5,gaunt=.8,age=1.,lids=.7),dict(beard=10,L=.24,br=-1.6,hair=8,st=1.2,tears=True,moss=.45)),                       # 8 the sorrowful one
- (.52,dict(nose=1.7,hook=1.6,brow=1.2,sad=-.2,smile=1.1,gaunt=.6,age=.5,lids=.2,wink=1.05,w=1.02),dict(beard=5,L=.12,br=.4,hair=9,st=.6,fork=1.,moss=.3)),              # 9 sly winker
+ (.52,dict(nose=1.7,hook=1.6,brow=1.2,sad=-.2,smile=1.1,gaunt=.6,age=.5,lids=.2,wink=1.35,w=1.02),dict(beard=5,L=.12,br=.4,hair=9,st=.6,fork=1.,moss=.3)),              # 9 sly winker
  (.60,dict(nose=1.5,hook=.8,brow=1.7,sad=-1.6,smile=-.6,gaunt=.6,age=1.,lids=.15,mouth=2.8,jaw=1.2,w=1.06),dict(beard=9,L=.14,br=1.6,hair=12,st=.5,moss=.15)),          # 10 roaring
  (.70,dict(nose=1.6,hook=.3,brow=1.1,sad=.2,smile=.15,gaunt=.9,age=.9,lids=.72,w=.88),dict(beard=8,L=.34,br=.0,hair=8,st=1.1,twist=1.,moss=.5))]                         # 11 calm and very old
 def _root(mat,pts,r0,r1,n=8,seg=5,seed=0,wob=.004):
+    seg=4 if r0<.0105 else 5; n=max(5,n-1)
     P=spline(pts,n); t=np.linspace(0,1,n); P=P+wob*np.stack([noise3(np.stack([t*5+seed*3.1,t*0+o,t*0],1)) for o in (0,9,17)],1)*np.minimum(1,t*4)[:,None]; R=(r0+(r1-r0)*t**.8)*(1+.16*noise3(np.stack([t*9+seed,t*0,t*0],1))); return tube(mat,P,R,seg,cap=False)
 @kept
 def root_face(seed=0):
@@ -587,16 +600,16 @@ def gawping_face(H=1.8,mat='statue_stone'):
 @kept
 def evil_stump(reach=2.5,seed=0):
     """old stump 0.9 m wide with a weeping child's face (towards +z), eight writhing roots (tips up to `reach` m from the centre), red sap"""
-    b='bark_black'; r=np.random.default_rng(seed+4); fc=A([0,.44,.262]); fs_=1.62; top=lambda x,z:.80+.10*x-.06*z+.035*np.sin(np.arctan2(x,z)*5+1)
+    b='bark_black'; r=np.random.default_rng(seed+4); fc=A([0,.455,.250]); fs_=2.05; top=lambda x,z:.80+.10*x-.06*z+.035*np.sin(np.arctan2(x,z)*5+1)
     ang=[24,66,112,155,200,246,292,336]
     def sdf(p):
         x,y,z=p.T; th=np.arctan2(x,z); rr=np.hypot(x,z); n=noise3(np.stack([np.sin(th)*2.,y*1.7,np.cos(th)*2.],1)+3); R=.355+.10*np.exp(-np.maximum(y,0)*5.5)+.03*np.sin(3*th+1)+.018*n
         fl=sum(np.exp(-((((th-math.radians(a)+np.pi)%(2*np.pi))-np.pi)/.20)**2) for a in ang); R=R+.13*fl*np.exp(-np.maximum(y,0)*6.5)
-        face=np.exp(-((x/.175)**2)-(((y-.44)/.235)**2))*(z>0); bark=.034*(1-np.clip(face*1.7,0,1)); d=(rr-R)*.85-bark*(fold(th*19+4.2*n+1.2*np.sin(y*9))-.55)-.010*(1-face)*fbm(p*13,2)
+        face=np.exp(-((x/.21)**2)-(((y-.45)/.27)**2))*(z>0); bark=.034*(1-np.clip(face*1.7,0,1)); d=(rr-R)*.85-bark*(fold(th*19+4.2*n+1.2*np.sin(y*9))-.55)-.010*(1-face)*fbm(p*13,2)
         d=smax(d,y-top(x,z)-.05*np.maximum(0,noise3(np.stack([th*4,th*0,th*0],1)))*(rr>.24),.012); d=smax(d,-np.maximum(rr-.265-.02*n,-(y-(top(x,z)-.05))),.014)
-        h=head_sdf((p-fc)/fs_,w=1.10,gaunt=0,nose=.45,hook=-.8,brow=1.0,sad=2.3,smile=-2.0,lids=.80,age=.25,mouth=2.6,jaw=1.0,ear=.2,neck=False,seed=5)*fs_; h=smin(h,ell(sym(p),(.080,.375,.352),(.050,.042,.040)),.03); q=(p-fc)/fs_; h=h+.0035*np.sin(q[:,1]*230+np.abs(q[:,0])*90+4*n)*(np.abs(q[:,0])>.012)*np.clip(np.hypot(np.abs(q[:,0])-.03,q[:,1])*30-.6,0,1)
-        d=smin(d,h,.045); kn=ell(p,(-.33,.60,.17),(.075,.085,.07)); d=smin(d,kn,.04); d=smax(d,-ell(p,(-.385,.605,.20),(.028,.036,.045)),.01); return np.maximum(d,-y)
-    m=carve(b,sdf,(-.66,-.02,-.66),(.66,1.0,.66),.0115,1750,uv=False,weight=lambda V:np.where((V[:,2]>.20)&(np.abs(V[:,0])<.16)&(np.abs(V[:,1]-.44)<.21),16.,.8)*np.where((V[:,2]>.30)&(np.abs(V[:,0])<.11)&(np.abs(V[:,1]-.42)<.14),2.,1.))
+        h=head_sdf((p-fc)/fs_,w=1.10,gaunt=0,nose=.45,hook=-.8,brow=1.0,sad=2.6,smile=-2.2,lids=.72,age=.2,mouth=2.8,jaw=1.0,ear=.2,neck=False,seed=5)*fs_; h=smin(h,ell(sym(p),(.098,.375,.362),(.056,.050,.046)),.03); q=(p-fc)/fs_; h=h+.0045*np.sin(np.hypot(q[:,0]*1.2,q[:,1]+.02)*210+5*n)*step(.030,.055,np.hypot(np.abs(q[:,0])-.03,q[:,1]))*step(.034,.055,np.hypot(q[:,0],q[:,1]+.07))
+        d=smin(d,h,.022); kn=ell(p,(-.33,.60,.17),(.075,.085,.07)); d=smin(d,kn,.04); d=smax(d,-ell(p,(-.385,.605,.20),(.028,.036,.045)),.01); return np.maximum(d,-y)
+    m=carve(b,sdf,(-.66,-.02,-.66),(.66,1.0,.66),.0115,1750,uv=False,weight=lambda V:np.where((V[:,2]>.24)&(np.abs(V[:,0])<.17)&(np.abs(V[:,1]-.44)<.24),14.,.7)*np.where((V[:,2]>.30)&(np.abs(V[:,0])<.11)&(np.abs(V[:,1]-.42)<.14),2.,1.))
     m+=lathe('end_grain',[(.285,0),(.15,.006),(0,-.006)],14,cap=False).rot(3.4,0,5.7).move(0,.748,0)
     for i,a in enumerate(ang):
         a=math.radians(a+r.uniform(-5,5)); d=A([math.sin(a),0,math.cos(a)]); t=A([d[2],0,-d[0]]); L=reach*r.uniform(.80,1.0); k=r.choice([-1,1]); P=[d*.26+[0,.16,0],d*.46+[0,.150,0],d*(.46+(L-.46)*.18)+t*k*.07+[0,r.uniform(.10,.24),0],d*(.46+(L-.46)*.40)+t*k*.20+[0,.035,0],d*(.46+(L-.46)*.60)-t*k*.10+[0,r.uniform(.05,.20),0],d*(.46+(L-.46)*.82)-t*k*.22+[0,.03,0],d*L*.97-t*k*.02+[0,.025,0],d*L+t*k*.10+[0,r.uniform(.06,.24),0]]
@@ -604,8 +617,8 @@ def evil_stump(reach=2.5,seed=0):
         for j in (6,10,13): s_=r.choice([-1,1]); l=r.uniform(.22,.45)*reach/2.5; m+=tube(b,spline([q[j],q[j]+t*s_*l*.4+d*l*.25+[0,.05,0],q[j]+t*s_*l*.8+d*l*.4-[0,q[j][1]-.012,0],q[j]+t*s_*l+d*l*.75+[0,-q[j][1]+.03,0]],7),np.interp(np.linspace(0,1,7),[0,1],[R[j]*.55,.004]),4,cap=False)
     sap='wax_red'
     for sd,l in ((1,1.),(-1,.8)):                                                                   # tears of sap
-        e=fc+fs_*A([sd*.034,-.016,.0815]); m+=tube(sap,[e,e+[sd*.006,-.032,-.006],e+[sd*.008,-.075,-.002],e+[sd*.004,-.125*l-.02,-.016],e+[sd*.006,-.20*l,-.045]],[.0045,.0072,.0062,.0066,.0115],5); m+=sphere(sap,.0125,6,4,sy=1.3).move(*(e+[sd*.006,-.215*l-.012,-.040])); m+=tube(sap,[e+[-sd*.012,-.002,.002],e+[-sd*.016,-.05,-.004],e+[-sd*.013,-.085,-.008]],[.003,.005,.007],4)
-    for x,y,z,l in ((-.355,.565,.215,.20),(.30,.70,.20,.24),(.05,.80,.33,.13),(-.17,.78,.30,.16)):
+        e=fc+fs_*A([sd*.034,-.014,.0815])+A([0,0,.004]); m+=tube(sap,[e,e+[sd*.006,-.032,-.006],e+[sd*.008,-.075,-.002],e+[sd*.004,-.125*l-.02,-.016],e+[sd*.006,-.20*l,-.045]],[.0045,.0072,.0062,.0066,.0115],5); m+=sphere(sap,.0125,6,4,sy=1.3).move(*(e+[sd*.006,-.215*l-.012,-.040])); m+=tube(sap,[e+[-sd*.012,-.002,.002],e+[-sd*.016,-.05,-.004],e+[-sd*.013,-.085,-.008]],[.003,.005,.007],4)
+    for x,y,z,l in ((-.355,.565,.215,.20),(.30,.70,.20,.24),(-.17,.78,.30,.16)):
         P=A([(x,y,z),(x*1.03,y-l*.4,z*1.05+.02),(x*1.06,y-l,z*1.08+.03)]); m+=tube(sap,P,[.006,.009,.013],5)
     for i in range(7): a=r.uniform(-1.1,1.1); d=r.uniform(.52,.95); R=r.uniform(.03,.10); m+=lathe(sap,[(R,0),(R*.86,.007),(0,.010)],9,cap=False).scale(1,1,r.uniform(.6,1)).rot(0,r.uniform(0,180)).move(d*math.sin(a),.001,d*math.cos(a))
     return tidy(m).boxuv()
@@ -668,7 +681,7 @@ def stag_shield(H=.95):
     m+=carve('silver',sdf,(-.18,.14,.03),(.18,.61,.23),.0062,900,uv=False,weight=lambda V:np.where((V[:,1]>.28)&(V[:,2]>.10),3.,.7))
     r=np.random.default_rng(1)
     for sd in (1,-1):
-        an=antler('silver',sd,.62).rot(-6,0,0).move(sd*.032,.575,.10); m+=an; B=spline([(0,0,0),(.05,.10,-.05),(.14,.24,-.09),(.19,.40,-.05),(.17,.55,.04)],26)*.62*[sd,1,1]+[sd*.032,.575,.10]; t=np.linspace(0,26*.9,26); m+=tube('leaf_black' if 0 else 'root_bark',B+.017*np.stack([np.cos(t),0*t,np.sin(t)],1),.0032,3,cap=False)
+        an=antler('silver',sd,.62).rot(24,0,0).move(sd*.032,.565,.105); m+=an; B=spline([(0,0,0),(.05,.10,-.05),(.14,.24,-.09),(.19,.40,-.05),(.17,.55,.04)],26)*.62*[sd,1,1]@rotmat(24,0,0).T+[sd*.032,.565,.105]; t=np.linspace(0,26*.9,26); m+=tube('leaf_black' if 0 else 'root_bark',B+.017*np.stack([np.cos(t),0*t,np.sin(t)],1),.0032,3,cap=False)
         for i in range(2,26,2):
             c=B[i]+.021*A([math.cos(t[i]),0,math.sin(t[i])]); lf=Mesh().add('moss',[(0,0,0),(.017,.012,.005),(.013,.030,.001),(0,.041,.007),(-.013,.030,.001),(-.017,.012,.005)],[[0,1,2],[0,2,3],[0,3,4],[0,4,5]],np.zeros((6,2))); lf=lf+lf.flip(); m+=lf.rot(r.uniform(-50,30),0,r.uniform(-90,90)).rot(0,r.uniform(-50,50)).move(*c)
     lo,hi=m.bounds(); return tidy(m.scale(H/1.12),.0004).boxuv()
@@ -689,14 +702,14 @@ def lizard_god_altar(w=6.0,h=3.3,mat='sandstone'):
     hc=A([0,2.02,.86]); RH=A([-1.90,1.12,1.20]); LH=A([1.95,1.55,1.05])
     def head(p):
         v=p-hc; q=sym(v); x,y,z=q.T; n=noise3(p*4)
-        d=smin(ell(v,(0,.0,.0),(.56,.42,.58)),ell(v,(0,-.10,.42),(.36,.235,.42)),.14); d=smin(d,ell(v,(0,-.30,.24),(.40,.17,.50)),.08)
+        d=smin(ell(v,(0,.0,.0),(.56,.42,.58)),ell(v,(0,-.11,.46),(.37,.235,.42)),.14); d=smin(d,ell(v,(0,-.30,.24),(.40,.17,.50)),.08)
         cas=np.maximum(ell(v,(0,.48,-.18),(.30,.70,.50)),0*x-9); d=smin(d,cas,.16)
-        ridge_=chain(v,[(0,.06,.80),(0,.26,.50),(0,.62,.20),(0,1.02,-.12),(0,1.10,-.30)],[.040,.050,.060,.060,.045],.03)-.020*np.abs(np.sin(y*19+z*8)); d=smin(d,ridge_,.035)
-        d=smin(d,chain(q,[(.16,.03,.74),(.34,.20,.44),(.44,.40,.12),(.30,.76,-.08),(.06,1.06,-.22)],[.040,.055,.060,.055,.040],.03)-.016*np.abs(np.sin(y*24+x*9)),.035)
+        ridge_=chain(v,[(0,.06,.80),(0,.26,.46),(0,.62,.18),(0,1.02,-.12),(0,1.10,-.30)],[.006,.028,.055,.060,.045],.03)-.020*np.abs(np.sin(y*19+z*8))*(y>.2); d=smin(d,ridge_,.035)
+        d=smin(d,chain(q,[(.17,.05,.72),(.33,.20,.40),(.43,.42,.10),(.30,.78,-.08),(.06,1.06,-.22)],[.018,.042,.062,.055,.040],.03)-.016*np.abs(np.sin(y*24+x*9))*(y>.2),.035)
         d=smin(d,chain(q,[(.16,-.02,.66),(.42,-.13,.38),(.56,-.12,.05)],[.03,.045,.04],.03),.04)
         for sg in (1,-1):                                                                          # turret eyes look different ways
-            o=A([sg*.42,.10,.30]); ax=A([sg*.80,.16,.62]) if sg>0 else A([sg*.62,-.34,.72]); ax/=np.linalg.norm(ax); u=(v-o)@ax; cone=cap(v,o-ax*.05,o+ax*.30,.275,.115); cone=cone-.012*np.cos(u*78)*(u>.02); d=smin(d,cone,.04); tip=o+ax*.375; d=smax(d,-cap(v,tip-ax*.03,tip+ax*.2,.052,.075),.015); d=smin(d,sd_sphere(v,tip-ax*.035,.050),.006)
-        mline=chain(q,[(0,-.225,.860),(.20,-.225,.79),(.37,-.235,.50),(.50,-.170,.20),(.60,-.03,.02)],[.026,.026,.026,.022,.012],.02); d=smax(d,-mline,.022); d=smax(d,-ell(q,(.10,.015,.80),(.030,.022,.04)),.012)
+            o=A([sg*.42,.08,.34]); ax=A([sg*.72,.10,.70]) if sg>0 else A([sg*.55,-.30,.78]); ax/=np.linalg.norm(ax); u=(v-o)@ax; cone=smin(sd_sphere(v,o,.262),cap(v,o,o+ax*.26,.20,.135),.08); cone=cone-.013*np.cos(u*62)*step(.0,.06,u); d=smin(d,cone,.035); tip=o+ax*.395; d=smax(d,-cap(v,tip-ax*.045,tip+ax*.2,.070,.110),.012); d=smin(d,sd_sphere(v,tip-ax*.060,.066),.006)
+        lp=chain(q,[(0,-.150,.875),(.20,-.150,.800),(.36,-.185,.52),(.50,-.140,.22),(.58,-.03,.04)],[.030,.030,.028,.024,.012],.02); d=smin(d,lp,.03); mline=chain(q,[(0,-.200,.900),(.20,-.202,.825),(.375,-.235,.53),(.515,-.180,.22),(.61,-.05,.03)],[.030,.030,.030,.026,.012],.02); d=smax(d,-mline,.018); d=smin(d,chain(q,[(0,-.262,.850),(.19,-.262,.775),(.35,-.290,.48),(.47,-.24,.2)],[.036,.034,.030,.020],.02),.03); d=smax(d,-ell(q,(.10,.015,.80),(.030,.022,.04)),.012)
         pouch=ell(v,(0,-.60,.10),(.33,.42,.36))-.024*(fold(np.arctan2(x,z)*15+1.5*n)-.4)*step(-.35,-.6,y); d=smin(d,pouch,.09)
         cell=np.sin(x*38+3*n)*np.sin(y*34+2*n)*np.sin(z*30); d=d-.010*np.clip(cell-.25,0,1)*(y<.4); d=smin(d,U(.01,*[sd_sphere(q,c,r_) for c,r_ in (((.47,-.21,.18),.040),((.52,-.12,-.05),.036),((.36,-.33,.36),.034),((.25,-.38,.52),.030))]),.015); return d
     def body(p):
@@ -709,11 +722,11 @@ def lizard_god_altar(w=6.0,h=3.3,mat='sandstone'):
         return d
     def panel(p):
         x,y,z=p.T; o=sd_box(p,(0,1.62,.0),(2.95,1.66,.10),.02); o=np.minimum(o,sd_box(p,(0,.10,.10),(3.0,.13,.22),.03)); q=sym(p); o=np.minimum(o,np.maximum(sd_box(p,(0,1.65,.10),(2.95,1.62,.075),.02),-sd_box(p,(0,1.68,.2),(2.70,1.40,.4),.02)))
-        r=np.hypot(x,y-2.2); th=np.arctan2(x,y-2.2); ray_=np.maximum(np.maximum(np.abs(z-.09)-.055,.92-r),r-1.30-.26*(1-np.abs(((th*15/np.pi)%1)-.5)*2)); return np.minimum(o,np.where(y>1.25,ray_*.7,1.))
+        r=np.hypot(x,y-2.05); th=np.arctan2(x,y-2.05); ray_=np.maximum(np.maximum(np.abs(z-.09)-.055,.80-r),r-1.02-.10*(1-np.abs(((th*15/np.pi)%1)-.5)*2)); return np.minimum(o,np.where((y>1.25)&(y<3.2),ray_*.7,1.))
     def sdf(p):
         d=smin(body(p),panel(p),.035); return smax(d-worn(p,.018,3.4,2)-worn(p,.006,11,5),-p[:,2],.004)
     hw=lambda V:1+10*np.exp(-(((V-hc-[0,0,.35])/[.75,.45,.55])**2).sum(1))
-    m=carve(mat,sdf,(-3.05,0,-.001),(3.05,3.34,1.75),.036,3000,uv=False,weight=lambda V:np.where(V[:,2]>.35,2.2,.8)); hd=carve(mat,lambda p:smax(head(p)-worn(p,.010,6,3),-p[:,2]+.05,.01),(-1.1,.75,.02),(1.1,3.32,1.95),.0245,2000,uv=False,weight=hw); m+=hd
+    m=carve(mat,sdf,(-3.05,0,-.001),(3.05,3.34,1.75),.036,3000,uv=False,weight=lambda V:np.where(V[:,2]>.35,3.,.6)*np.where(np.abs(V[:,0])>1.6,1.8,1.)); hd=carve(mat,lambda p:smax(head(p)-worn(p,.006,6,3),-p[:,2]+.05,.01),(-1.1,.75,.02),(1.1,3.32,2.0),.0235,2500,uv=False,weight=hw); m+=hd
     def altar(p):
         x,y,z=p.T; b=lambda y0,y1,wx,z0,z1,r=.012:sd_box(p,(0,(y0+y1)/2,(z0+z1)/2),(wx/2,(y1-y0)/2,(z1-z0)/2),r); d=np.minimum(np.minimum(b(-.1,.13,2.35,1.18,2.0),b(.1,.76,2.0,1.28,1.92)),np.minimum(b(.74,.92,2.55,1.12,2.08),b(.66,.76,2.2,1.22,1.98)))
         zig=np.abs(((x*3.2)%1)-.5)*2; d=smax(d,-np.maximum(np.maximum(np.abs(y-.44-.10*(zig-.5)*2)-.028,1.86-z),np.abs(x)-.86),.006); d=smax(d,-np.maximum(np.maximum(np.abs(np.hypot(x,(z-1.6)*1.0)-.24)-.016,.905-y),-1),.004); d=smax(d,-np.maximum(np.maximum(np.abs(x)-.022,np.abs(z-1.97)-.14),.895-y),.004)
@@ -782,7 +795,7 @@ def _lid(mat='statue_stone',seed=0):
         tg=chain(q,[(0,-.17,.085),(0,-.28,.115),(.0,-.36,.075),(.030,-.43,.055)],[.020,.017,.013,.004],.01); f=np.minimum(f,tg); f=f-.007*np.clip(np.sin(X*62)*np.sin(Y*54),0,1)*(Y>.10); f=smin(f,U(.01,*[sd_sphere(u,(0,.19+.055*i,.145-.02*i),.020) for i in range(4)]),.01); d=smin(d,f,.015)
         t=np.linspace(0,1,15); body=[( -.02+1.0*k,.145,.215*math.sin(k*9.2)*(1-.25*k)) for k in t]; rb=np.interp(t,[0,.7,1],[.082,.060,.012]); b_=chain(p,body,rb,.02); d=smin(d,b_-.006*(fold(x*70+z*20)-.4),.012)                 # body winding to the foot
         d=smax(d,-np.maximum(np.abs(_glyphs(np.stack([x,z,y],1),-1.02,1.02,.452,.05,3))-.0065,.045-y+.02),.004) if 0 else d
-        d=d-worn(p,.006,8,seed+2); d=chip(d,p,(1.15,.10,.46),.10,1); d=chip(d,p,(-1.16,.05,-.30),.07,2); return np.maximum(d,-y)
+        d=d-worn(p,.0015,8,seed+2); d=chip(d,p,(1.15,.10,.46),.10,1); d=chip(d,p,(-1.16,.05,-.30),.07,2); return np.maximum(d,-y)
     return carve(mat,sdf,(-1.2,0,-.52),(1.2,.36,.52),.0135,1700,uv=False,weight=lambda V:np.where((np.abs(V[:,0]+.42)<.36)&(np.abs(V[:,2])<.26)&(V[:,1]>.13),5.,1.)).boxuv()
 from holelib.world import prop
 @prop('sarcophagus_lid',col='box',mass=160,sound='stone')
@@ -795,10 +808,12 @@ def sarcophagus(open=False,mat='statue_stone',seed=0):
         x,y,z=p.T; b=lambda y0,y1,wx,wz,r=.010:sd_box(p,(0,(y0+y1)/2,0),(wx/2,(y1-y0)/2,wz/2),r); d=np.minimum(np.minimum(b(-.1,.11,2.36,1.0),b(.08,.17,2.26,.92)),np.minimum(b(.1,.82,2.16,.82),b(.72,.82,2.28,.94))); q=np.stack([np.abs(x),y,np.abs(z)],1)
         d=np.minimum(d,smax(np.hypot(q[:,0]-1.07,q[:,2]-.40)-.062+.008*fold(np.arctan2(q[:,2]-.40,q[:,0]-1.07)*10),np.abs(y-.44)-.29,.01))                                                   # fluted corner columns
         d=smax(d,-np.minimum(np.minimum(sd_box(q,(0,.40,.42),(.30,.17,.022),.004),sd_box(q,(.66,.40,.42),(.27,.17,.022),.004)),sd_box(q,(1.09,.40,0),(.022,.17,.27),.004)),.006)
-        zz=np.maximum(np.abs(z)-.40,-9); d=smax(d,-np.maximum(_glyphs(p,-.98,.98,.645,.075,1)-.0085,.392-np.abs(z)),.004)
+        d=np.minimum(d,smax(sd_box(q,(0,.655,.41),(1.0,.062,.016),.004),-sd_box(q,(0,.655,.432),(.985,.050,.013),.002),.002))
         s_=np.abs(y-.40-.075*np.sin(x*10.5))-.030; d=np.minimum(d,smin(np.maximum(smax(s_,np.abs(np.abs(z)-.405)-.020,.012),np.abs(x)-.94),9*np.ones(len(p)),.01))                             # a snake weaving through the panels
-        d=smax(d,-sd_box(p,(0,.80,0),(.99,.60,.31),.02),.008); d=d-worn(p,.006,7,seed+4); d=chip(d,p,(1.12,.80,.44),.11,3); d=chip(d,p,(-1.15,.08,.47),.10,5); d=chip(d,p,(-.55,.83,.45),.055,6); return np.maximum(d,-y)
-    m=carve(mat,sdf,(-1.2,0,-.52),(1.2,.84,.52),.0135,1300,uv=False,weight=lambda V:np.where(V[:,2]>.30,1.8,.7)).boxuv(); return m if open else m+_lid(mat).move(0,.82,0)
+        d=smax(d,-sd_box(p,(0,.80,0),(.99,.60,.31),.02),.008); d=d-worn(p,.0018,7,seed+4); d=chip(d,p,(1.12,.80,.44),.11,3); d=chip(d,p,(-1.15,.08,.47),.10,5); d=chip(d,p,(-.55,.83,.45),.055,6); return np.maximum(d,-y)
+    m=carve(mat,sdf,(-1.2,0,-.52),(1.2,.84,.52),.0135,1500,uv=False,weight=lambda V:np.where(np.abs(V[:,2])>.30,1.6,.5)).boxuv()
+    for f in (1,-1): m+=join(*[quad('sign_jorg',(f*(-.98+i*.6533),.604,f*.4205),(f*(-.98+(i+1)*.6533),.604,f*.4205),(f*(-.98+(i+1)*.6533),.706,f*.4205),(f*(-.98+i*.6533),.706,f*.4205),uv='fit') for i in range(3)])
+    return m if open else m+_lid(mat).move(0,.82,0)
 @kept
 def wight_remains():
     """long-dead warrior to lay inside the sarcophagus: on his back along x, head to -x, rusted mail, helm, hands folded on a sword. 1.75 x 0.6 m, base y=0"""
@@ -809,5 +824,5 @@ def wight_remains():
         S=o['C']+A([sd*.16,.0,-.13]); E=o['LE' if sd>0 else 'RE']; m+=tube('iron_rust',[S,S*.6+E*.4+[0,.004,0],S*.3+E*.7],[.066,.060,.063],7,cap=False)
     HB=o['HB']; hm=lathe('iron_rust',[(.098,.018),(.103,.03),(.100,.075),(.080,.125),(.045,.155),(0,.17)],12,cap=False)+lathe('brass',[(.100,.012),(.109,.018),(.109,.036),(.102,.042)],12,cap=False)+box('iron_rust',.018,.080,.007,.002).move(0,-.055,.113); m+=hm.scale(.92,1,1.12).move(0,.0,-.012).rot(-6).map(lambda v:v@HB.T+o['H'])
     m+=tube('leather_old',[o['P']+A([.19*math.sin(t),.022+.125*max(-.8,math.cos(t)),-.04]) for t in np.linspace(0,2*math.pi,13)],.018,4,cap=False,flat=.4)
-    m+=sword('iron_rust','brass','leather_old',L=.80,w=.05,guard=.19,down=False).rot(90).move(0,.335,-.03).rot(0,0,0); m+=tube('cloth_red_velvet',[(-.24,.012,.15),(-.10,.03,.45),(.05,.018,.70),(.16,.012,.86)],[.10,.13,.11,.06],7,flat=.12)
+    m+=sword('iron_rust','brass','leather_old',L=.80,w=.05,guard=.19,down=False).rot(90).move(0,.262,-.02); m+=tube('cloth_red_velvet',[(-.24,.012,.15),(-.10,.03,.45),(.05,.018,.70),(.16,.012,.86)],[.10,.13,.11,.06],7,flat=.12)
     m=m.map(lambda v:np.stack([v[:,0],np.maximum(v[:,1],.003),v[:,2]],1)).rot(0,90); lo,hi=m.bounds(); return tidy(m.move(-(lo[0]+hi[0])/2,0,0)).boxuv()

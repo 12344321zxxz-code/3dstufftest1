@@ -63,7 +63,7 @@ def door_frame(w=.9,h=1.95,d=.4,style='stone',seed=0,mat=None):
         m+=moss_lump(.34,.2,.03,seed).move(-.12,h+.2,d/2-.02)+moss_lump(.26,.18,.03,seed+3).move(w/2+.08,0,d/2+.05)
         return m+threshold(w,d+.1,'mud_floor',seed)
     if style=='cave':
-        a=mat or 'cave_wall'; m+=_jambs(a,w,h,d,seed,.07,(.22,.32),(.32,.5),.017,.045,.03).jitter(.012,4,seed)
+        a=mat or 'cave_wall'; m+=_jambs(a,w,h,d,seed,.07,(.22,.32),(.32,.5),.017,.045,.03).jitter(.012,4,seed).uvscale(1.6)
         m+=block(a,w+.62,.3,d+.2,.06,seed+9,.02,seg=4,chip=.05).jitter(.03,3,seed+2).map(lambda v:np.stack([v[:,0],np.maximum(v[:,1],0)+.0,v[:,2]],1)).move(0,h-.003,0)
         return m+threshold(w,d+.3,'cave_floor',seed)
     a=mat or TRIM; m+=_jambs(a,w,h,d,seed,.045,(.19,.29))
@@ -114,42 +114,42 @@ def serpent_head(tris=420,mat='statue_stone'):
     return m
 def arch_serpent(W=1.52,H=3.05,h=1.86,w=.98,d=.34,mat='statue_stone',seed=0):
     """HERO. three carved serpents twine up one side and down the other; closes a corridor W x H, opening w x h"""
-    m=panel('stone_wall',W,H,outline(w+.16,h+.08,14),d-.1); c=.125; P,N,t=_archpath(w+2*c,h+c,96); n=len(P); L=(h-w/2)*2+pi*(w/2+c); turns=4.5
+    sk=have('stone_scales',mat); m=panel('stone_wall',W,H,outline(w+.16,h+.08,14),d-.1); c=.125; P,N,t=_archpath(w+2*c,h+c,96); n=len(P); L=(h-w/2)*2+pi*(w/2+c); turns=4.5
     for k in range(3):
         ph=t*2*pi*turns+k*2*pi/3; fl=np.clip(np.minimum(t,1-t)*L/.35,0,1); ax=.080+(1-fl)*.02; az=.150+(1-fl)*.035
-        q=np.stack([P[:,0]+N[:,0]*ax*np.cos(ph),P[:,1]+N[:,1]*ax*np.cos(ph),az*np.sin(ph)],1); r=.060*(1+.055*np.cos(np.arange(n)*pi))*(.92+.12*np.sin(t*pi)); m+=uvshift(tube(mat,q,r,8,False),k)
+        q=np.stack([P[:,0]+N[:,0]*ax*np.cos(ph),P[:,1]+N[:,1]*ax*np.cos(ph),az*np.sin(ph)],1); r=.060*(1+.055*np.cos(np.arange(n)*pi))*(.92+.12*np.sin(t*pi)); m+=uvshift(tube(sk,q,r,8,False),k)
     m+=tube(TRIM,np.stack([P[:,0],P[:,1],P[:,0]*0],1)[::4],.07,6,False)
-    hd=serpent_head(420,mat)
+    hd=serpent_head(460,sk)
     def neck(p,yaw,pit,sc=1.0,k=0):
         """neck leaves the braid at p, rears out to +z and ends in a head"""
         p=np.array(p); R=rotmat(pit,yaw,0); f=R@np.array([0,0,1.]); up=np.array([0,1.,0]); e=p+np.array([0,.10,.12])+f*.05
-        q=spline([p+[.10*(1 if k else -1),-.03,-.16],p+[.03*(1 if k else -1),.02,-.02],p+[0,.10,.05],e],12); return tube(mat,q,np.linspace(.05,.058,12)*sc,8,False)+hd.scale(sc).map(lambda v:v@R.T+e)
+        q=spline([p+[.10*(1 if k else -1),-.03,-.16],p+[.03*(1 if k else -1),.02,-.02],p+[0,.10,.05],e],12); return tube(sk,q,np.linspace(.05,.058,12)*sc,8,False)+hd.scale(sc).map(lambda v:v@R.T+e)
     H1=neck((0,h+c,.13),0,22,1.05)+neck((-(w/2+c)*.80,h-w/2+(w/2+c)*.64,.12),-24,14,.86,1)+neck(((w/2+c)*.80,h-w/2+(w/2+c)*.64,.12),24,14,.86,0)
     m+=H1; m+=H1.rot(0,180,0)
     for s in (-1,1):                                   # coiled tails on worn plinths
         m+=block(TRIM,W/2-w/2+.02,.16,d+.22,.03,s+5,.005,seg=2,chip=.03).move(s*(W/4+w/4+.0),0,0)
-        for z in (-1,1): a=np.linspace(0,2.6*pi,22); rr=np.linspace(.10,.045,22); m+=tube(mat,np.stack([s*(w/2+c)+np.cos(a)*rr,.18+np.linspace(0,.09,22),z*(.17)+np.sin(a)*rr*.62],1),np.linspace(.040,.008,22),6)
+        for z in (-1,1): a=np.linspace(0,2.6*pi,22); rr=np.linspace(.10,.045,22); m+=tube(sk,np.stack([s*(w/2+c)+np.cos(a)*rr,.18+np.linspace(0,.09,22),z*(.17)+np.sin(a)*rr*.62],1),np.linspace(.040,.008,22),6)
     return m+threshold(w,d+.3,'stone_floor',seed)
 def arch_skulls(W=1.52,H=3.05,h=2.44,w=1.0,d=.36,seed=0,blade=True):
     """HERO. arch of stacked carved skulls; the EAST (+x) jamb has a vertical slot for a swinging blade"""
     m=panel('stone_wall',W,H,outline(w+.02,h+.01,14),d-.02,intr=TRIM); R=rng(seed); S=[skull_lo(i,170).remat('statue_stone') for i in range(4)]+[skull_lo(5,150,True,False).remat('statue_stone')]; hs=h-w/2; c=.125; k=0
     for z in (1,-1):
         for s in (-1,1):
-            y=.24
+            y=.26
             while y<hs+.02:
-                q=S[R.integers(5)].scale(1.16,1.1,1.0).rot(R.uniform(-8,8),R.uniform(-13,13),R.uniform(-9,9)).move(s*(w/2+c),y,d/2-.012); m+=uvshift(q if z>0 else q.rot(0,180,0),k); y+=.232;k+=1
-        n=9
+                q=S[R.integers(5)].scale(1.44,1.28,1.05).rot(R.uniform(-9,9),R.uniform(-16,16),R.uniform(-10,10)).move(s*(w/2+c+R.uniform(-.012,.012)),y,d/2-.012); m+=uvshift(q if z>0 else q.rot(0,180,0),k); y+=.218;k+=1
+        n=11
         for i in range(n):
-            a=math.radians(180*(i+.5)/n); q=S[R.integers(4)].scale(1.12*(1.2 if i==n//2 else 1)).rot(6,0,0).rot(0,0,math.degrees(a)-90).move(math.cos(a)*(w/2+c),hs+math.sin(a)*(w/2+c),d/2-.012); m+=uvshift(q if z>0 else q.rot(0,180,0),k); k+=1
-        for i in range(8): # small skulls / filling stones in the corners above
-            a=R.uniform(20,160); rr=w/2+c+R.uniform(.19,.25); x,y=math.cos(math.radians(a))*rr,hs+math.sin(math.radians(a))*rr
-            if abs(x)<W/2-.08: q=S[R.integers(5)].scale(.72).rot(0,R.uniform(-20,20),R.uniform(-30,30)).move(x,y,d/2-.012); m+=q if z>0 else q.rot(0,180,0)
+            a=math.radians(180*(i+.5)/n); q=S[R.integers(4)].scale(1.26*(1.28 if i==n//2 else 1),1.18*(1.2 if i==n//2 else 1),1.05).rot(R.uniform(0,12),R.uniform(-12,12),0).rot(0,0,math.degrees(a)-90).move(math.cos(a)*(w/2+c),hs+math.sin(a)*(w/2+c),d/2-.012); m+=uvshift(q if z>0 else q.rot(0,180,0),k); k+=1
+        for i in range(9): # small skulls packed into the corners above
+            a=22+17*i+R.uniform(-5,5); rr=w/2+c+R.uniform(.19,.24); x,y=math.cos(math.radians(a))*rr,hs+math.sin(math.radians(a))*rr
+            if abs(x)<W/2-.07: q=S[R.integers(5)].scale(.80).rot(0,R.uniform(-20,20),R.uniform(-30,30)).move(x,y,d/2-.012); m+=q if z>0 else q.rot(0,180,0)
     for s in (-1,1): m+=block(TRIM,W/2-w/2+.02,.15,d+.14,.025,s+3,.005,seg=2,chip=.03).move(s*(W/4+w/4+.0),0,0)
     for s in (-1,1):     # skulls set into the reveals
         for i in range(8):
             if s>0 and blade: 
-                for z in (-1,1): q=S[(i+z)%4].scale(.5).rot(0,90,0).rot(0,180,0).move(w/2+.004,.36+.215*i,z*.115); m+=q
-            else: m+=S[i%4].scale(.86).rot(0,90,0).move(-w/2-.008,.36+.215*i,0)
+                for z in (-1,1): q=S[(i+z)%4].scale(.62).rot(0,90,0).rot(0,180,0).move(w/2+.004,.36+.215*i,z*.115); m+=q
+            else: m+=S[i%4].scale(1.05).rot(0,90,0).move(-w/2-.008,.36+.215*i,0)
     if blade:
         x=w/2-.008; y0,y1=.28,1.98; m+=quad('coal',(x-.004,y0,.022),(x-.004,y0,-.022),(x-.004,y1,-.022),(x-.004,y1,.022))
         for z in (-1,1): m+=box('iron_rust',.02,y1-y0+.06,.018,.004).move(x-.004,y0-.03,z*.032); 
@@ -159,7 +159,8 @@ def arch_skulls(W=1.52,H=3.05,h=2.44,w=1.0,d=.36,seed=0,blade=True):
         m+=quad('decal_scratches',(x-.0065,.5,.17),(x-.0065,.5,-.17),(x-.0065,1.75,-.17),(x-.0065,1.75,.17),uv='fit')
     return m+threshold(w,d+.3,'stone_floor',seed)
 def _leaf(mat,L,w,seed=0):
-    V=[(0,0,0),(w/2,.012,L*.42),(0,.022,L*.45),(-w/2,.012,L*.42),(0,-.01,L)]; F=[(0,1,2),(0,2,3),(2,1,4),(3,2,4),(0,2,1),(0,3,2),(2,4,1),(3,4,2)]; t=tile(mat); V=np.array(V); return Mesh().add(mat,V,F,V[:,[0,2]]/t+seed*.13)
+    """thin carved leaf along +z, ribbed top, slightly lower underside"""
+    V=np.array([(0,0,0),(w/2,.012,L*.42),(0,.022,L*.45),(-w/2,.012,L*.42),(0,-.01,L),(0,.006,L*.45)]); t=tile(mat); return Mesh().add(mat,V,[(0,2,1),(0,3,2),(2,4,1),(3,4,2),(0,1,5),(0,5,3),(5,1,4),(3,5,4)],V[:,[0,2]]/t+seed*.13)
 def arch_trees(W=1.52,H=2.44,h=1.86,w=.98,d=.32,mat='statue_stone',seed=0,leaf='moss'):
     """HERO. two carved trees whose branches knit together overhead"""
     R=rng(seed+8); m=panel('stone_wall',W,H,outline(w+.12,h+.06,14),d-.12); hs=h-w/2; J=(W-w)/2; bk=mat
@@ -168,7 +169,7 @@ def arch_trees(W=1.52,H=2.44,h=1.86,w=.98,d=.32,mat='statue_stone',seed=0,leaf='
             t=np.linspace(0,1,20); ph=t*2*pi*1.15+k*2*pi/3+(s>0); ax=.062*(1+.5*(1-t)**3); az=.10*(1+.6*(1-t)**3); y=t*(hs+.02); P=np.stack([s*(w/2+J*.5+.01)+ax*np.cos(ph)*1.0,y,az*np.sin(ph)],1); P[:,0]=s*np.clip(s*P[:,0],w/2+.05,W/2+.05)
             m+=uvshift(tube(bk,P,.062*(1+.45*(1-t)**4)*(1+.12*noise3(np.stack([t*9,t*0+k,t*0+s],1))),8,False),k+s)
         for z in (-1,1):
-            for k in range(3): x=s*(w/2+J*.5); a=R.uniform(-.7,.7); m+=root(bk,[(x,.22,z*.10),(x+a*.06,.08,z*.2),(x+a*.16,.02,z*.31),(x+a*.24,-.03,z*.42)],.05,.014,seed+k+s*9+z*3,8,6)
+            for k in range(4): x=s*(w/2+J*.5); a=(k-1.5)*.55+R.uniform(-.2,.2); L=R.uniform(.34,.62); q=[(x+a*.05,.30+.05*(k%2),z*.09),(x+a*.10,.11,z*.17),(x+a*.17+R.uniform(-.03,.03),.035,z*(.17+L*.4)),(x+a*.16+R.uniform(-.08,.08),.012,z*(.17+L*.75)),(x+a*.22+R.uniform(-.1,.1),-.03,z*(.17+L))]; m+=root(bk,[(np.clip(p[0],-W/2+.04,W/2-.04),p[1],p[2]) for p in q],.052,.009,seed+k+s*9+z*3,10,6)
         # limbs sweep over to the other side
         for z in (-1,1):
             for k in range(3):
@@ -201,7 +202,7 @@ def pillar(h=3.05,style='square',r=.2,mat=TRIM,seed=0):
 def skullless_boss(r=.06,mat=PALE): 
     """little carved rosette facing +z"""
     m=stud(mat,r*.42,r*.35,8).rot(90,0,0)
-    for i in range(6): m+=_leaf(mat,r*1.0,r*.62,i).rot(-14,0,0).rot(90,0,0).rot(0,0,i*60).move(0,0,.004)
+    for i in range(8): m+=_leaf(mat,r*1.0,r*.56,i).rot(-14,0,0).rot(90,0,0).rot(0,0,i*45).move(0,0,.004)
     return m
 def rib(w=1.52,h=2.44,style='vault',d=.24,mat=TRIM,seed=0,legs=True):
     """cross rib inside a corridor of width w, height h, walk along z. 'vault' follows the shell's arch vault, 'flat' = stone beam on corbels, 'wood' = timber frame"""
@@ -364,6 +365,8 @@ def bridge_stone(span=4.4,w=1.5,rise=.9,curve=0.0,seed=0,mat=TRIM):
         for i in range(32):
             for k in range(3): a=i*4+k; F+=[[a,a+4,a+5],[a,a+5,a+1]] if s<0 else [[a,a+5,a+4],[a,a+1,a+5]]
         T=np.array(V)[np.array(F)]; nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])[:,0].sum(); F=np.array(F); m.add('stone_wall',V,F if nn*s>0 else F[:,::-1],U)
+    for s in (-1,1):                                                 # end walls, normally buried in the bank
+        t=tile('stone_wall'); q=quad('stone_wall',(-w/2+.075,-1.6,H),(w/2-.075,-1.6,H),(w/2-.075,-.05,H),(-w/2+.075,-.05,H),2,2); m+=(q if s>0 else q.rot(0,180,0)).move(cx(H*s),0,0)
     # paving: rows of slabs following the deck, outer edges broken
     z=-H; j=0
     while z<H-.02:
