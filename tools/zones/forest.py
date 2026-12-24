@@ -91,7 +91,7 @@ def build(z):
     dec('decal_puddle',6.9,6.6,1.3,1.1,20,.05); dec('decal_soot',-4.7,3.6,2.3,2.3,0,.06)
     z.shell(world(D),A); z.put(world(far_ground()),0,0,0,area=A); z.put(world(sky()),0,0,0,area=A,nobake=True)
     # ================================================================ the oak
-    wood,inner,leaves,dress,limbs=G.oak_giant(0); sink=lambda m:m.map(lambda v:v+np.array([0,1,0])*(gh(v[:,0],v[:,2])*np.clip(1-v[:,1]/2.2,0,1))[:,None])
+    wood,inner,leaves,dress,limbs=G.oak_giant(0); dress.parts.pop('ivy_green',None); sink=lambda m:m.map(lambda v:v+np.array([0,1,0])*(gh(v[:,0],v[:,2])*np.clip(1-v[:,1]/2.2,0,1))[:,None])
     loc(sink(wood),'mesh',False); loc(sink(inner),'mesh',False); loc(leaves); loc(dress)
     b=Bag()          # surface roots that dive in and out of the ground, and knuckles over the rim of the hole
     for i in range(26):
@@ -114,7 +114,7 @@ def build(z):
     # ================================================================ the wood around the glade
     sunaz=math.degrees(math.atan2(SUN[0],-SUN[2])); az=lambda X,Z:(math.degrees(math.atan2(X,-(Z-1)))-sunaz+180)%360-180; trees=[]
     def free(X,Z,m): return all((X-a)**2+(Z-b_)**2>(m+c)**2 for a,b_,c in trees)
-    def tree(X,Z,seed,h,r,col=True,**k): m,P_,R_=G.tall_tree(seed,h,r,**k); put(m,X,Z,(seed*77)%360,dy=-.05); trees.append((X,Z,.4)); (solid(X,Z,r*1.9,4,r*1.9,seed*31%90) if col else None)
+    def tree(X,Z,seed,h,r,col=True,**k): m,P_,R_=G.tall_tree(seed,h,r,**{**k,'ivy':0}); put(m,X,Z,(seed*77)%360,dy=-.05); trees.append((X,Z,.4)); (solid(X,Z,r*1.9,4,r*1.9,seed*31%90) if col else None)
     ring1=[(-150,14.6),(-122,14.2),(-101,15.2),(-80,13.9),(-63,15.6),(-47,14.4),(-33,16.8),(-20,15.4),(22,16.6),(35,14.8),(50,15.9),(66,14.0),(84,15.2),(103,14.1),(121,15.4),(140,14.4),(158,16.),(176,15.),(-168,16.2)]
     for i,(a,r) in enumerate(ring1):
         t=math.radians(a+sunaz+g.uniform(-3,3)); X,Z=math.sin(t)*r,1-math.cos(t)*r

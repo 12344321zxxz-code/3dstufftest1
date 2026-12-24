@@ -1,0 +1,3 @@
+import fs from 'fs';
+export default async (p,shot,open)=>{ await open('noui=1&lantern='+(process.env.LAN||0)+'&q='+(process.env.Q||480));
+ const L=process.env.SHOTS.split(' '); for(const s of L){ const [n,a,y,pt,pos]=s.split(':'); const r=await p.evaluate(([a,y,pt,pos])=>{ const w=pos?pos.split(',').map(Number):a; GAME.teleport(w,+y,+pt); let st; for(let i=0;i<6;i++) st=GAME.renderOnce(1/30); return {area:GAME.state.area,pos:GAME.state.pos,...st}; },[a,y,pt,pos]); await p.waitForTimeout(+process.env.WAIT||1500); await p.evaluate(()=>{for(let i=0;i<4;i++)GAME.renderOnce(1/30)}); console.log(n,JSON.stringify(r).slice(0,330)); await shot('L_'+n); } }

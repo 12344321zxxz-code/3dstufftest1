@@ -3,7 +3,7 @@ Green moss glow in the mud tunnel -> amber lamp in the waiting room -> golden st
 from holelib import *
 from holelib.world import *
 import shapely
-WARM=(1,.60,.27); HEARTH=(1,.42,.13); GREEN=(.42,1,.22); COLD=(.30,.55,.75); RED=(1,.16,.07); VIOLET=(.55,.28,1)
+WARM=(1,.60,.27); HEARTH=(1,.42,.13); GREEN=(.42,1,.22); COLD=(.30,.55,.75); RED=(1,.40,.15); VIOLET=(.55,.28,1)
 def build(z):
     global RT,FU,KI,BL,AR,PL,RK,KT,HM,BB
     from props import roots as RT, furniture as FU, kitchen as KI, books_light as BL, arch as AR, plants as PL, rocks as RK, _kit as KT, _home as HM, burrow_bits as BB
@@ -132,7 +132,7 @@ def nook(px,py,yaw,area='a5'):
         o=np.array([x,h,w])+d*t; a=ray(o,s); b=ray(o,-s); A_,B_=min(a[2],1.),min(b[2],1.); c=o+s*(A_-B_)/2; return c[0],c[2],(A_+B_)/2
     f.d=d; f.s=s; f.yaw=yaw; return f
 def a5(z):
-    A='a5'; z.mood(A,(.010,.028,.010),1.5,13,'amb_burrow',.18)
+    A='a5'; z.mood(A,(.014,.024,.018),1.5,13,'amb_burrow',.18)
     RT.root_ribs(z,A,2.1,2,4,.055); RT.moss_patches(z,A,24,1,True,(.16,.48),'wall|ceil'); RT.moss_patches(z,A,10,5,False,(.2,.5),'wall|floor')
     RT.cards_on_surface(z,A,'moss_hang_glow',12,(.2,.42),'ceil',2); RT.cards_on_surface(z,A,list(RT.ROOT_CARDS),24,(.25,.6),'ceil',4); RT.cards_on_surface(z,A,'cobweb_corner',5,(.35,.6),'wall|ceil',9,flat=True,ymin=1.2)
     for px,py,h,p in ((577,1217,1.35,2.2),(608,1165,.9,2.4),(607,1100,1.5,2.6),(600,1038,1.3,1.6),(583,985,1.2,1.1)): x,w=P(px,py); z.light(x,h,w,GREEN,p,.25,'A',0,5,'moss',False)
@@ -257,7 +257,7 @@ def a8(z):
     # the range
     x,w=P(460,1180); m,rx,rz,ry=against(z,KI.range_iron(1.55,.72,.86,2.5,1),x,w,0,.03,hs=(.3,.8),col='box'); R=Top(z,rx,.872,rz,ry,A)
     fx,fw=R.at(-.545,.40); z.light(*[R.at(-.52,.56)[0],.40,R.at(-.52,.56)[1]],HEARTH,26,.12,'F',.8,6,'hearth'); z.fx('fire',fx,.33,fw,(.26,.15,.06),(1,.8,.6),.6); z.fx('embers',*[R.at(-.52,.44)[0],.36,R.at(-.52,.44)[1]],(.25,.8,.1),(1,1,1),.5)
-    R.prop('kettle',-.12,.12,0,200); R.fx('steam',-.02,.12,.24,(.06,.75,.06),(1,.97,.9),1.5); R.prop('pot_big',.27,.10,0,20); R.prop('frying_pan',-.48,.10,0,-70); R.prop('crumpet',-.50,.09,.012); R.prop('crumpet',-.44,.13,.012); R.prop('crumpet',-.47,.05,.03); R.prop('pot_small',.56,.10,0,-40); R.prop('ladle',.40,.27,0,80)
+    R.prop('kettle',-.12,.12,0,200); R.fx('steam',-.02,.12,.24,(.05,.5,.05),(.62,.60,.56),.45); R.prop('pot_big',.27,.10,0,20); R.prop('frying_pan',-.48,.10,0,-70); R.prop('crumpet',-.50,.09,.012); R.prop('crumpet',-.44,.13,.012); R.prop('crumpet',-.47,.05,.03); R.prop('pot_small',.56,.10,0,-40); R.prop('ladle',.40,.27,0,80)
     for i,(n,dx) in enumerate((('jar_herbs',-.62),('jar_mushroom',-.46),('salt_cellar',-.32),('bottle_flask',-.20),('jar_teeth',-.05),('egg_cup',.09),('jar_sweets',.22))): R.prop(n,dx,-.21,.323,i*50)
     R.put(BB.cloth_over(.34,.40,'cloth_polka',3),.10,.415,-.055); R.put(BB.cloth_over(.26,.34,'cloth_linen',5),.48,.415,-.055); wdecal(z,'decal_soot',rx,rz-1.2,0,1.55,1.5,1.1,6); fdecal(z,'decal_soot',*R.at(-.5,.62),.8,.6,10,3); fdecal(z,'decal_flour',tx+.55,tz+.65,.7,.7,40,3)
     x,w=R.at(-.98,.05); z.prop('bucket_wood',x,None,w,20,area=A); 
@@ -309,7 +309,7 @@ def a9(z):
         for h in ((.80,1.23)[i%2],): bag.add(KT.bone_long(.27,.011,i+int(h*9),'bone_old').rot(0,0,g.normal(0,4)).rot(0,yy,0).move(p[0]+n[0]*.008,h+g.normal(0,.008),p[2]+n[2]*.008))
     z.put(bag.mesh(),0,0,0,area=A)
     # four rune-carved ram skulls that listen
-    for i,(d,h) in enumerate(((-168,1.52),(-126,1.50),(-84,1.52),(-40,1.50))): X,_,Z,yy=wall(z,cx,cz,d,1.42,.0); n=np.array([math.sin(math.radians(yy)),0,math.cos(math.radians(yy))]); z.put(BB.ram_skull(i+1,True).scale(1.18),X+n[0]*.16,h-.02,Z+n[2]*.16,yy,rx=14,area=A); z.light(X+n[0]*.44,h+.06,Z+n[2]*.44,VIOLET,.85,.05,'A',.30,3,'rune')
+    for i,(d,h) in enumerate(((-168,1.52),(-126,1.50),(-84,1.52),(-40,1.50))): X,_,Z,yy=wall(z,cx,cz,d,1.42,.0); n=np.array([math.sin(math.radians(yy)),0,math.cos(math.radians(yy))]); z.put(BB.ram_skull(i+1,True).scale(1.18),X+n[0]*.16,h-.02,Z+n[2]*.16,yy,rx=14,area=A); z.light(X+n[0]*.44,h+.06,Z+n[2]*.44,VIOLET,.60,.05,'A',.30,3,'rune')
     # red lantern, candles
     hung_lantern(z,cx+.35,cz+1.05,1.62,'lantern_iron',8,seed=31,area=A,col=RED,below=True)
     x,w=az(cx,cz,-52,1.25); m,qx,qz,yy=against(z,RT.root_table(7,.27,.50),x,w,-52,.04,col='cyl'); T=Top(z,qx,.505,qz,yy,A); T.candle('candelabra',-.03,-.04,0,4,col=(1,.46,.18)); T.prop('book_c',.12,.12,0,30); T.prop('teacup',-.16,.13,0,10)
@@ -324,7 +324,10 @@ def a9(z):
     z.put(KT.scatter_bones(.45,9,4,.1,.3),*az(cx,cz,176,1.85)[:1],0,az(cx,cz,176,1.85)[1],area=A); fdecal(z,'decal_blood_drag',-25.95,15.55,.5,1.5,80,3,A); scat(z,A,['tr_bone_b','tr_bone_c','bone_none'][:2],4,6)
     z.fx('dust',cx,1.2,cz,(3,1.8,3),(1,.35,.25),.9); z.sound('stone_murmur',cx-1,1.5,cz-.8,.4,1.4); z.sound('candle_flutter',qx,.8,qz,.3,1.)
     # overlit in the first look: calmer flames, so the glowing moss and the shadows get their say
-    K={'a6':.6,'a7':.62,'a8':.5,'a9':.8,'c67':.6,'c78':.6,'c89':.65}
+    K={'a6':.6,'a7':.85,'a8':.5,'a9':1.,'c67':.6,'c78':.6,'c89':.65}
     for l in z.lights:
         if l['g']=='F': l['i']*=K.get(area_at(l['p'][0],l['p'][2]),1); l['c']=[l['c'][0],l['c'][1]*.98+.03,l['c'][2]*1.0+.08] if l['c'][1]>.5 else l['c']
         else: l['i']*=2.4 if l['name'] in('gloom','seep') else 1.3        # cool shadows against the warm lamps
+    from zones._crit import retile, calm_moss, unstretch
+    retile(z,'a5',1.9); retile(z,'a9',1.35); retile(z,'c67',1.9,[(474,924),(440,927),(412,931),(384,940)]); retile(z,'c78',1.9,[(341,1031),(340,1055),(345,1090),(355,1125),(378,1148),(400,1162),(420,1167)]); retile(z,'c89',1.9,[(500,1158),(520,1150),(545,1120),(549,1090),(535,1062),(510,1048),(484,1045)])
+    calm_moss(z,power=.55); unstretch(z)

@@ -158,7 +158,7 @@ def build(z):
     # ================================================================ a17  the secret stash
     a='a17'; H=3.05; x0,q0=P(298,460); x1,q1=P(389,547); cxs,cqs=P(313,503); paths[:]=[[(nd.x,q0),(nd.x,q1)],[(nd.x,ed.y),(x1,ed.y)],[(nd.x,ed.y),(cxs+.6,cqs)]]
     z.put(T.chest_slimy(2),x0+.40,0,cqs,90,area=a); z.solid(x0+.40,0,cqs,.95,.44,.56,90,'wood'); z.solid(x0+.10,.4,cqs,.95,.5,.18,90,'wood')
-    z.light(x0+.80,1.05,cqs+.05,(.55,1,.24),4.6,.16,'A',.30,5,'vapour'); z.fx('steam',x0+.45,.42,cqs,(.8,1.5,.5),(.45,1,.25),1.0); z.fx('mist',x0+1.0,.12,cqs,(2.2,.3,2.6),(.4,1,.25),1.2); z.fx('bubbles',x0+.75,.30,cqs,(.25,.1,.8),(.5,1,.3),1); z.sound('stove_hum',x0+.4,.5,cqs,.3,1.2)
+    z.light(x0+.80,1.05,cqs+.05,(.62,1,.42),2.6,.16,'A',.18,5,'vapour'); z.fx('steam',x0+.45,.42,cqs,(.7,1.2,.4),(.42,.75,.32),.45); z.fx('mist',x0+1.0,.12,cqs,(2.2,.3,2.6),(.38,.75,.32),.6); z.fx('bubbles',x0+.75,.30,cqs,(.25,.1,.8),(.5,1,.3),1); z.sound('stove_hum',x0+.4,.5,cqs,.3,1.2)
     fd('algae' if False else 'decal_slime',x0+1.0,cqs-.1,1.5,1.7,20,a=a); fd('decal_slime',x0+.7,cqs+.95,1.0,.8,200,a=a)
     for n,x,q in (('tr_coin',.95,.2),('tr_coin',1.05,-.15),('tr_coin_silver',.85,-.35),('tr_coin',1.2,.4),('tr_coin_silver',1.3,.05),('tr_coin_silver',.9,.45),('tr_bracelet',1.12,-.42),('tr_coin',1.5,-.3)): z.prop(n,x0+x,None,cqs+q,r.uniform(0,360),area=a)
     # trash heaps
@@ -171,7 +171,7 @@ def build(z):
     heap(('tr_rag_a','tr_blade_b','tr_leather','tr_boot_flat','tr_belt','tr_blade_a','tr_rag_b','tr_helmet'),x1-1.0,q0+1.0,1.1,11,21); heap(('tr_boot','tr_leather','tr_rag_b','tr_blade_c','tr_bone_b','tr_rag_a'),x0+1.0,q1-.9,.95,8,22); heap(('tr_fishbone_a','tr_bone_c','tr_fishskull','tr_skull'),x1-.8,q1-.7,.7,6,23)
     for i,(n,x,q) in enumerate((('tr_hang_big_a',-33.35,-11.55),('tr_hang_big_b',-31.15,-9.05),('tr_hang_big_c',-33.30,-9.35),('tr_hang_big_a',-30.95,-10.95),('tr_hang_hook_b',-32.9,-8.7),('tr_hang_hook_a',-31.6,-11.9))): hang(n,x,q,ceil=H,a=a)
     for i,(x,q) in enumerate(((-33.35,-11.55),(-31.15,-9.05),(-33.3,-9.35),(-30.95,-10.95))): fd('decal_blood_old' if i%2 else 'decal_fishguts',x,q,1.0,1.0,i*77,a=a); z.fx('drip',x,1.0,q,(.05,0,.05),rate=.8)
-    z.put(A.broken_block(3,.36),x1-.33,0,ed.y+.95,20,col='box',area=a); z.prop('candle_stub_lit' if 'candle_stub_lit' in PROPS else 'candle_stub',x1-.33,.30,ed.y+.95,0,area=a); z.light(x1-.42,.60,ed.y+.92,FIRE,6.5,.03,'F',.20,5,'candle'); z.fx('flame',x1-.33,.385,ed.y+.95,(.03,.07,.03))
+    z.put(A.broken_block(3,.36),x1-.33,0,ed.y+.95,20,col='box',area=a); z.prop('candle_stub_lit' if 'candle_stub_lit' in PROPS else 'candle_stub',x1-.33,.30,ed.y+.95,0,area=a); z.light(x1-.42,.60,ed.y+.92,FIRE,11,.03,'F',.20,5,'candle'); z.fx('flame',x1-.33,.385,ed.y+.95,(.03,.07,.03))
     for i,(x,q,yf,h,k) in enumerate(((-33.6,-11.2,-90,1.6,'decal_slime'),(-33.4,-9.4,-90,1.9,'decal_water_stain'),(-31.0,-9.3,90,1.5,'decal_scratches'),(-33.4,-11.7,180,1.7,'decal_water_stain'),(-31.3,-8.9,0,1.8,'decal_crack_1'),(-31.2,-11.5,180,1.3,'decal_scratches'),(-33.5,-8.9,0,1.2,'decal_slime'))): wd(k,x,q,yf,h,1.0,1.2,0 if 'stain' in k else r.uniform(-30,30),a)
     for w in z.walls(a,.6): m=(w['p0']+w['p1'])/2; z.put(A.plinth_course(w['len']-.02,.2,.07,seed=int(abs(m[0]*7))),m[0],0,m[1],w['yaw'],area=a)
     for i,(x,q,yf) in enumerate(((x0,q0,45),(x1,q1,-135),(x0,q1,135))): z.put(card('cobweb_corner',.9,.9),x+math.sin(math.radians(yf))*.2,H-.9,q+math.cos(math.radians(yf))*.2,yf,area=a)
@@ -194,8 +194,8 @@ def build(z):
         for j in range(n):
             c=w['p0']+t*w['len']*(j+.5)/n; ln=w['len']/n+.12; sd_=float(r.uniform(0,50)); g=quad('mud_floor',(-ln/2,0,.34),(ln/2,0,.34),(ln/2,0,0),(-ln/2,0,0),7,4).map(lambda v,s=sd_:np.stack([v[:,0],np.where(v[:,2]>.335,-.01,(.11+.07*noise3(np.stack([v[:,0]*2+s,v[:,2],v[:,0]*0],1)))*np.clip(1-v[:,2]/.34,0,1)**1.3+.012*noise3(np.stack([v[:,0]*9+s,v[:,2]*9,v[:,0]*0],1))),v[:,2]*(1+.35*noise3(np.stack([v[:,0]*3+s,v[:,0]*0,v[:,0]*0],1)))],1)); z.put(g,c[0],0,c[1],w['yaw'],area=a)
     for i,(x,q,yw,L) in enumerate(((-37.6,mq,90,2.6),(-40.2,mq+.1,90,2.2),(mx+.05,-17.8,0,2.6),(-38.6,ms,92,2.2))): fd('decal_blood_drag',x,q,.7,L,yw,a=a); fd('decal_puddle',x+.3,q-.1,.8,1.5,yw,a=a)
-    torch(mx,-17.95,90,1.62,5.5,'dying_torch',5); z.light(NX0+.45,2.1,NQ0+.45,ICE,3.2,.12,'A',0,5,'seep',glow=False); z.fx('drip',NX0+.4,H-.02,NQ0+.4,(.15,0,.15),rate=2); z.fx('drip',-37.8,H-.02,mq+.2,(.1,0,.1),rate=1.1); z.fx('drip',mx,H-.02,-15.4,(.1,0,.1),rate=1.2); z.fx('drip',-36.2,H-.02,ms,(.1,0,.1))
-    z.light(-36.6,1.9,ms-.2,TEAL,2.2,.10,'A',0,4,'mosslight',glow=False); RT.moss_patches(z,a,7,9,glow=True,size=(.12,.30),where='wall|ceil'); z.light(-39.3,.75,ms+.3,TEAL,2.6,.10,'A',0,4,'weedglow',glow=False); z.light(NX1-.8,1.9,mq,COLD,4.5,.15,'A',0,6,'riverlight',glow=False)
+    torch(mx,-17.95,90,1.62,5.5,'dying_torch',5); z.light(NX0+.45,2.1,NQ0+.45,ICE,4.4,.12,'A',0,5,'seep',glow=False); z.fx('drip',NX0+.4,H-.02,NQ0+.4,(.15,0,.15),rate=2); z.fx('drip',-37.8,H-.02,mq+.2,(.1,0,.1),rate=1.1); z.fx('drip',mx,H-.02,-15.4,(.1,0,.1),rate=1.2); z.fx('drip',-36.2,H-.02,ms,(.1,0,.1))
+    z.light(-36.6,1.9,ms-.2,TEAL,2.2,.10,'A',0,4,'mosslight',glow=False); RT.moss_patches(z,a,7,9,glow=True,size=(.12,.30),where='wall|ceil'); z.light(-39.3,.75,ms+.3,TEAL,2.6,.10,'A',0,4,'weedglow',glow=False); z.light(NX1-.8,1.9,mq,COLD,5.6,.15,'A',0,6,'riverlight',glow=False)
     for i,(x,q,yf,h) in enumerate(((-36.0,mq,180,1.2),(-38.2,mq,0,1.4),(-41,mq,-90,1.5),(mx,-18.6,-90,1.1),(mx,-15.9,90,1.3),(mx,-14.8,180-180,1.6),(-38.5,ms,180,1.2),(-35.3,ms,0,1.4),(-37.6,mq,180,1.9),(mx,-17.0,-90,1.8))): wd(('decal_water_stain','decal_slime','decal_scratches','decal_moss')[i%4],x,q,yf,h,.9,1.2,0 if i%4==0 else r.uniform(-20,20),a)
     X,Y,Q,yw=wall(mx,mq,-90,2); z.put(PL.algae_drape(1.2,1.8,3),X,H-1.95,Q,yw,area=a); X,Y,Q,yw=wall(-38.0,ms,180,2); z.put(PL.algae_drape(1.0,1.3,6),X,H-1.5,Q,yw,area=a)
     z.put(RT.root_hang(.8,2,7),-40.6,H,mq+.3,area=a); z.put(RT.root_hang(.6,6,6),mx+.4,H,-16.0,area=a)
@@ -313,3 +313,6 @@ def river(z,T,A,K,RT,PL,r,solid):
     for s in np.linspace(4,TL-4,6): p,t=at(s); z.fx('drip',p[0]+r.uniform(-1,1),1.9,p[1]+r.uniform(-.8,.8),(.6,0,.6),rate=1.2)
     for s in (4,13,22,31): p,t=at(s); z.sound('river_rush' if s%2 else 'river_rush_far',p[0],WY+.1,p[1],1.0,4.5)
     z.mood(a,(.018,.060,.070),4,34,'amb_river',.8)
+    # ================================================================ finish
+    from zones._crit import retile, calm_moss, unstretch
+    retile(z,('a18','c20'),1.6); retile(z,'a20',1.9); retile(z,'a17',1.35); calm_moss(z); unstretch(z)

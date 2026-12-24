@@ -23,7 +23,7 @@ def build(z):
     k=Kit(z,3); r=k.r; pt=lambda px,py,y=1.:np.array([P(px,py)[0],y,P(px,py)[1]]); dv=lambda yw,p=0:np.array([sin(yw)*cos(p),sin(p),cos(yw)*cos(p)])
     # ================================================================ a1  bottom of the shaft
     a='a1'; sx,sz=P(*WD.SHAFT['px'])
-    z.light(sx,5.75,sz,COOL,170,.22,'A',0,9,'dusk',glow=False); z.light(sx+.05,2.75,sz,(.20,.42,1),9,.25,'A',0,6,'dusk2',glow=False)
+    z.light(sx,5.75,sz,COOL,190,.22,'A',0,9,'dusk',glow=False); z.light(sx+.05,2.75,sz,(.24,.44,1),15,.25,'A',0,6,'dusk2',glow=False)
     z.fx('shaft',sx,5.9,sz,(1.15,5.8,1.15),(1.3,2.1,3.4),2); z.fx('falling_leaves',sx,2.4,sz,(.9,4.2,.9),rate=1.5); z.fx('motes',sx,1.5,sz,(1.5,2.8,1.5),(.6,.8,1),1.6); z.fx('dust',sx+.6,1.2,sz-.2,(3.4,2,3),(.6,.8,1),.8); z.fx('drip',sx+.3,5.4,sz+.2,(.2,0,.2),rate=.5)
     z.put(RT.root_ladder(6.2,3,.62,'root_bark',270),sx,0,sz,0,area=a)
     z.put(heapmesh('leaf_litter',1.02,.90,.11,2,15),sx+.03,z.floor(sx,sz)-.012,sz,0,area=a)
@@ -74,7 +74,7 @@ def build(z):
     k.paths=[[P(216,1240),P(250,1231),P(275,1214),P(290,1200),P(314,1217)],[P(290,1200),P(284,1178)]]
     k.heap(('rock_small_b','root_piece','mushroom_b','stick'),*P(262,1216),.8,7,5,a,margin=.1); k.heap(('mushroom_glow','rock_small_a','mushroom_glow','root_piece'),*P(303,1220),.7,7,6,a,margin=.1); k.heap(('root_piece','mushroom_a','rock_small_c','bone_vertebra'),*P(298,1188),.6,6,7,a,margin=.1); k.set([('coin_copper',*P(283,1212)[:1],None,P(283,1212)[1],0),('fork',*P(270,1224)[:1],None,P(270,1224)[1],50),('skull_human',*P(247,1238)[:1],None,P(247,1238)[1],10,0,12),('horn_ram',*P(290,1186)[:1],None,P(290,1186)[1],70)],a)
     for px,py,yw,m in ((235,1234,82,'decal_hoofprints'),(258,1226,62,'decal_bootprints'),(274,1212,50,'decal_hoofprints'),(296,1203,115,'decal_hoofprints'),(309,1214,128,'decal_bootprints'),(287,1190,-10,'decal_bootprints')): q=P(px,py); k.floor(m,q[0],q[1],.5,1.0,-yw,a)
-    q=pt(296,1204); z.fx('motes',q[0],1.0,q[2],(2.4,1.6,2.4),(.5,1,.4),.8); z.sound('river_rush_far',*pt(285,1176,1.2),.55,2.2); z.sound('moss_hum',*pt(312,1214,.8),.35,1.5); z.mood(a,(.016,.034,.022),2,12,'amb_roots',.2)
+    q=pt(296,1204); z.fx('motes',q[0],1.0,q[2],(2.4,1.6,2.4),(.5,1,.4),.8); z.sound('river_rush_far',*pt(285,1176,1.2),.55,2.2); z.sound('moss_hum',*pt(312,1214,.8),.35,1.5); z.mood(a,(.018,.028,.026),2,12,'amb_roots',.2)
     # ================================================================ a3  grabbing roots
     a='a3'; RT.roots_on_walls(z,a,44,8,(.018,.08),length=(.9,3)); RT.moss_patches(z,a,20,6,False,(.14,.4)); RT.cards_on_surface(z,a,['roots_hang_1','roots_hang_2','roots_hang_3'],52,(.2,.6),'ceil|wall',9,.2,ymin=.7); RK.pebble_scatter(z,a,50,3)
     for i,(px,py,yw) in enumerate(((350,1243,60),(383,1263,72),(412,1272,76),(440,1277,83),(480,1280,90))): z.put(RT.root_rib(a,*P(px,py),yw,20+i,5 if i in(1,2,3) else 3,.075 if i in(1,2,3) else .055),0,0,0,area=a)
@@ -89,14 +89,14 @@ def build(z):
     k.paths=[[P(318,1219),P(350,1244),P(395,1267),P(440,1278),P(518,1281)]]
     for i,px in enumerate(range(340,515,26)): py=np.interp(px,[318,350,395,440,518],[1219,1244,1267,1278,1281]); k.heap(('root_piece','mushroom_glow','rock_small_b','stick','bone_rib','mushroom_b'),*P(px,py),.8,5,20+i,a,margin=.07)
     for px,py,yw,m in ((335,1232,132,'decal_hoofprints'),(362,1251,118,'decal_bootprints'),(412,1271,104,'decal_hoofprints'),(455,1280,95,'decal_bootprints'),(490,1281,92,'decal_hoofprints')): q=P(px,py); k.floor(m,q[0],q[1],.5,1.0,-yw,a)
-    k.set([('boot_leather',*P(377,1254)[:1],None,P(377,1254)[1],100,0,80),('torch_dead',*P(433,1287)[:1],None,P(433,1287)[1],15),('lantern_iron' if 0 else 'tankard',*P(470,1291)[:1],None,P(470,1291)[1],40,0,80)],a)
-    q=pt(460,1279); z.fx('mist',q[0],.22,q[2],(4.5,.5,1.4),(.45,1,.4),.6); z.fx('motes',q[0],1,q[2],(5,1.6,1.2),(.5,1,.4),.9); z.sound('root_creak',*pt(410,1270,1.2),.9,1.6); z.mood(a,(.016,.044,.020),1.6,11,'amb_roots',.15)
+    k.set([('boot_leather',*P(377,1254)[:1],None,P(377,1254)[1],100,0,80),('torch_dead',*P(433,1287)[:1],None,P(433,1287)[1],15),('lantern_iron',*P(470,1291)[:1],None,P(470,1291)[1],40)],a)
+    q=pt(460,1279); z.fx('mist',q[0],.22,q[2],(4.5,.4,1.4),(.45,.75,.5),.35); z.fx('motes',q[0],1,q[2],(5,1.6,1.2),(.5,1,.4),.9); z.sound('root_creak',*pt(410,1270,1.2),.9,1.6); z.mood(a,(.018,.032,.024),1.8,12,'amb_roots',.15)
     # ================================================================ a4  faces of the deep
     a='a4'; C=pt(553,1274,1.12); z.swap(a,'walls','soil_black'); RT.roots_on_walls(z,a,30,11,(.02,.095),length=(.9,2.6)); RT.moss_patches(z,a,12,9,False,(.2,.45),ymax=1.9); RT.moss_patches(z,a,20,10,True,(.05,.13),where='wall|ceil'); RT.cards_on_surface(z,a,['roots_hang_1','moss_hang_glow','roots_hang_2','moss_hang'],34,(.2,.6),'ceil|wall',12,.24,ymin=1.0); RK.pebble_scatter(z,a,40,4)
     # (seed, compass from the middle: 0 south 90 east, up, size, roll, light power, light side)
     faces=((7,2,6,4.0,3,2.0,-.45),(10,226,4,3.5,-4,1.8,.40),(1,125,4,2.7,-3,1.3,.3),(9,47,4,2.7,7,1.0,-.2),(0,-39,4,2.8,-6,1.3,.2),(3,197,2,2.3,6,.0,0),(4,72,-2,1.7,-5,0,0),(6,-64,4,2.0,9,0,0),(5,-20,-24,1.25,-12,0,0),(3,25,-26,1.3,14,0,0),(8,248,18,1.9,-9,0,0),(5,206,-32,1.1,9,0,0),(4,24,24,1.35,-16,0,0),(6,-19,25,1.4,12,0,0),(11,24,52,1.9,5,0,0),(2,222,54,2.1,-6,0,0),(4,118,56,1.5,8,0,0),(9,-48,50,1.8,-10,0,0),(6,146,-24,1.0,-8,0,0),(3,60,30,1.1,18,0,0))
     for i,(sd,yw,pi_,s_,rl,pw,side) in enumerate(faces):
-        try: p,n,M=k.press(lite(ST.root_face(sd),.34 if s_<1.5 else .5 if s_<2.4 else 1.).remat('root_bark','bone_old').uvscale(.6),C,dv(yw,pi_),s_,.02*s_,rl,a,.10*s_,lean=.8 if pi_<40 else 1)
+        try: p,n,M=k.press(lite(ST.root_face(sd),.34 if s_<1.5 else .5 if s_<2.4 else 1.).remat('root_bark','stalactite').uvscale(.5),C,dv(yw,pi_),s_,.02*s_,rl,a,.10*s_,lean=.8 if pi_<40 else 1)
         except Exception as e: print('face',i,e); continue
         if pw:                                       # each big face is lit from below by the moss at its feet
             d=np.array([n[0],0,n[2]]); d/=np.linalg.norm(d); e=np.array([d[2],0,-d[0]]); o=p+d*(.20+.17*s_)+e*side; k.moss(np.array([o[0],.8,o[2]]),(0,-1,0),.13+.05*s_,0,seed=31+i); z.light(o[0],z.floor(o[0],o[2])+.26,o[2],(GREEN,(.55,1,.22),TEAL)[i%3],pw*1.45,.06,'A',0,4,'moss',glow=False)
@@ -106,14 +106,14 @@ def build(z):
                 if len(pp)>4: z.put(RT.surface_limb('root_bark',pp,nn,.030*s_**.7,.008,6,i*9+q,sink=.5),0,0,0,area=a)
     k.moss(C,dv(100,78),.30,.45,GREEN,seed=35,off=.30)
     c=pt(556,1312); fy=z.floor(c[0],c[2]); z.put(RT.root_claw_floor(2,.30,.40),c[0],fy,c[2],20,col='cyl',area=a,surface='wood')      # gifts for the biggest face
-    for j,(dx,dq,h_) in enumerate(((-.42,-.12,.07),(-.50,.02,.04),(.45,-.10,.09),(.38,-.24,.05))): k.candle(c[0]+dx,z.floor(c[0]+dx,c[2]+dq)-.004,c[2]+dq,h_,.02,j+4,('wax_white','wax_red')[j%2],True,1.0 if j in(0,2) else 0,a,3)
+    for j,(dx,dq,h_) in enumerate(((-.42,-.12,.07),(-.50,.02,.04),(.45,-.10,.09),(.38,-.24,.05))): k.candle(c[0]+dx,z.floor(c[0]+dx,c[2]+dq)-.004,c[2]+dq,h_,.02,j+4,('wax_white','wax_red')[j%2],True,3.2 if j in(0,2) else 0,a,4)
     k.set([('mug',c[0]-.28,None,c[2]-.36,30),('bowl_wood',c[0]+.20,None,c[2]-.42,0),('crumpet',c[0]+.21,fy+.03,c[2]-.42,0),('skull_sheep',c[0],None,c[2]-.44,180),('coin_silver',c[0]-.12,None,c[2]-.55,0),('coin_copper',c[0]+.05,None,c[2]-.62,0),('bone_long',c[0]+.52,None,c[2]-.36,60),('bu_toy_sheep',c[0]-.52,None,c[2]-.30,150),('bottle_wine',c[0]+.62,None,c[2]-.12,0),('gem_emerald',c[0]-.02,fy+.10,c[2]+.02,0)],a)
     k.paths=[[P(518,1281),P(553,1278),P(592,1281)],[P(553,1278),P(566,1232)]]
     for i,(px,py) in enumerate(((530,1305),(578,1306),(532,1246),(584,1254),(540,1236))): k.heap(('mushroom_glow','root_piece','rock_small_a','tooth_big','mushroom_glow','bone_vertebra'),*P(px,py),.5,6,40+i,a,margin=.1); c=pt(px,py); z.put(PL.mushroom_cluster(i+7,'glow' if i%2 else None,8,.9,.2),c[0],z.floor(c[0],c[2])-.01,c[2],i*66,area=a)
     for px,py,yw,m in ((532,1281,88,'decal_hoofprints'),(553,1281,60,'decal_bootprints'),(575,1282,92,'decal_hoofprints'),(562,1252,20,'decal_hoofprints')): q=P(px,py); k.floor(m,q[0],q[1],.5,1.0,-yw,a)
-    for i,(px,py) in enumerate(((545,1300),(575,1262),(535,1262))): q=pt(px,py); z.fx('steam',q[0],.03,q[2],(.45,1.9,.45),(.45,.9,.42),.7)
-    z.fx('mist',C[0],.25,C[2],(3.2,.6,4.2),(.4,1,.35),1.0); z.fx('motes',C[0],1.2,C[2],(3,2,4),(.5,1,.35),1.8); z.fx('drip',C[0]-.8,2.2,C[2]+.9,(.4,0,.4),rate=.8)
-    z.put(RT.root_arch(1.5,1.9,.5,9,6,.09),*(q:=pt(517,1280.5,0))[[0]],0,q[2],90,area=a); z.sound('moss_hum',*C,.7,2); z.sound('stone_murmur',C[0],1.4,C[2]+1.6,.55,1.6); z.sound('stone_murmur',C[0]-1.1,1.3,C[2]-1.4,.4,1.4); z.mood(a,(.018,.060,.022),1.8,10,'amb_roots',.35)
+    for i,(px,py) in enumerate(((545,1300),(575,1262),(535,1262))): q=pt(px,py); z.fx('steam',q[0],.03,q[2],(.4,1.3,.4),(.36,.55,.40),.22)
+    z.fx('mist',C[0],.25,C[2],(3.2,.5,4.2),(.40,.70,.45),.45); z.fx('motes',C[0],1.2,C[2],(3,2,4),(.5,1,.35),1.8); z.fx('drip',C[0]-.8,2.2,C[2]+.9,(.4,0,.4),rate=.8)
+    z.put(RT.root_arch(1.5,1.9,.5,9,6,.09),*(q:=pt(517,1280.5,0))[[0]],0,q[2],90,area=a); z.sound('moss_hum',*C,.7,2); z.sound('stone_murmur',C[0],1.4,C[2]+1.6,.55,1.6); z.sound('stone_murmur',C[0]-1.1,1.3,C[2]-1.4,.4,1.4); z.mood(a,(.018,.036,.024),2,12,'amb_roots',.35)
     # ================================================================ a10  the long sandy tunnel
     a='a10'; mid=lambda py:np.interp(py,[846,1000,1050,1095,1130,1155,1178],[246.5,244.5,245,249,257,270,285]); dirn=lambda py:float(np.interp(py,[846,1050,1095,1130,1178],[0,1,8,20,30]))
     RT.roots_on_walls(z,a,34,14,(.014,.055),length=(.8,2.8)); RT.moss_patches(z,a,9,12,False,(.14,.34),box=(-60,P(0,1060)[1],0,40)); RT.cards_on_surface(z,a,['roots_hang_1','roots_hang_2','roots_hang_3'],110,(.2,.75),'ceil|wall',15,.18,ymin=.8,clear=1.72); RK.pebble_scatter(z,a,90,5)
@@ -129,14 +129,14 @@ def build(z):
     for i,(py,yf,h,things) in enumerate(((1052,90,.98,'candle'),(972,-90,1.02,'skull'),(898,90,1.05,'orb'))):
         q=P(mid(py),py); p,n=k.hit([q[0],h+.2,q[1]],dv(yf),.12); yw=yaw_to(n[0],n[2]); m=A.wall_niche(.40,.46,.20,'sandstone',i,'earth_wall'); z.put(m,p[0]-n[0]*.13,h,p[2]-n[2]*.13,yw,area=a); f=np.array([sin(yw),0,cos(yw)]); s_=np.array([cos(yw),0,-sin(yw)]); b=p-f*.02; Y=h+.072
         if things=='candle':
-            for j,(dx,h_) in enumerate(((0,.09),(.09,.05),(-.10,.035))): c=b+s_*dx; k.candle(c[0],Y,c[2],h_,.02,j+11,'wax_white',j!=2,1.3 if j==0 else 0,a,4)
+            for j,(dx,h_) in enumerate(((0,.09),(.09,.05),(-.10,.035))): c=b+s_*dx; k.candle(c[0],Y,c[2],h_,.02,j+11,'wax_white',j!=2,4.0 if j==0 else 0,a,5)
             k.floor('decal_wax',p[0]-.25,p[2],.4,.4,0,a)
-        elif things=='skull': z.prop('skull_gnome',b[0],Y,b[2],yw,area=a); z.prop('coin_copper',*(b+s_*.12)[[0]],Y,(b+s_*.12)[2],0,area=a); k.candle(*(b-s_*.13)[[0]],Y,(b-s_*.13)[2],.03,.02,21,'wax_white',False,0,a)
-        else: z.put(sphere('crystal_blue',.062,14,10),b[0],Y+.015,b[2],0,area=a); z.put(torus_('brass',.045,.008),b[0],Y+.012,b[2],0,area=a); z.light(*(b+f*.16+[0,.16,0]),(.5,.42,1),.8,.05,'A',.22,3,'orb')
+        elif things=='skull': z.prop('skull_gnome',b[0],Y,b[2],yw,area=a); z.prop('coin_copper',*(b+s_*.12)[[0]],Y,(b+s_*.12)[2],0,area=a); k.candle(*(b-s_*.13)[[0]],Y,(b-s_*.13)[2],.03,.02,21,'wax_white',True,2.6,a,4)
+        else: z.put(sphere('crystal_blue',.062,14,10),b[0],Y+.015,b[2],0,area=a); z.put(torus_('brass',.045,.008),b[0],Y+.012,b[2],0,area=a); z.light(*(b+f*.16+[0,.16,0]),(.5,.42,1),2.2,.05,'A',.22,4,'orb')
         k.drape('decal_scratches',q[0],h+.1,q[1]+.75,yf,.7,.7,20*i,a)
     # light: moss in the south, candle niche, then the wizard's violet
     k.moss(pt(258,1130),dv(60,20),.26,1.0,GREEN,seed=41); k.moss(pt(247,1080),dv(-80,25),.24,.8,TEAL,seed=42)
-    for py,pw,y in ((945,.7,1.3),(905,1.2,.7),(866,2.0,1.15)): z.light(*pt(mid(py)+(4 if py<900 else -4),py,y),(.55,.40,1),pw,.2,'A',0,5,'magic',glow=False)
+    for py,pw,y in ((1015,1.0,1.2),(945,1.5,1.3),(905,2.0,.7),(866,2.8,1.15)): z.light(*pt(mid(py)+(4 if py<900 else -4),py,y),(.55,.40,1),pw,.2,'A',0,5,'magic',glow=False)
     for py,rt_,ln in ((880,1.8,3.2),(930,1.0,3.0),(1000,.4,4)): q=pt(mid(py),py); z.fx('motes',q[0],1.0,q[2],(1.2,1.6,ln),(.72,.42,1),rt_)
     z.fx('dust',*pt(245,1010,1.),(1.3,1.7,9),(.8,.7,.6),.9); z.fx('mist',*pt(246,875,.2),(3,.4,3.4),(.55,.35,1),.6)
     for i,py in enumerate((1045,1008,930,890)): z.fx('dust',*pt(mid(py),py,1.5),(.5,.8,.5),(.8,.65,.45),.35)
@@ -147,6 +147,13 @@ def build(z):
     for sg in(-1,1): z.solid(q[0]+sg*.76,0,q[1],.26,1.9,.5,0)
     z.put(RT.root_drape(.9,1.2,4),q[0]-.45,.72,q[1]+.24,0,area=a)
     z.sound('wind_tunnel_far',*pt(246,870,1.2),.8,3); z.sound('root_creak',*pt(245,1010,1.5),.35,1.5); z.sound('moss_hum',*pt(246,880,1),.35,2); z.mood(a,(.030,.024,.044),2.4,17,'amb_roots',.25)
+    # ================================================================ finish
+    q=P(470,1291); fy=z.floor(*q); z.light(q[0]-.03,fy+.42,q[1]-.10,FIRE,6.5,.04,'F',.30,5,'lantern'); z.fx('flame',q[0],fy+.11,q[1],(.026,.06,.026))          # a lantern somebody left burning, warm goal in the green tunnel
+    c=pt(256,1220); fy=z.floor(c[0],c[2]); k.candle(c[0],fy-.004,c[2],.12,.022,51,'wax_white',True,3.4,a='a2',reach=4); k.candle(c[0]-.09,fy-.004,c[2]+.05,.06,.02,52,'wax_red',True,0,a='a2')
+    z.light(*pt(228,1236,1.5),COOL,2.4,.2,'A',0,4,'dusk spill',glow=False)
+    from zones._crit import retile, calm_moss, unstretch
+    retile(z,'a2',1.9); retile(z,'a3',1.9,[(318,1219),(350,1244),(395,1267),(440,1278),(518,1281)]); retile(z,'a4',1.5); retile(z,'a10',1.5,[(246.5,846),(245,920),(244.5,1000),(245,1050),(249,1095),(257,1130),(270,1155),(285,1178)])
+    calm_moss(z); unstretch(z)
 def torus_(mat,R,r):
     from props._kit import torus
     return torus(mat,R,r,14,5,'y')

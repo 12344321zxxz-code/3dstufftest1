@@ -30,7 +30,7 @@ export class UI {
     const box = $('areas'); for (const a of [...g.world.areas].filter(a => a.num != null || a.zone === 'forest').sort((a, b) => (a.num || 0) - (b.num || 0))) { const b = document.createElement('button'), i = document.createElement('i'); i.textContent = a.num || ''; b.append(i, a.name || a.id); b.onclick = () => { g.teleport(a.id); g.resume(); }; box.append(b); }
   }
   hideTitle() { $('title').classList.add('off'); setTimeout(() => $('title').hidden = true, 900); $('hud').hidden = !!this.g.noui; }
-  menu(on) { $('menu').hidden = !on; }
+  menu(on) { $('menu').hidden = !on; const f = this.g.playFps; $('rate').textContent = f ? `Running at ${Math.round(f)} pictures per second${this.g.lod ? ', lantern shadows eased' : ''}` : ''; }
   hint(t, sec = 2.4) { const h = $('hint'); h.textContent = t; h.classList.add('on'); clearTimeout(this.ht); this.ht = setTimeout(() => h.classList.remove('on'), sec * 1000); }
   place(a) { if (!a?.name || a.num == null && a.zone !== 'forest') return; const p = $('place'); p.classList.remove('on'); clearTimeout(this.pt); clearTimeout(this.pu); this.pu = setTimeout(() => { p.firstElementChild.textContent = a.num || ''; p.lastElementChild.textContent = a.name; p.classList.add('on'); this.pt = setTimeout(() => p.classList.remove('on'), 4200); }, 350); }
   aim(t, held) { const k = held ? 'hold' : t ? t.label : ''; if (k === this.ak) return; this.ak = k; $('dot').className = held ? 'hold' : t ? 'on' : ''; const a = $('act'); a.textContent = ''; const add = (key, txt) => { const b = document.createElement('kbd'); b.textContent = key; a.append(b, txt); }; if (held) add('Right mouse', 'throw'); else if (t) for (const [key, txt] of t.acts || []) add(key, txt); }

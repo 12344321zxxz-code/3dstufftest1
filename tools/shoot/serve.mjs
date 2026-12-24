@@ -1,0 +1,4 @@
+// static server: repo, plus /assets_test from scratch. usage: node serve.mjs port
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const R='/home/claude/3dstufftest1', S='/home/claude/scratch/engine/assets_test', T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.ogg':'audio/ogg','.mp3':'audio/mpeg','.png':'image/png'};
+http.createServer((q,s)=>{ const u=decodeURIComponent(q.url.split('?')[0]); let f=u.startsWith('/assets_test/')?path.join(S,u.slice(12)):path.join(R,u==='/'?'index.html':u); fs.readFile(f,(e,b)=>{ if(e){s.writeHead(404);return s.end();} s.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream','content-length':b.length,'cache-control':'no-store'}); s.end(b); }); }).listen(+process.argv[2]||8123);

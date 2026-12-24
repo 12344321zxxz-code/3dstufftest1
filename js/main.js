@@ -108,12 +108,18 @@ class Game {
     const dt = STEP; this.time += dt; this.kickCool = Math.max(0, (this.kickCool || 0) - dt); for (const q of [...this.queue]) { q.t -= dt; if (q.t <= 0) { q.done = 1; q.f(); } } if (this.queue.some(q => q.done)) this.queue = this.queue.filter(q => !q.done);
     this.player.step(dt); this.doors.step(dt); this.triggers.step(dt); this.phys.step(); this.props.step(dt); this.props.flush(); this.water.step(dt); const p = this.player.pos, a = this.areaAt(p.x, p.y + .5, p.z); if (a) this.setArea(a); this.fade += clamp(this.fadeTo - this.fade, -dt * 1.8, dt * 2.2); this.lanternK += clamp((this.lanternOn ? 1 : 0) - this.lanternK, -dt * 5, dt * 3);
   }
-  loop(t) { const dt = Math.min(.1, Math.max(0, (t - this.lastT) / 1000)); this.lastT = t; this.fpsT += dt; this.fpsN++; if (this.fpsT > .5) { this.fps = this.fpsN / this.fpsT; this.fpsT = this.fpsN = 0; } if (!this.playing) this.idle(dt); this.draw(dt, true); }
+  loop(t) { const dt = Math.min(.1, Math.max(0, (t - this.lastT) / 1000)); this.lastT = t; this.fpsT += dt; this.fpsN++; if (this.fpsT > .5) { this.fps = this.fpsN / this.fpsT; this.fpsT = this.fpsN = 0; this.adapt(); } if (!this.playing) this.idle(dt); this.draw(dt, true); }
   /** slow look around behind the title */
   idle(dt) { this.it = (this.it || 0) + dt; this.y0 ??= this.player.yaw; this.player.yaw = this.y0 + Math.sin(this.it * .09) * .22; this.player.pitch = .06 + Math.sin(this.it * .13) * .05; }
   mood(t) {
     const m = this.area?.mood || FOG0, g = this.grade, f = m.fog || FOG0.fog, P = this.post, G = m.grade || {}, out = this.area?.zone === 'forest', v = this._f ??= V(), l = Math.max(.004, (f[0] + f[1] + f[2]) / 3); g.fog.lerp(v.set(...f), t); g.near = lerp(g.near, m.near ?? 2, t); g.far = lerp(g.far, m.far ?? 20, t); U.uFogCol.value.copy(g.fog); U.uFog.value.set(g.near, g.far, m.density ?? 1, 0);
     v.set(f[0] / l, f[1] / l, f[2] / l).multiplyScalar(out ? .0035 : .0022); if (G.shadow) v.set(...G.shadow); P.shadow.lerp(v, t); P.high.lerp(v.set(...(G.high || (out ? [1.02, 1.02, .97] : [1.05, 1.0, .94]))), t); P.sat = lerp(P.sat, G.sat ?? 1.1, t); P.con = lerp(P.con, G.con ?? .2, t); P.exposure = lerp(P.exposure, G.exp ?? 1, t); P.bloom = lerp(P.bloom, G.bloom ?? 1, t); P.vig = lerp(P.vig, G.vig ?? .55, t);
+  }
+  /** slow machine: refresh the lantern's shadows less often (4 steps), go back up when there is room */
+  adapt() {
+    if (!this.playing || this.paused || document.hidden) { this.slow = this.fine = 0; return; } this.playFps = this.fps;
+    if (this.fps < 46) { this.slow = (this.slow || 0) + 1; this.fine = 0; } else { this.slow = 0; this.fine = this.fps > 57 ? (this.fine || 0) + 1 : 0; }
+    if (this.slow > 5 && (this.lod || 0) < 3) { this.lod = (this.lod || 0) + 1; this.slow = 0; } if (this.fine > 50 && this.lod > 0) { this.lod--; this.fine = 0; }
   }
   draw(dt, live) {
     if (live && !this.paused) { this.acc += dt; let n = 0; while (this.acc >= STEP && n++ < 6) { this.acc -= STEP; this.fixed(); } if (n > 5) this.acc = 0; this.alpha = clamp(this.acc / STEP); } else if (!live) this.alpha = 1;
@@ -123,7 +129,7 @@ class Game {
     const lk = this.lanternK, f = .93 + .07 * Math.sin(t * 9.1) * Math.sin(t * 5.3) + .03 * Math.sin(t * 23); U.uLanOn.value = lk; U.uLanCol.value.set(1.0, .56, .235).multiplyScalar(1.45 * f * (this.lanternPower ?? 1)); U.uLan.value.copy(this.vm.world); { const e = cam.position, v = this._l ??= V(); v.copy(U.uLan.value).sub(e); const d = v.length(), h = d > .01 && this.phys.ray(e, v.multiplyScalar(1 / d), d + .12, Q_SOLID); if (h) U.uLan.value.copy(e).addScaledVector(v, Math.max(0, h.t - .12)); }
     this.props.frame(dt, this.alpha, cam.position); this.triggers.frame(dt); this.fx.frame(dt, cam.position, t);
     this.frustum.setFromProjectionMatrix(this._m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const e of this.meshes) { e.vis = e.pv !== false; e.m.visible = e.vis && this.frustum.intersectsBox(e.box); }
-    if (lk > .01) this.lan.render(U.uLan.value, this.props.active.size > 0 || this.props.debris.length > 0 || !live || this.doors.list.some(d => /ing$/.test(d.state)));
+    this.frameN = (this.frameN || 0) + 1; if (lk > .01 && (!live || this.frameN % [1, 2, 3, 6][this.lod || 0] === 0)) this.lan.render(U.uLan.value, this.props.active.size > 0 || this.props.debris.length > 0 || !live || this.doors.list.some(d => /ing$/.test(d.state)));
     const c0 = r.info.render.calls, t0 = r.info.render.triangles; r.setRenderTarget(this.post.rt); r.setClearColor((this._c ??= new THREE.Color()).setRGB(...this.grade.fog.toArray()), 1); r.clear(); r.render(this.scene, cam); this.perf = { shadowCalls: c0, shadowTris: t0, sceneCalls: r.info.render.calls - c0, sceneTris: r.info.render.triangles - t0 }; if (!pl.fly) this.vm.render(r, this.post.rt); this.post.fade = this.fade; this.post.bright = this.settings.bright; this.post.finish(t); r.setRenderTarget(null);
     this.audio.frame(dt, cam, this.area); if (this.playing && !this.noui && !this.paused) { this.aim(); this.ui.aim(this.target, this.props.held); } if (this.map.open) this.map.draw();
   }

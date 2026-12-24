@@ -3,6 +3,7 @@ Cold daylight falling down old wells against small warm votive candles; further 
 from holelib import *
 from holelib.world import *
 from zones._ho import *
+from zones._crit import retile, calm_moss, unstretch
 XW,ZN=P(620,585); XE,ZS=P(780,938); XC=(XW+XE)/2; HW=(XE-XW)/2; SP=3.05; RISE=1.42           # hall outline, vault springing and rise
 RZ=(-4.22,-1.21,1.87,4.96,8.02)                                                               # where the ribs stand
 WELLS=((-16.95,-16.15,-3.25,-2.25),(-17.35,-15.75,2.75,4.25),(-16.95,-16.15,8.55,9.45))       # x0,x1,z0,z1 of the shafts up to daylight
@@ -101,11 +102,12 @@ def build(z):
         for s in (-1,1): g+=block('statue_dark',.20,hs-.12-.14,.24,.02,i+s,.004,seg=2).move(s*(w/2+.10),.14,0)+block('statue_stone',.27,.11,.30,.02,i+s+3,.004).move(s*(w/2+.10),hs-.12,0)
         n=14; t=np.linspace(math.pi,0,n); O=np.vstack([[(-w/2,.14)],np.stack([np.cos(t)*w/2,hs+np.sin(t)*w/2],1),[(w/2,.14)]]); V=np.vstack([[0,1.2],O]); g.add('statue_dark',np.stack([V[:,0],V[:,1],V[:,0]*0+.012],1),[[0,k+2,k+1] for k in range(len(O)-1)],V/tile('statue_dark'))
         z.put(g,XW,0,q,90,area=a)
+    KEEP=[]          # only these turn to gold with lever 3
     # the six kings
     for i,(q,s) in enumerate(zip(KZ,KS)):
-        z.put(ST.king_statue(s).uvscale(.45),-18.45,.14,q,90+(-6,4,0,5,-4,7)[i],area=a); z.solid(-18.45,.14,q,.74,2.2,.74,90)
-    hd=crop(ST.king_statue(0).uvscale(.45),lambda c:c[:,1]>2.06); lo,hi=hd.bounds(); hd=hd.move(*(-(lo+hi)/2)); hz=max(hi-lo)
-    z.put(hd.rot(0,0,78).rot(20,0,0),-16.95,.17,2.74,40,area=a); h.solid(-16.95,2.74,.17,.3)
+        KEEP.append(z.put(ST.king_statue(s).uvscale(.24),-18.45,.14,q,90+(-6,4,0,5,-4,7)[i],area=a)); z.solid(-18.45,.14,q,.74,2.2,.74,90)
+    hd=crop(ST.king_statue(0).uvscale(.24),lambda c:c[:,1]>2.06); lo,hi=hd.bounds(); hd=hd.move(*(-(lo+hi)/2)); hz=max(hi-lo)
+    KEEP.append(z.put(hd.rot(0,0,78).rot(20,0,0),-16.95,.17,2.74,40,area=a)); h.solid(-16.95,2.74,.17,.3)
     # rubble under the broken vault, light, life
     bx,bq=-16.45,3.72; z.put(A.rubble_pile(1.0,5,h=.50,n=20),bx-.1,0,bq+.15,20,col='mesh',area=a,surface='stone'); z.put(A.rubble_pile(.5,8,h=.2,n=8),-17.5,.0,4.55,60,area=a)
     for i,(dx,dq,s,yw) in enumerate(((.95,-.75,.5,20),(-.5,1.25,.42,70),(1.15,.55,.34,130),(-.95,-.55,.40,200),(.35,-1.15,.30,300))): z.put(A.broken_block(i+2,s),bx+dx,-.01,bq+dq,yw,col='box',area=a,surface='stone')
@@ -170,12 +172,12 @@ def build(z):
     z.mood(a,(.014,.021,.032),4,26,'amb_halls',.85); z.sound('wind_tunnel_far',bx,4.2,bq,.5,4); z.sound('drip_cave',bx,.5,bq,.7,3); z.sound('stone_murmur',-18.4,1.8,.3,.25,2)
     # ================================================================ c22a, c22b  vestibules
     a='c22a'; h.frame('d22_25',seed=7); x=-10.8
-    z.light(-10.04,.09,.36,(1,.50,.18),2.0,.05,'F',.12,3.0,'door gap'); z.light(-11.0,2.5,.6,ICE,1.8,.2,'A',0,4,'hall spill',glow=False); h.fd('decal_mud',-10.6,.4,1.2,1.0,90,a=a); h.fd('decal_scratches',-10.4,.35,.9,.9,90,a=a); h.wd('decal_soot',-10.7,.38,180,1.9,.9,1.2,a=a); h.wd('decal_water_stain',-10.7,.38,0,1.8,.8,1.2,a=a); h.skirt(a)
+    z.light(-10.04,.09,.36,(1,.50,.18),4.5,.05,'F',.12,3.0,'door gap'); z.light(-11.0,2.4,.6,ICE,4.2,.2,'A',0,4,'hall spill',glow=False); h.fd('decal_mud',-10.6,.4,1.2,1.0,90,a=a); h.fd('decal_scratches',-10.4,.35,.9,.9,90,a=a); h.wd('decal_soot',-10.7,.38,180,1.9,.9,1.2,a=a); h.wd('decal_water_stain',-10.7,.38,0,1.8,.8,1.2,a=a); h.skirt(a)
     h.p('bone_long',-11.0,-.12,35,None,a); h.p('skull_sheep',-10.45,-.15,-50,None,a); h.p('bone_jaw',-10.8,.92,120,None,a); h.p('plate_dirty',-10.35,.92,0,None,a); h.p('bone_rib',-11.1,.95,0,None,a); h.p('rock_small_a',-11.2,-.2,0,None,a); h.cob(-10.0,-.38,-45,3.0,.8,a); h.cob(-11.3,1.14,135,3.0,.7,a); z.fx('dust',x,1.5,.4,(1.4,2.4,1.4),(1,.8,.5),.5)
     z.mood(a,(.02,.02,.02),3,16,'amb_halls',.6)
     a='c22b'; h.skirt(a,seed=4); z.sound('battle_far',-9.7,1.4,5.03,.9,1.6); h.wd('decal_crack_1',-10.7,5.0,180,1.7,1.1,1.1,a=a); h.wd('decal_scratches',-10.7,5.0,0,1.4,1,1,20,a); h.fd('decal_dust',-10.7,5,1.3,1.3,a=a); h.cob(-10.0,4.27,-45,3.0,.85,a)
     h.p('shield_white_league',-10.4,4.48,150,None,a,rx=-0); h.p('arrow',-10.9,5.5,70,None,a); h.p('arrow',-10.6,5.62,20,None,a); h.p('dagger_serrated',-11.0,4.6,60,None,a); h.p('rock_small_c',-10.2,5.6,0,None,a); h.p('bone_hand',-11.1,5.62,0,None,a)
-    z.light(-10.35,2.55,5.4,ICE,1.6,.15,'A',0,4,'seep',glow=False); z.mood(a,(.014,.02,.03),3,16,'amb_halls',.6)
+    z.light(-10.35,2.45,5.4,ICE,3.6,.15,'A',0,4,'seep',glow=False); z.mood(a,(.014,.02,.03),3,16,'amb_halls',.6)
     # ================================================================ a21  the skull arch
     a='a21'; x=-15.38; aq=P(0,1005)[1]; q0,q1=ZS,P(0,1236)[1]; h.paths[:]=[[(x,q0),(x,aq),(x+.12,aq+1),(x,q1)]]
     z.put(A.arch_skulls(1.54,3.05,2.44,1.0,.36,seed=2),x,0,aq,0,area=a)
@@ -204,7 +206,7 @@ def build(z):
     h.cob(X1,Q0,-45,2.3,.9,a); h.cob(XI,QA-.4,60,2.3,.6,a); z.put(RT.root_hang(.45,3,6),-9.7,2.38,qm+.5,area=a); z.fx('dust',-8,1.4,8.2,(3,2,1.6),(1,.8,.5),.6); z.mood(a,(.018,.020,.024),2,14,'amb_halls',.5)
     # ================================================================ a23  the weeping statues
     a='a23'; QB=P(0,1036)[1]; QC=P(0,1069)[1]; sq=P(0,1018.5)[1]; h.paths[:]=[[(xm,QA),(xm,QC)]]
-    sf=ST.fishman_statue().uvscale(.45); sm=ST.mantisman_statue().uvscale(.45); fx0,mx0=P(894,0)[0],P(829,0)[0]
+    sf=ST.fishman_statue().uvscale(.24); sm=ST.mantisman_statue().uvscale(.24); fx0,mx0=P(894,0)[0],P(829,0)[0]
     z.put(sf+milk(sf,((-.060,2.05),(.060,2.05)),1),fx0,.0,sq,-90,area=a); z.put(sm+milk(sm,((-.052,2.09),(.052,2.09)),2),mx0,.0,sq,90,area=a); z.solid(fx0,0,sq,.72,2.2,.72); z.solid(mx0,0,sq,.72,2.2,.72)
     for s,xx,ex in ((-1,fx0,X1),(1,mx0,XI)):
         n=26; t=np.linspace(0,2*math.pi,n+1)[:-1]; R_=np.array([.62*(1+.16*math.sin(3*q+s)+.09*math.sin(7*q)) for q in t]); V=np.vstack([[0,.016,0],np.stack([np.cos(t)*R_,t*0+.013,np.sin(t)*R_*.95],1),np.stack([np.cos(t)*(R_+.03),t*0+.001,np.sin(t)*(R_+.03)*.95],1)]); fc=[[0,1+(i+1)%n,1+i] for i in range(n)]+[q for i in range(n) for q in ([1+i,1+(i+1)%n,1+n+(i+1)%n],[1+i,1+n+(i+1)%n,1+n+i])]
@@ -249,3 +251,7 @@ def build(z):
     h.p('key_iron',-6.4,20.75,30,None,a); h.p('scroll',-10.5,20.75,70,None,a); h.p('mug',-5.0,16.95,0,None,a); h.p('stool_small',-4.6,17.05,20,None,a); h.p('book_open',-5.15,17.2,-20,None,a); h.p('bucket_iron',-9.2,16.95,0,None,a); h.p('hammer_gnome',-8.95,17.1,60,None,a); h.p('glove_leather',-4.75,17.45,0,None,a); h.p('inkpot',-4.95,17.3,0,None,a)
     z.put(A.door_frame(1.40,2.30,.34,'stone',14),xm,0,QN4,0,area=a) if 0 else z.put(A.arch_portal(1.20,2.24,.42,'stone',14,fill=(1.52,2.44)),xm,0,QN4,0,area=a)
     z.mood(a,(.022,.026,.040),4,20,'amb_halls',.7); z.sound('stove_hum',ex,1.0,eq,.5,1.6); z.sound('jars_ring',cx-1.9,1.6,QS4-.3,.35,1.3); z.fx('dust',-7.6,1.8,qc,(6,3,3.6),(.8,.85,1),.6)
+    # ================================================================ finish
+    for s in z.statics:
+        if s['area']=='a22' and not any(s['mesh'] is w for w in KEEP): s['mesh']=s['mesh'].remat('statue_stone','statue_dark')
+    retile(z,('a21','c22a','c22b'),1.6); retile(z,'c23',1.5); retile(z,'a23',1.35); calm_moss(z); unstretch(z)
