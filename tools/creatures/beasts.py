@@ -220,7 +220,7 @@ def beetle(id,name,hp,note,S=.85,W=1.,hd=1.,el=1.,pr=1.,c1='#4a1410',c2='#120608
         ab=step(-.045,-.075,p[:,2]); wing=ab*step(.0,.4,n[:,1]); bl=mix(belly,mix(belly,c2,A([.8]))[0],step(.45,1.,np.cos(-p[:,2]*2*math.pi/.068+.0))*.75+.35*nz(p,16)); u=np.maximum(ab*(1-wing),step(-.25,-.65,n[:,1])); r=mix(r,bl,u)
         w=worley(p*A([26,26,11])); r=mix(r,mix('#c98a3c','#4a2410',step(.10,.02,w[1]-w[0])),wing*.95); g=.20*(1-.5*u)
         r=mix(r,'#5d6b2a',step(.25,.5,nz(p,22,8))*step(.24,.14,p[:,1])*.5); sl=step(.10,.02,np.linalg.norm(p-A([0,.145,.37]),axis=1)-.03); r=mix(r,'#7f8f3a',sl*step(-.1,.3,nz(p,30,2))*.75); r=mix(r,'#6a1714',sl*step(.1,.4,nz(p,26,7))*.8)
-        if over: r,g,e=over(p,n,k,r,g,'body'); o=lit(p,n,k,r,g); return o[0],o[1],np.maximum(o[2],e)
+        if over: r,g,e=over(p,n,k,r,g,'body'); o=lit(p,n,k,r,g); return o[0],o[1],np.maximum(o[2],e*.10)
         return lit(p,n,k,r,g)
     q.part('body',bd,(-.30*W,.02,-.60),(.30*W,.58,.52),.0056,tris,skin_,focus=[((0,.21,.30),.13,4)],bones=['hips','chest','head','abdomen'],p=8,dens=1.15,bump=lambda p:.0008*fbm(p*50,2)+(.0022*np.clip(.5-worley(p*62)[0],0,1)))
     def stria(p):                                                                                                                                                              # rows of punched pits, as on a real ground beetle
@@ -235,23 +235,23 @@ def beetle(id,name,hp,note,S=.85,W=1.,hd=1.,el=1.,pr=1.,c1='#4a1410',c2='#120608
         def sp(p,n,k,m=m):
             a=p*[m,1,1]; t=np.arctan2(a[:,0]/W,(a[:,1]-.13)/el); gr=step(.35,.05,np.abs(np.sin(t*stri))); inn=((n*(p-A([0,.17,-.195]))).sum(1)<0); r=mix(c2,c1,np.clip(.55+.5*n[:,1]+.7*nz(p,9,1),0,1)); r=mix(r,sheen,step(.35,1.0,.75*n[:,1]+.45*n[:,2]+.35*nz(p,5,4))*.72); r=mix(r,c2,gr*.75); r=mix(r,sheen,step(.016,.006,a[:,0])*.35); r=mix(r,'#8c7a5e',step(.30,.55,nz(p,17,6))*step(.27,.18,p[:,1])*.45); r=r*(.55*T_(p,n,'leather_old',.16,.6,1.45)+.45*T_(p,n,'horn',.14,.6,1.4)); r=mix(r,mix(sheen,'#b59a72',A([.45]))[0],step(.08,.4,k.cav)*.55); r=mix(r,'#0b0705',np.clip(-k.cav*1.4,0,.8)); r=r*(.72+.42*np.clip(n[:,1],0,1))[:,None]; g=np.where(inn,.1,.24-.1*gr); r=np.where(inn[:,None],mix(c2,belly,.35+.4*nz(p,20)),r); e=0*t
             if over: r,g,e=over(p,n,k,r,g,'shell_'+('l' if m>0 else 'r')); 
-            o=lit(p,n,k,r,g); return o[0],o[1],np.maximum(o[2]*.9,e)
+            o=lit(p,n,k,r,g); return o[0],o[1],np.maximum(o[2]*.9,e*.10)
         q.part('shell_'+s,sh,(-.02 if m>0 else -.30*W,.10,-.54),(.30*W if m>0 else .02,.42*el,.06),.0048,950,sp,rigid='shell_'+s,flesh=False,dens=1.2,bump=stria)
     # eyes: black beads that mirror the lamp above them
     for m,s in ((1,'l'),(-1,'r')):
         e=A([m*.104*hd,.198,.318]); L=unit(A([m*.75,.35,.75]))
-        q.mesh('eye_'+s,sphere('x',.031*hd,8,6).move(e[0],e[1]-.031*hd,e[2]),lambda p,n,k,i=(0 if m>0 else 1): (mix(mix('#16090a','#4a1712',step(.1,.4,worley(p*170)[0])*.8),glow[0] if i not in dead else '#6d675a',step(.62,.80,n@unit([0,.80,.60]))*step(.985,.93,n@unit([0,.80,.60]))),.97,step(.62,.80,n@unit([0,.80,.60]))*(.45 if i not in dead else 0)),rigid='head',dens=2.,shade=.4)
+        q.mesh('eye_'+s,sphere('x',.031*hd,8,6).move(e[0],e[1]-.031*hd,e[2]),lambda p,n,k,i=(0 if m>0 else 1): (mix(mix('#0a0606','#2c1512',step(.08,.35,worley(p*170)[0])*.8),mix(glow[2],'#8a7a68',A([.5]))[0],step(.84,.97,n@unit([0,.80,.60]))*.8),.6),rigid='head',dens=2.,shade=.4)
     # mandibles
     for s,m in (('l',1),('r',-1)):
         o=A([m*.052*hd,.160,.335]); P_=[o-[0,-.004,.03],o+[m*.022*jawL,0,.035*jawL],o+[m*.034*jawL,-.004,.085*jawL],o+[m*.014*jawL,-.010,.135*jawL],o+[-m*.030*min(jawL,1.3),-.008,.162*jawL]]
         M=tube('x',spline(P_,9),A([.030,.029,.027,.0245,.0215,.018,.0135,.0085,.0012])*jawT,9); M+=spikes([(o+[m*.030*jawL,-.004,.070*jawL],o+[-m*.012,-.006,.085*jawL],.014*jawT),(o+[m*.022*jawL,-.008,.112*jawL],o+[-m*.016,-.010,.122*jawL],.010*jawT)])
         q.mesh('mand_'+s,M,lambda p,n,k:(mix(mix('#1b0c0a',c1,.35+nz(p,20)),mix('#c08a4a','#e8d6a0',.5+nz(p,50)),step(.335+.105*jawL,.335+.165*jawL,p[:,2]+.02*nz(p,40))*.8)*(1-.5*step(.2,.5,nz(p,28,3)))[:,None]*T_(p,n,'horn',.09,.5,1.5),.35),rigid='mand_'+s,dens=1.4)
         if s in antlost: continue
-        a,b=A([m*.088*hd,.215,.335]),A([m*.215,.335,.435]); pa=spline([a-(b-a)*.12,a+[m*.05,.03,.02],a+(b-a)*.55+[0,.05,.0],b],8); M=tube('x',pa,[.011,.009,.0075,.008,.0065,.007,.006,.006],5)
+        a,b=A([m*.088*hd,.215,.335]),A([m*.215,.335,.435]); pa=spline([a-(b-a)*.12,a+[m*.05,.03,.02],a+(b-a)*.55+[0,.05,.0],b],12); M=tube('x',pa,[.012,.0095,.0070,.0088,.0066,.0084,.0062,.0078,.0058,.0072,.0055,.0065],7)
         if ant=='club': M+=sum([tube('x',[pa[-1]+[0,0,.0],pa[-1]+A([m*.030,.004+.018*j,.022-.012*j]),pa[-1]+A([m*.058,.0+.030*j,.030-.022*j])],[.006,.012,.004],4) for j in (-1,0,1)],Mesh())
         if ant=='feather':
-            for j in range(3,8):
-                for k_ in (-1,1): M+=spike(pa[j],pa[j]+A([m*.018,.052*k_*(1.15-.09*j),.022]),.0058,3)
+            for j in range(4,12):
+                for k_ in (-1,1): M+=spike(pa[j],pa[j]+A([m*.018,.052*k_*(1.15-.06*j),.022]),.0050,4)
         q.mesh('ant_'+s,M,lambda p,n,k:(mix('#2a120c',sheen,.3+nz(p,30)),.5),bones=['head','ant_'+s],p=4,dens=.8)
     # legs with spurs and hooks
     for n,m,i,R,K,An,T in legs:
@@ -262,7 +262,7 @@ def beetle(id,name,hp,note,S=.85,W=1.,hd=1.,el=1.,pr=1.,c1='#4a1410',c2='#120608
         q.mesh(n,tube('x',pth,A(rad)*f,8),lp,bones=[n+'a',n+'b',n+'c'],flesh=True,p=8,dens=.95,bump=lambda p:.0007*fbm(p*70,2))
         sp_=[(L(K,An,u),L(K,An,u)+unit(o2*.9+unit(An-K)*.7)*(.020+.022*u),.0085) for u in (.22,.36,.50,.64,.78,.92)]+[(L(K,An,.93)+sd*h*.012,L(K,An,.93)+sd*h*.022+unit(An-K)*.050,.0075) for h in (-1,1)]+[(L(An,T,.95),T+sd*h*.024+unit((T-R)*[1,0,1])*.030+[0,.004,0],.0062,(0,.008,0)) for h in (-1,1)]
         q.mesh(n+'_spurs',spikes(sp_,5),lambda p,n_,k:(mix('#0e0708','#6d4a2c',.35+nz(p,40)),.25),bones=[n+'a',n+'b',n+'c'],p=8,dens=.5); hr=np.random.default_rng(i); HP=A([L(K,An,u) for u in hr.uniform(.1,.95,26)]+[L(R,K,u) for u in hr.uniform(.2,.9,14)]); HN=rows(hr.normal(0,1,(40,3))-o2*.8); q.mesh(n+'_hair',hairs(HP+HN*.014,HN+unit(An-K)*.5,hr.uniform(.016,.034,40),.0013,seed=i),lambda p,n_,k:(mix('#1a0f0a','#8a6238',.4+nz(p,30)),.1),bones=[n+'a',n+'b',n+'c'],p=8,dens=.4)
-    a,b=A([.022,.140,.372]),A([.024,.045,.385]); M=tube('x',[a,a+(b-a)*.35,a+(b-a)*.7,b],[.010,.0045,.0040,.0085],5)+tube('x',[a+[-.050,.0,-.01],a+[-.052,-.035,-.005],a+[-.050,-.060,0]],[.008,.003,.006],4); q.mesh('drool',M,lambda p,n,k:(mix('#a9b04a','#7a2a1c',.35+nz(p,30)),1.),bones=['head','drool'],p=4,dens=.6)
+    a,b=A([.022,.140,.372]),A([.024,.045,.385]); M=tube('x',[a+[0,.012,-.008],a+(b-a)*.12,a+(b-a)*.4,a+(b-a)*.78,a+(b-a)*.90,b],[.012,.0052,.0020,.0018,.0044,.0008],7)+tube('x',[a+[-.050,.012,-.018],a+[-.051,-.006,-.008],a+[-.052,-.030,-.005],a+[-.050,-.052,0],a+[-.050,-.060,0]],[.010,.0042,.0016,.0034,.0006],7); q.mesh('drool',M,lambda p,n,k:(mix('#a9b04a','#7a2a1c',.35+nz(p,30)),1.),bones=['head','drool'],p=4,dens=.6)
     hr=np.random.default_rng(5); D=hr.normal(0,1,(260,3)); D[:,1]=-np.abs(D[:,1])*.6+.25; HP,HN=on_skin(bd,(0,.20,-.10),D*[1,1,1.6],.62); ok=(glands(HP)>1.3)&(HP[:,1]<.23); q.mesh('fringe',hairs(HP[ok],HN[ok],hr.uniform(.012,.030,ok.sum()),.0014,lean=(0,-.4,0),seed=8),lambda p,n,k:(mix('#24140c','#a8783f',.4+nz(p,30)),.1),bones=['hips','chest','head','abdomen'],p=8,dens=.4)                 # rust-coloured hair under the plates
     if extra: extra(c,q,legs)
     for n,m,i,*_ in legs: c.cut(n,n+'a',.16,r=.8)
@@ -304,7 +304,7 @@ def beetle_ember():
     def tail(c,q,legs):
         q.mesh('supper',tube('x',spline([(-.030,.150,.440),(.02,.150,.462),(.075,.120,.470),(.112,.080,.455),(.108,.050,.475),(.138,.040,.500)],9),[.020,.021,.020,.0175,.015,.012,.009,.006,.002],6),lambda p,n,k:(mix(c_scales(p,n,'#5f7d58','#26331f',.012),'#8a1f1a',step(.0,-.02,p[:,0]+.01)),.5),rigid='head',dens=1.1)
     def own(c,S,K,base,shells,mand,legs): clip(c,'sig_flare',2.,lambda P,t,u:seq(P,t,[(0,K()),(.5,{**K((0,.04,.02),(22,0,0),(-34,0,0),20,30),'abdomen':(-26,0,0)}),(1.4,{**K((0,.05,.03),(24,0,0),(-36,0,0),34,46),'abdomen':(-34,8,0)}),(2.,K())]))
-    return beetle('beetle_ember','Ember Bill',6,'Fire beetle, the handsome one. The lava lines on his shell are real. He was in the middle of a lizard.',S=.86,c1='#4d100c',c2='#0f0506',sheen='#a33a1c',jawL=1.75,jawT=1.15,over=ov,extra=tail,sty=dict(own=own))
+    return beetle('beetle_ember','Ember Bill',6,'Fire beetle, the handsome one. The fire on his shell is only paint, the lamps are not. He was in the middle of a lizard.',S=.86,c1='#4d100c',c2='#0f0506',sheen='#a33a1c',jawL=1.75,jawT=1.15,over=ov,extra=tail,sty=dict(own=own))
 def shell_y(x,z,W=1.,el=1.): return .170+.200*el*math.sqrt(max(.02,1-(x/(.232*W))**2-((z+.195)/.318)**2))
 def beetle_split():
     """half her shell is gone and the broken spear is still in her"""
