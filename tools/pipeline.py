@@ -253,7 +253,7 @@ def probes():
     P_=[];A=[];F=[]
     for n in ZONES:
         p=f'{BUILD}/probes_{n}.npz'
-        if os.path.exists(p): d=np.load(p); P_.append(d['p']);A.append(d['a']);F.append(d['f'])
+        if os.path.exists(p): d=np.load(p); L=((d['a'].astype(float)**2)+(d['f'].astype(float)**2)).mean((1,2)); q=d['p']; near=np.array([np.median(L[((q-c)**2).sum(1)<9]) for c in q]); ok=L>.1*near; P_.append(q[ok]);A.append(d['a'][ok]);F.append(d['f'][ok])   # samples buried inside things are black: drop them
     P_=np.vstack(P_).astype(np.float32); q=lambda c:np.concatenate([c,np.full((*c.shape[:-1],1),255,np.uint8)],-1); b=P_.tobytes()+q(np.vstack(A)).tobytes()+q(np.vstack(F)).tobytes(); json.dump(dict(n=len(P_)),open(f'{ROOT}/assets/probes.json','w')); wjson(f'{ROOT}/assets/probes.mesh.json',b); print('probes',len(P_))
 def world():
     """world.json incl. 2D potentially-visible sets by ray fans through rooms and door holes"""

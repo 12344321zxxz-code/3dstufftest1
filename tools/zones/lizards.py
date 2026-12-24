@@ -132,7 +132,8 @@ def build(z):
         z.shell(me,area)
     keepv(a,H)
     for p,n,rr,nm,col,pw,i in jobs:
-        z.put(rock_hole(rr,.52,i,.40),*(p+n*.01),yaw_to(n[0],n[2]),area=a,col='mesh',surface='stone'); fy=p[1]-rr*.80*1.25+.015; c=p-n*.13
+        z.put(rock_hole(rr,.52,i,.56),*(p+n*.01),yaw_to(n[0],n[2]),area=a,col='mesh',surface='stone'); fy=p[1]-rr*.80*1.25+.015; c=p-n*.13
+        t=np.linspace(0,2*pi,17); vr=np.vstack([np.stack([np.cos(t)*k,np.sin(t)*k*1.2,t*0-d_],1) for k,d_ in((rr*1.12,.03),(.55,.05),(.95,.12))]); z.put(Mesh().add('cave_wall',vr,[f for q_ in(0,17) for j in range(16) for f in([q_+j,q_+j+17,q_+j+18],[q_+j,q_+j+18,q_+j+1])],vr[:,:2]/4),*p,yaw_to(n[0],n[2]),area=a)      # backing behind the ragged cut
         if nm: z.prop(nm,c[0],fy,c[2],yaw_to(n[0],n[2])+r.uniform(-40,40),area=a)
         if nm=='star_brass':
             for k in range(4): z.prop('star_brass',c[0]+r.uniform(-.04,.04),fy+.02*k,c[2]+r.uniform(-.06,.06),k*70,area=a)

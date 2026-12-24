@@ -44,7 +44,8 @@ def build(z):
 
     # ================================================================ c29  stair up into the black jungle
     a='c29'; X0,X1,Q0,Q1=.76,2.28,-11.20,-4.94; xc=1.52; JY=1.2
-    for i in range(6): z.put(A.step_block(1.52,.56,.2,seed=i+3),xc,.2*i,-5.32-.538*(i+.5),0,col='mesh',area=a,surface='stone')
+    for i in range(6): z.put(A.step_block(1.52,.56,.2,seed=i+3),xc,.2*i,-5.32-.538*(i+.5),0,area=a)
+    th=math.atan2(1.2,3.228); n_=np.array([0,cos(th),sin(th)]); z.boxes.append(dict(c=np.array([xc,.60,-6.66])-n_*.15,h=np.array([.80,.15,3.444/2]),q=quat(rotmat(math.degrees(th),0,0)),surface='stone'))      # smooth ramp half way up the treads: no stumbling
     z.put(A.arch_portal(1.12,2.26,.42,'stone',3,fill=(1.52,2.44)),xc,0,Q1+.02,0,area=a)
     z.put(A.rib(1.52,4.25-.02,'flat',.26,seed=2,legs=False),xc,0,-6.3,0,area=a); z.put(A.rib(1.52,3.05,'flat',.26,seed=5,legs=False),xc,JY,-8.75,0,area=a)
     for i in range(9):                                                              # the jungle mouth: black roots grown round the last arch
@@ -80,10 +81,10 @@ def build(z):
     for i in range(len(prof)-1):
         for j in range(n): b=(j+1)%n; Fc+=[[i*n+j,i*n+b,(i+1)*n+b],[i*n+j,(i+1)*n+b,(i+1)*n+j]]
     ch=Mesh().add('cave_wet',V,Fc,np.zeros((len(V),2))).boxuv(); v,f,u=ch.parts['cave_wet']; v2=v[f]; nn=np.cross(v2[:,1]-v2[:,0],v2[:,2]-v2[:,0]); z.put(ch if nn[:,1].mean()<0 else ch.flip(),0,0,0,area=a); z.put(ch.flip() if nn[:,1].mean()<0 else ch,0,.02,0,area=a)
-    z.light(px,LY,pq,(1,.80,.42),2100,.10,'A',0,24,'chalice',glow=False)
-    z.light(px,TOP-.5,pq,GOLD,5,.1,'A',.9,9,'chalice'); z.light(px,3.9,pq+.1,GOLD,34,.35,'A',0,13,'chalice',glow=False)      # lit dust in the beam throws gold up at the smiling face
+    z.light(px,LY,pq,(1,.80,.42),3000,.10,'A',0,24,'chalice',glow=False)
+    z.light(px,TOP-.5,pq,GOLD,5,.1,'A',.9,9,'chalice'); z.light(px,4.3,pq+.1,GOLD,78,.35,'A',0,13,'chalice',glow=False)      # lit dust in the beam throws gold up at the smiling face
     z.light(px,JY+1.62,pq,(1,.86,.55),1.6,.04,'A',.14,4,'chalice')
-    z.fx('shaft',px,TOP-.1,pq,(2.5,TOP-JY,2.5),(1,.80,.40),1.6,name='chalice'); z.fx('shaft',px,TOP-.1,pq,(1.3,TOP-JY,1.3),(1,.90,.60),1.,name='chalice'); z.fx('motes',px,3.4,pq,(2.6,4.6,2.6),(1,.85,.45),1.2,name='chalice'); z.fx('mist',px,JY+.25,pq,(3.6,.5,3.6),(1,.85,.55),.6,name='chalice')
+    z.fx('shaft',px,TOP-.1,pq,(2.6,TOP-JY,2.6),(2.3,1.65,.72),2.0,name='chalice'); z.fx('shaft',px,TOP-.1,pq,(1.3,TOP-JY,1.3),(2.4,1.95,1.1),1.,name='chalice'); z.fx('motes',px,3.4,pq,(2.6,4.6,2.6),(1,.85,.45),1.2,name='chalice'); z.fx('mist',px,JY+.25,pq,(3.6,.5,3.6),(1,.85,.55),.6,name='chalice')
     # --- gaps to the rivers: rock face on this side, barred culvert on the east river's side (trogs built the west one)
     def rockface(x0,q0,q1,y0,y1,s,seed):
         ny,nq=11,14; V=[];Fc=[]
@@ -135,7 +136,7 @@ def build(z):
         if free(np.array([[x,6.,q]]))[0] or not c[0][0]: continue
         z.put(PL.vine_hang(L,i),x,c[1][0][1]+.05,q,area=a)
     # --- undergrowth: shoulder, waist and knee high. big leaves lean over the path near the stair
-    hero=[(2.42,-12.25,0,2.4),(-.75,-11.95,5,2.1),(1.02,-13.75,2,1.7),(-1.30,-13.35,3,2.5),(1.55,-14.95,5,1.9),(-1.15,-14.85,0,2.2),(-2.2,-15.0,8,2.4),(3.1,-13.4,3,2.6),(4.0,-14.7,10,2.2),(3.35,-11.95,2,1.8),(5.6,-12.1,1,1.9),(-2.7,-13.9,6,1.7),(3.0,-14.9,1,1.3),
+    hero=[(2.42,-12.25,0,2.4),(-.75,-11.95,5,2.1),(1.02,-13.75,2,1.7),(-1.30,-13.35,3,2.5),(-1.15,-14.85,0,2.2),(-2.2,-15.0,8,2.4),(3.1,-13.4,3,2.6),(4.0,-14.7,10,2.2),(3.35,-11.95,2,1.8),(5.6,-12.1,1,1.9),(-2.7,-13.9,6,1.7),(3.0,-14.9,1,1.3),
           (-2.9,-19.7,0,2.1),(-2.7,-24.2,3,2.6),(4.55,-24.4,1,1.6),(6.35,-24.6,0,2.3),(6.4,-21.2,2,1.6),(4.85,-18.35,5,1.7),(3.6,-28.5,3,2.7),(-.6,-28.6,0,2.0),(-3.0,-26.3,1,2.0),(-2.9,-16.0,9,1.5)]
     taken=[]
     for i,(x,q,sp,h) in enumerate(hero):
@@ -154,7 +155,7 @@ def build(z):
         m=PL.mushroom_cluster(seed,'glow',4,sz,.20).remat('moss_glow',mat).remat('moss','soil_black').remat('mushroom_stem','bone'); y=F(x,q); z.put(m,x,y-.01+h,q,seed*50,area=a); z.light(x,y+.42+h,q,col,power,.10,'A',.24,5,'fungi'); z.fx('fireflies',x,y+.7+h,q,(1.3,1.0,1.3),col,.35)
     for i,(x,q,c,p,s) in enumerate(((-.95,-13.95,TEAL,2.6,1.5),(2.35,-13.1,VIOLET,2.6,1.4),(-2.3,-16.4,VIOLET,3.2,2.0),(4.45,-15.2,TEAL,3.0,1.8),(-2.35,-20.4,TEAL,4.2,2.2),(5.15,-19.0,VIOLET,3.4,1.8),(6.25,-23.4,TEAL,4.0,2.1),(4.5,-26.9,VIOLET,3.8,2.0),(-1.7,-24.5,VIOLET,3.6,2.0),(.2,-27.8,TEAL,3.8,1.7),(5.9,-13.6,TEAL,3.0,1.8))): fungi(x,q,c,'crystal_blue' if c==TEAL else 'glass_purple',p,i+1,s)
     # cold light from a second crack far behind him: everything black gets an edge
-    z.light(1.6,9.6,-26.6,(.26,.60,1),46,.5,'A',0,16,'backlight',glow=False); z.fx('shaft',1.9,12.4,-27.2,(2.6,10.5,2.0),(.30,.55,.95),1.2)
+    z.light(1.6,9.6,-26.6,(.26,.60,1),46,.5,'A',0,16,'backlight',glow=False); z.fx('shaft',1.9,12.4,-27.2,(2.6,10.5,2.0),(.45,.85,1.5),1.4)
     z.light(-2.9,7.6,-19.6,(.24,.62,.95),9,.35,'A',0,9,'rim',glow=False); z.light(6.3,7.4,-20.6,(.40,.40,1),9,.35,'A',0,9,'rim',glow=False); z.light(5.6,5.2,-12.6,(.24,.80,.85),6,.3,'A',0,8,'rim',glow=False); z.light(-2.6,5.0,-13.6,(.30,.60,1),6,.3,'A',0,8,'rim',glow=False)
     # --- soil, roots, walls
     for i in range(15):
@@ -237,7 +238,7 @@ def build(z):
     z.swap(a,'floor','stone_floor'); RT.cards_on_surface(z,a,['algae_hang'],26,(.25,.7),'ceil',5,clear=2.0,mind=.4); RT.moss_patches(z,a,10,6,size=(.2,.5),where='wall|ceil',mat='algae')
     for i in range(6): fd('decal_puddle' if i%2 else 'decal_slime',14.6+r.uniform(-1.6,1.6),-18.8+r.uniform(-1.9,1.9),r.uniform(.8,1.6),r.uniform(.7,1.3),i*70,0,a)
     for i,(x,q,n,s,l) in enumerate(((12.72,-21.05,3,1,2),(13.45,-20.95,2,5,2),(16.35,-21.05,3,3,3),(12.78,-19.65,2,8,2),(12.72,-17.95,3,6,2),(16.32,-19.55,3,9,3),(16.35,-18.0,2,4,1),(15.05,-17.1,2,7,2))): candles(x,0,q,n,s,1.5 if l==2 else 1.8,'wax_white' if i%3 else 'wax_red',l,a,1.05)
-    z.light(14.65,2.86,-18.9,ICE,8,.25,'A',0,7,'shaft',glow=False); z.put(A.iron_grate(.72,.72,3),14.65,H-.03,-18.55,0,rx=-90,area=a); z.fx('shaft',14.65,3.0,-18.9,(1.0,2.95,1.0),(.42,.65,1),1.3); z.fx('motes',14.65,1.5,-18.9,(1.5,2.4,1.5),(.7,.85,1),.8); z.light(12.0,2.55,-20.6,GREEN,1.4,.1,'A',0,4,'slime',glow=False); z.light(17.2,2.5,-17.4,TEAL,1.6,.1,'A',0,4,'slime',glow=False)
+    z.light(14.65,2.86,-18.9,ICE,8,.25,'A',0,7,'shaft',glow=False); z.put(A.iron_grate(.72,.72,3),14.65,H-.03,-18.55,0,rx=-90,area=a); z.fx('shaft',14.65,3.0,-18.9,(1.0,2.95,1.0),(.42,.65,1),1.3); z.fx('motes',14.65,1.5,-18.9,(1.5,2.4,1.5),(.7,.85,1),.8); z.light(12.3,2.5,-20.6,GREEN,.6,.1,'A',0,4,'slime',glow=False); z.light(17.2,2.5,-17.4,TEAL,1.6,.1,'A',0,4,'slime',glow=False)
     for x,q in ((13.4,-17.8),(15.9,-20.4),(14.3,-20.0),(12.3,-18.9)): z.fx('drip',x,H-.02,q,(.15,0,.15),rate=.9)
     for i,(n,x,q) in enumerate((('chalice_silver',13.05,-21.05),('coin_silver',13.2,-20.75),('coin_gold',13.55,-20.7),('coin_silver',16.4,-20.75),('bu_vase_wilted',12.75,-20.7),('bu_vase_wilted',16.15,-19.2),('bracelet',16.4,-18.35),('gem_emerald',12.85,-18.55),('ring_silver',15.35,-17.0),('crown_small',14.0,-20.78),('candle_tall',12.9,-17.55),('candle_tall',16.0,-17.5),('mirror_hand',16.55,-20.55),('rock_small_b',14.9,-16.35),('fruit_black',13.75,-20.75),('bowl',12.65,-19.1),('key_iron',12.9,-16.45),('glove_leather',15.0,-19.9),('box_silver',16.3,-16.45),('stone_small',14.0,-17.5),('torch_dead',14.95,-20.2),('coin_copper',15.5,-20.2))): z.prop(n,x,0,q,r.uniform(0,360),area=a)
     z.put(A.floor_slab_loose(3),14.95,.0,-19.6,30,area=a); z.put(A.rubble_pile(.38,4,n=9),12.05,0,-17.42,0,area=a); fd('decal_crack_2',15.35,-19.3,1.3,1.2,0,0,a)
@@ -269,8 +270,7 @@ def build(z):
         z.prop('candlestick_snake',x,by if False else (.138 if abs(x-cx)<1.65 and abs(q-cq)<1.0 else 0),q,(120,60,-120,-60,45,-45)[i],area=a); y0=.138 if abs(x-cx)<1.65 and abs(q-cq)<1.0 else 0
         t=rad((120,60,-120,-60,45,-45)[i]); wx,wq=x+sin(t)*CR.SNAKE_TOP[2],q+cos(t)*CR.SNAKE_TOP[2]
         if l: z.fx('flame',wx,y0+CR.SNAKE_TOP[1]-.004,wq,(.028,.062,.028),(1,.8,.5)); z.light(wx,y0+CR.SNAKE_TOP[1]+.10,wq,FIRE,3.4,.035,'F',.24,5,'candle')
-        elif i<4 or True: z.put(card('cobweb_sheet',.55,.7),x,y0+.35,q,r.uniform(0,180),area=a)
-    z.light(cx+.1,2.92,cq-.05,ICE,8,.16,'A',0,7,'beam',glow=False); z.fx('shaft',cx+.1,3.02,cq,(1.3,2.7,.9),(.30,.46,.72),1.0); z.put(A.iron_grate(.7,.7,5),cx+.1,H-.03,cq+.35,0,rx=-90,area=a); z.fx('dust',cx,1.5,cq,(3,2.4,2.4),(.9,.95,1),1.2)
+    z.light(cx+.1,2.92,cq-.05,ICE,10,.16,'A',0,7,'beam',glow=False); z.fx('shaft',cx+.1,3.02,cq,(1.3,2.7,.9),(.55,.82,1.25),1.2); z.put(A.iron_grate(.7,.7,5),cx+.1,H-.03,cq+.35,0,rx=-90,area=a); z.fx('dust',cx,1.5,cq,(3,2.4,2.4),(.9,.95,1),1.2)
     z.light(13.6,1.9,-24.3,(.35,.55,1),1.6,.15,'A',0,4,'seep',glow=False); z.light(20.0,1.8,-27.0,(.45,.40,1),1.6,.15,'A',0,4,'seep',glow=False)
     # grave goods in heaps, urns along the walls
     z.put(LT.chest(True,False,.70,.42,.32,4),14.0,0,-27.78,20,col='box',area=a); z.put(LT.coin_pile(.34,3,n=60),14.95,0,-27.55,area=a) if LT.coin_pile(.34,3,n=60).tris()<3500 else None
@@ -280,7 +280,7 @@ def build(z):
     for i in range(11): fd('decal_dust',X0+.7+(X1-X0-1.4)*((i*.37)%1),Q0+.6+(Q1-Q0-1.2)*((i*.61)%1),r.uniform(1.3,2.2),r.uniform(1.2,1.9),i*50,0,a)
     fd('decal_dust',cx,cq+.78,2.6,.5,0,by,a); fd('decal_crack_1',14.9,-25.2,1.5,1.4,30,0,a); fd('decal_crack_3',19.6,-26.0,1.2,1.1,80,0,a)
     web(X0,Q0,45,1.4,H,a); web(X1,Q0,-45,1.3,H,a); web(X1,Q1,-135,1.4,H,a); web(X0,Q1,135,1.2,H,a)
-    for i,(p0,p1,s0,s1) in enumerate((((16.2,1.38,-26.9),(16.9,1.02,-26.3),.9,.55),((19.5,1.3,-26.8),(18.9,1.0,-26.3),.8,.5),((16.4,2.75,-26.8),(16.9,1.0,-26.35),.7,.9),((20.6,2.3,-26.6),(19.5,1.4,-26.85),.9,.7),((14.4,2.7,-27.9),(14.0,1.35,-27.75),1.,.6))):      # sheets of web between things
+    for i,(p0,p1,s0,s1) in enumerate((((19.5,1.3,-26.8),(18.9,1.0,-26.3),.8,.5),((20.6,2.3,-26.6),(19.5,1.4,-26.85),.9,.7),((14.4,2.7,-27.9),(14.0,1.35,-27.75),1.,.6))):      # sheets of web between things
         p0,p1=np.array(p0),np.array(p1); up=np.array([0,1.,0]); m=quad('cobweb_sheet',p0-up*s0*.5,p1-up*s1*.5,p1+up*s1*.4,p0+up*s0*.4,3,3,uv='fit').map(lambda v:v-np.stack([v[:,0]*0,.06*np.sin(np.clip((v[:,0]-min(p0[0],p1[0]))/(abs(p1[0]-p0[0])+1e-6),0,1)*math.pi),v[:,0]*0],1)); z.put(m,0,0,0,area=a)
     RT.cards_on_surface(z,a,'cobweb_sheet',14,(.35,.9),'ceil',6,clear=1.95,mind=.5); RT.cards_on_surface(z,a,list(RT.ROOT_CARDS),9,(.3,.7),'ceil',7,clear=2.0)
     z.sound('wind_tunnel_far',cx,1.5,cq,.35,3); z.sound('stone_murmur',cx,1,cq,.35,2); z.mood(a,(.012,.016,.028),2.5,15,'amb_crypt',.8)

@@ -23,8 +23,8 @@ def build(z):
     k=Kit(z,3); r=k.r; pt=lambda px,py,y=1.:np.array([P(px,py)[0],y,P(px,py)[1]]); dv=lambda yw,p=0:np.array([sin(yw)*cos(p),sin(p),cos(yw)*cos(p)])
     # ================================================================ a1  bottom of the shaft
     a='a1'; sx,sz=P(*WD.SHAFT['px'])
-    z.light(sx,5.75,sz,COOL,120,.22,'A',0,9,'dusk',glow=False); z.light(sx+.05,2.75,sz,(.20,.42,1),6,.25,'A',0,6,'dusk2',glow=False)
-    z.fx('shaft',sx,5.9,sz,(1.15,5.8,1.15),(.45,.66,1),1.8); z.fx('falling_leaves',sx,2.4,sz,(.9,4.2,.9),rate=1.5); z.fx('motes',sx,1.5,sz,(1.5,2.8,1.5),(.6,.8,1),1.6); z.fx('dust',sx+.6,1.2,sz-.2,(3.4,2,3),(.6,.8,1),.8); z.fx('drip',sx+.3,5.4,sz+.2,(.2,0,.2),rate=.5)
+    z.light(sx,5.75,sz,COOL,170,.22,'A',0,9,'dusk',glow=False); z.light(sx+.05,2.75,sz,(.20,.42,1),9,.25,'A',0,6,'dusk2',glow=False)
+    z.fx('shaft',sx,5.9,sz,(1.15,5.8,1.15),(1.3,2.1,3.4),2); z.fx('falling_leaves',sx,2.4,sz,(.9,4.2,.9),rate=1.5); z.fx('motes',sx,1.5,sz,(1.5,2.8,1.5),(.6,.8,1),1.6); z.fx('dust',sx+.6,1.2,sz-.2,(3.4,2,3),(.6,.8,1),.8); z.fx('drip',sx+.3,5.4,sz+.2,(.2,0,.2),rate=.5)
     z.put(RT.root_ladder(6.2,3,.62,'root_bark',270),sx,0,sz,0,area=a)
     z.put(heapmesh('leaf_litter',1.02,.90,.11,2,15),sx+.03,z.floor(sx,sz)-.012,sz,0,area=a)
     for i in range(16):
@@ -96,7 +96,7 @@ def build(z):
     # (seed, compass from the middle: 0 south 90 east, up, size, roll, light power, light side)
     faces=((7,2,6,4.0,3,2.0,-.45),(10,226,4,3.5,-4,1.8,.40),(1,125,4,2.7,-3,1.3,.3),(9,47,4,2.7,7,1.0,-.2),(0,-39,4,2.8,-6,1.3,.2),(3,197,2,2.3,6,.0,0),(4,72,-2,1.7,-5,0,0),(6,-64,4,2.0,9,0,0),(5,-20,-24,1.25,-12,0,0),(3,25,-26,1.3,14,0,0),(8,248,18,1.9,-9,0,0),(5,206,-32,1.1,9,0,0),(4,24,24,1.35,-16,0,0),(6,-19,25,1.4,12,0,0),(11,24,52,1.9,5,0,0),(2,222,54,2.1,-6,0,0),(4,118,56,1.5,8,0,0),(9,-48,50,1.8,-10,0,0),(6,146,-24,1.0,-8,0,0),(3,60,30,1.1,18,0,0))
     for i,(sd,yw,pi_,s_,rl,pw,side) in enumerate(faces):
-        try: p,n,M=k.press(lite(ST.root_face(sd),.34 if s_<1.5 else .5 if s_<2.4 else .85).remat('root_bark','bone_old').uvscale(.6),C,dv(yw,pi_),s_,.02*s_,rl,a,.10*s_,lean=.8 if pi_<40 else 1)
+        try: p,n,M=k.press(lite(ST.root_face(sd),.34 if s_<1.5 else .5 if s_<2.4 else 1.).remat('root_bark','bone_old').uvscale(.6),C,dv(yw,pi_),s_,.02*s_,rl,a,.10*s_,lean=.8 if pi_<40 else 1)
         except Exception as e: print('face',i,e); continue
         if pw:                                       # each big face is lit from below by the moss at its feet
             d=np.array([n[0],0,n[2]]); d/=np.linalg.norm(d); e=np.array([d[2],0,-d[0]]); o=p+d*(.20+.17*s_)+e*side; k.moss(np.array([o[0],.8,o[2]]),(0,-1,0),.13+.05*s_,0,seed=31+i); z.light(o[0],z.floor(o[0],o[2])+.26,o[2],(GREEN,(.55,1,.22),TEAL)[i%3],pw*1.45,.06,'A',0,4,'moss',glow=False)

@@ -324,5 +324,7 @@ def a9(z):
     z.put(KT.scatter_bones(.45,9,4,.1,.3),*az(cx,cz,176,1.85)[:1],0,az(cx,cz,176,1.85)[1],area=A); fdecal(z,'decal_blood_drag',-25.95,15.55,.5,1.5,80,3,A); scat(z,A,['tr_bone_b','tr_bone_c','bone_none'][:2],4,6)
     z.fx('dust',cx,1.2,cz,(3,1.8,3),(1,.35,.25),.9); z.sound('stone_murmur',cx-1,1.5,cz-.8,.4,1.4); z.sound('candle_flutter',qx,.8,qz,.3,1.)
     # overlit in the first look: calmer flames, so the glowing moss and the shadows get their say
-    K={'a6':1.0,'a7':1.0,'a8':.8,'a9':1.0}
-    for l in z.lights: l['i']*=K.get(area_at(l['p'][0],l['p'][2]),1) if l['g']=='F' else 1
+    K={'a6':.6,'a7':.62,'a8':.5,'a9':.8,'c67':.6,'c78':.6,'c89':.65}
+    for l in z.lights:
+        if l['g']=='F': l['i']*=K.get(area_at(l['p'][0],l['p'][2]),1); l['c']=[l['c'][0],l['c'][1]*.98+.03,l['c'][2]*1.0+.08] if l['c'][1]>.5 else l['c']
+        else: l['i']*=2.4 if l['name'] in('gloom','seep') else 1.3        # cool shadows against the warm lamps

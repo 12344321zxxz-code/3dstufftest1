@@ -30,7 +30,7 @@ def folded_rug(R=1.95,s0=.62,seed=0):
     sheet_(np.linspace(-R*.999,s0,26),lambda x,z:np.stack([x,bump(x,z)+.03*np.clip((z-s0+.12)/.12,0,1)**2,z],1),'rug_circle',False,pic)
     def fl(x,z):                                   # roll over at s0, then lie back, slightly lifted and wavy at the free edge
         t=z-s0; r0=.035; a=np.minimum(t/r0,math.pi); q=np.clip(t-math.pi*r0,0,None); e=q/(R-s0); return np.stack([x*(1+.02*e),.028+r0*(1-np.cos(a))+bump(x,s0-q)*.6+e**2*(.05+.035*np.sin(x*5+1)),s0+r0*np.sin(a)-q],1)
-    ss=np.concatenate([s0+np.linspace(0,.11,7),np.linspace(s0+.17,R*.995,12)]); sheet_(ss,fl,'cloth_red_felt',False,lambda x,z:np.stack([x,z],1)/tile('cloth_red_felt')*.6); return m
+    ss=np.concatenate([s0+np.linspace(0,.11,7),np.linspace(s0+.17,R*.995,12)]); sheet_(ss,fl,'cloth_red_felt',True,lambda x,z:np.stack([x,z],1)/tile('cloth_red_felt')*.6); return m
 def floor_candelabrum(h=1.38,arms=4,seed=0,mat='iron_cast'):
     """standing iron candle tree. returns mesh, wick tips"""
     from props._kit import candle as cn,torus
@@ -48,6 +48,17 @@ def lectern():
 def magnifier():
     from props._kit import torus
     return torus('brass',.052,.0055,18,6,'y').move(0,.008,0)+cyl('glass_clear',.050,.004,18).move(0,.006,0)+tube('wood_dark',[(0,.009,.056),(0,.010,.10),(0,.011,.17)],[.006,.010,.009],7)
+def web3d(w=1.4,h=1.1,seed=0,n=13,rings=9,r=.0028):
+    """real orb web of thin threads in the xy plane, centre of the box at the origin"""
+    g=np.random.default_rng(seed); c=np.array([g.uniform(-.12,.12)*w,g.uniform(-.05,.12)*h,0]); m=Mesh(); E=[]
+    for i in range(n):
+        a=2*math.pi*(i+g.uniform(-.28,.28))/n; d=np.array([math.cos(a),math.sin(a),0]); L=min((w/2-c[0]*np.sign(d[0]))/max(abs(d[0]),1e-3),(h/2-c[1]*np.sign(d[1]))/max(abs(d[1]),1e-3)); e=c+d*L+[0,0,g.uniform(-.06,.06)]; E.append(e); m+=tube('wax_white',[c,(c+e)/2+[0,-.012,.01],e],r,3,cap=False)
+    for k in range(rings):
+        t=.10+.80*((k+1)/rings)**1.15
+        for i in range(n):
+            if g.random()<.10+.02*k: continue
+            a,b=c+(E[i]-c)*(t+.012*i/n),c+(E[(i+1)%n]-c)*(t+.012*(i+1)/n); m+=tube('wax_white',[a,(a+b)/2*.985+c*.015+[0,-.012,0],b],r*.7,3,cap=False)
+    return m
 def silk_bundle(L=.7,r=.13,seed=0):
     """something wrapped in silk, hangs from the origin"""
     m=lathe('cloth_linen',[(0,-L),(r*.45,-L*.98),(r*.9,-L*.82),(r,-L*.62),(r*.72,-L*.42),(r*.80,-L*.30),(r*.4,-L*.14),(.012,-L*.05),(.006,0)],11).jitter(.022,9,seed); g=np.random.default_rng(seed)
@@ -122,7 +133,7 @@ def build(z):
     # glowing fungus tank behind the jars: the light that makes them readable
     n1=A.wall_niche(.95,.85,.24,'statue_stone',2,'moss'); X,Y,Q,yw=z.on_wall(tx,tq,-90,1.2,0); z.put(n1,X,.72,Q,yw,area=a); z.put(PL.mushroom_cluster(4,'glow',12,1.2,.24).scale(1.1,1.2,.55),X+.10,.79,Q-.18,0,area=a); z.put(PL.mushroom_cluster(9,'glow',9,1.0,.2).scale(1.1,1.2,.55),X+.10,.79,Q+.24,0,area=a)
     for i,(dy,dq,s_) in enumerate(((.42,-.10,.17),(.22,.27,.12),(.62,.14,.10),(.18,-.33,.11),(.50,-.34,.07))): z.put(PL.patch_free('moss_glow',s_,.05,i).rot(90,0,0),X+.012,.78+dy,Q+dq,90,area=a)
-    z.light(X+.34,1.06,Q-.34,SICK,1.3,.10,'A',.0,5,'fungus',glow=False); z.light(X+.34,1.06,Q+.36,SICK,1.3,.10,'A',.0,5,'fungus',glow=False); z.light(tx+.9,2.35,tq+1.0,(.35,.55,1),1.4,.2,'A',0,5,'cold',glow=False)
+    z.light(X+.34,1.06,Q-.34,SICK,1.7,.10,'A',.0,5,'fungus',glow=False); z.light(X+.34,1.06,Q+.36,SICK,1.7,.10,'A',.0,5,'fungus',glow=False); z.light(tx+.9,2.35,tq+1.0,(.35,.55,1),1.4,.2,'A',0,5,'cold',glow=False)
     z.put(block('wood_dark',.22,.12,1.45,.01,4),tx-.30,ty,tq,0,area=a); z.solid(tx-.30,ty,tq,.22,.12,1.45,0,'wood')                 # little riser for the back row
     n=0
     for row,(dx,y,cnt) in enumerate(((-.30,ty+.12,9),(-.13,ty,8),(.03,ty,7),(.20,ty,5))):
@@ -131,10 +142,10 @@ def build(z):
             if row==2 and abs(dq)<.12 or row==3 and dq>.15: continue
             z.prop('jar_tinyperson' if (i+row)%6 else ('jar_empty','jar_teeth')[row%2],tx+dx+r.uniform(-.015,.015),y,tq+dq,r.uniform(60,120),area=a); n+=1
     k.set([('bottle_green',tx+.06,ty,tq+.01,20),('scroll',tx+.24,ty,tq+.62,70),('book_open',tx+.22,ty,tq+.32,90),('candle_stub',tx+.34,ty,tq+.80,0),('jar_empty',tx+.36,ty,tq-.78,40,0,87)],a); z.put(magnifier(),tx+.36,ty+.002,tq+.10,70,area=a); z.trigger('sign',p=[tx,ty+.15,tq-.35],r=.4,text='Dozens of jars. In each, a person one inch tall')
-    k.candle(tx+.36,ty,tq-.42,.10,.018,3,'wax_red',True,1.6,a,4)                                                               # warm accent
+    k.candle(tx+.36,ty,tq-.42,.10,.018,3,'wax_red',True,2.6,a,4); z.light(tx+.62,1.55,tq-.05,(.80,1,.52),2.6,.18,'A',0,3.5,'fungus spill',glow=False)                                                               # warm accent
     ch=F.chair_plain(4,.16); 
     for i,(dx,dq,yw) in enumerate(((.30,-.62,200),(.38,-.56,250))): z.put(ch,tx+dx,ty,tq+dq,yw,area=a)
-    z.put(F.stool('3-leg',3,.10).scale(1.2),tx+.27,ty,tq-.54,0,area=a); z.put(F.bed_double(1.5,2.0,'fancy',2).scale(.085),tx+.36,ty,tq-.25,100,area=a)
+    z.put(F.stool('3-leg',3,.45).scale(.17),tx+.27,ty,tq-.54,0,area=a); z.put(F.bed_double(1.5,2.0,'fancy',2).scale(.085),tx+.36,ty,tq-.25,100,area=a)
     for i,(yf,dx) in enumerate(((180,.65),(0,.65))):                    # shelves with more of them, north and south
         X,Y,Q,yw=z.on_wall(tx+dx,tq,yf,1.2,0); z.put(F.shelf_wall(.92,2,i+3),X,.92,Q,yw,area=a); e=np.array([cos(yw),-sin(yw)]); f=np.array([sin(yw),cos(yw)])
         for s_ in range(2):
@@ -159,7 +170,7 @@ def build(z):
     for yf,s_ in((180,0),(0,1)):                                       # the two mirrors
         X,Y,Q,yw=z.on_wall(P(424,0)[0],1.9,yf,1.2,.01); z.put(F.mirror_frame('mirror_haunted',.92,1.72,'gold',s_).remat('gold','silver').remat('brass','silver'),X,.62,Q,yw,area=a); f=np.array([sin(yw),cos(yw)]); z.light(X+f[0]*.45,1.55,Q+f[1]*.45,SILV,2.0 if s_ else 1.4,.22,'A',0,5,'mirror',glow=False); z.trigger('sign',p=[X,1.5,Q],r=.5,text='The face in the glass is not yours'); z.fx('motes',X+f[0]*.4,1.4,Q+f[1]*.4,(1,1.6,.5),(.6,.8,1),.7)
         for sg in(-1,1): z.put(A.corbel(.18,.22,.18,'statue_stone',s_+sg+2),X+sg*.72,.98,Q,yw,area=a); k.candle(X+sg*.72,1.20 if 0 else .985,Q+f[1]*.10,.10+.03*sg,.018,s_*3+sg,'wax_white',bool(s_) or sg>0,.9,a,3,.14)
-    z.light(px_-.75,2.86,pq+.35,SILV,4.6,.10,'A',0,6,'moonshaft',glow=False); z.fx('shaft',px_-.45,3.0,pq+.2,(1.1,2.8,1.0),(.6,.75,1),1.3)
+    z.light(px_-.75,2.86,pq+.35,SILV,4.6,.10,'A',0,6,'moonshaft',glow=False); z.fx('shaft',px_-.45,3.0,pq+.2,(1.1,2.8,1.0),(1.3,1.7,2.4),1.6)
     z.put(A.iron_grate(.8,.62,2).rot(90,0,0),px_-.55,3.02,pq+.35,0,area=a); z.put(A.rib(1.47,3.05,'flat',seed=6),X1-.02,0,mq,90,area=a) if 0 else None
     z.put(A.ceiling_beam(X1-X0+.2,.22,.24,'wood_grey',2),mx,H+.01,2.55,0,area=a); z.put(A.ceiling_beam(X1-X0+.2,.22,.24,'wood_grey',4),mx,H+.01,-.02,0,area=a)
     PL.cover_ivy(z,a,.30,3,False,'wall',mat='ivy_green',size=(.45,.9),away=[(P(424,0)[0],Q0,.75),(P(424,0)[0],Q1,.75),(X0,mq,.8),(X1,mq,.8)])
@@ -181,7 +192,8 @@ def build(z):
     for x,q,yw in ((ax-.18,mq-w/2,-45),(ax-.18,mq+w/2,-135),(ax+.18,mq-w/2,45),(ax+.18,mq+w/2,135),(X1,mq-w/2,-45),(X1,mq+w/2,-135)): web(x,3.04,q,yw,1.0,a)
     for i,(dx,dq,L,r_) in enumerate(((-.55,.38,.85,.13),(-.95,-.40,.62,.10),(-1.4,.42,.48,.08),(.60,-.40,.95,.14),(1.05,.38,.55,.09),(.45,.46,.36,.06))): z.put(silk_bundle(L,r_,i),ax+dx,3.05,mq+dq,i*60,area=a); 
     z.put(silk_bundle(1.0,.17,9).rot(0,0,78),ax+1.75,.10,mq-.42,8,area=a)
-    z.light(ax-.7,2.5,mq,(.62,.86,.90),1.5,.15,'A',0,4,'web',glow=False); z.light(ax+1.1,2.45,mq,(.55,.95,.75),1.6,.15,'A',0,5,'web',glow=False); k.torch(X1-1.05,mq,180,1.72,4.2,a,6)
+    for i,(dx,y,w_,h_,yw,rx) in enumerate(((-.27,2.42,1.38,1.20,90,4),(-.80,2.62,1.36,1.0,84,34),(.30,2.44,1.38,1.16,90,-4),(1.0,2.72,1.3,.9,96,-42))): z.put(web3d(w_,h_,i+2),ax+dx,y,mq,yw,rx,area=a)
+    z.light(ax-.75,2.35,mq,(.62,.86,.90),2.2,.15,'A',0,4,'web',glow=False); z.light(ax+1.1,2.45,mq,(.55,.95,.75),1.6,.15,'A',0,5,'web',glow=False); k.torch(X1-1.05,mq,180,1.72,4.2,a,6)
     k.paths=[[(X0,mq),(X1,mq)]]
     k.heap(('bone_long','skull_human','bone_rib','bone_vertebra','tr_rag_a','bone_jaw','bone_hand','skull_rat'),ax-.65,mq,.85,11,95,a,margin=.06); k.heap(('bone_rib','bone_long','skull_gnome','tr_blade_c','bone_vertebra','boot_leather'),ax+.9,mq,.9,8,96,a,margin=.06); k.heap(('rock_small_b','rock_small_a','arrow','stick'),X0+1,mq,1.0,6,97,a,margin=.06); k.heap(('rock_small_b','coin_silver','bone_vertebra'),X1-1.4,mq,1.0,6,98,a,margin=.06)
     for m,x,yf,h,s_ in (('decal_water_stain',X0+.8,0,1.9,1.2),('decal_crack_1',X0+1.7,180,1.5,1.2),('decal_scratches',ax-1.0,0,1.5,1.0),('decal_scratches',ax+.9,180,1.8,1.1),('decal_moss',X1-2.1,0,1.0,1.0),('decal_water_stain',X1-.6,0,1.9,1.1),('decal_crack_3',ax+1.7,0,1.6,.8)): k.wall(m,x,mq,yf,h,s_,s_*1.1,a=a)
@@ -192,11 +204,12 @@ def build(z):
     a='c15'; mx=P(247,0)[0]; zz=lambda py:P(0,py)[1]; w=1.52; W0,E0=P(231,0)[0],P(263,0)[0]
     for i,py in enumerate((655,628,574,540,472,440)): z.put(A.rib(1.52,2.44,'vault',.22,seed=i),mx,0,zz(py),0,area=a); [z.solid(mx+sg*.70,0,zz(py),.14,1.5,.22) for sg in(-1,1)]
     skirt(a,.24,1.7,.15); RT.roots_on_walls(z,a,8,6,(.012,.035),length=(.8,2.0),box=(-60,zz(690),0,zz(600)) if 0 else (-60,-6.2,0,-1.5)); RT.moss_patches(z,a,7,8,False,(.12,.3))
-    k.torch(mx,zz(520),90,1.70,4.6,a,6); k.torch(mx,zz(643),-90,1.70,0,a,1,False,False); k.torch(mx,zz(458),-90,1.70,0,a,1,False,False)
-    z.light(mx,2.0,zz(432),COLD,2.6,.2,'A',0,6,'river',glow=False); z.light(mx-.35,1.9,zz(486),COLD,.7,.2,'A',0,4,'seep',glow=False); z.light(P(280,0)[0],1.6,zz(600),TEAL,1.7,.15,'A',0,5,'algae',glow=False); z.light(mx+.4,1.7,zz(668),VIO,.9,.15,'A',0,4,'spill',glow=False)
+    k.torch(mx,zz(520),90,1.70,7.5,a,7); k.torch(mx,zz(643),-90,1.70,0,a,1,False,False); k.torch(mx,zz(458),-90,1.70,0,a,1,False,False)
+    z.light(mx,2.0,zz(432),COLD,4.2,.2,'A',0,6,'river',glow=False); z.light(mx-.35,1.9,zz(486),COLD,1.6,.2,'A',0,4,'seep',glow=False); z.light(P(280,0)[0],1.6,zz(600),TEAL,2.6,.15,'A',0,5,'algae',glow=False); z.light(mx+.4,1.7,zz(668),VIO,1.1,.15,'A',0,5,'spill',glow=False)
     k.paths=[[(mx,zz(684)),(mx,zz(425))],[(mx,zz(600)),(P(290,0)[0],zz(601))],[(mx,zz(505)),(W0,zz(505))]]
     for i,py in enumerate(range(436,684,18)): k.heap((('rock_small_b','bone_vertebra','rock_small_a'),('candle_stub','rock_small_b','stick'),('tr_fishbone_b','rock_small_b','coin_copper'),('brick_loose','rock_small_a','parchment'))[i%4],mx,zz(py),.75,2,100+i,a,margin=.09)
-    k.set([('torch_dead',mx-.5,None,zz(612),100),('bucket_iron',mx-.52,None,zz(566),0),('helmet_rusty',mx+.50,None,zz(560),200),('skull_human',mx+.52,None,zz(464),-80),('boot_leather',mx-.5,None,zz(452),70),('crate_small',mx+.46,None,zz(664),8),('candlestick_brass',mx+.44,.30,zz(664),0),('shovel',mx-.52,None,zz(478),88)],a)
+    k.set([('torch_dead',mx-.5,None,zz(612),100),('bucket_iron',mx-.52,None,zz(566),0),('helmet_rusty',mx+.50,None,zz(560),200),('skull_human',mx+.52,None,zz(464),-80),('boot_leather',mx-.5,None,zz(452),70),('crate_small',mx+.46,None,zz(664),8),('shovel',mx-.52,None,zz(478),88)],a)
+    k.candle(mx+.44,.283,zz(664),.10,.02,31,'wax_white',True,2.0,a,5); k.candle(mx+.53,.283,zz(661),.05,.02,32,'wax_white',True,0,a)
     for i,(py,s_,dx) in enumerate(((666,1.0,-.1),(636,1.2,.1),(604,1.0,0),(583,.8,-.2),(548,1.3,.1),(490,1.1,-.1),(460,1.35,0),(436,1.2,.1))): k.flat('decal_puddle',mx+dx,zz(py),s_,s_*1.2,i*37,a=a)
     for i,(py,yf,h,m,s_) in enumerate(((670,-90,1.2,'decal_water_stain',1.0),(663,90,1.35,'chalk_arrow',.62),(640,90,1.2,'decal_crack_1',1.1),(612,-90,1.15,'decal_scratches',.9),(590,-90,1.2,'decal_water_stain',1.1),(560,90,1.2,'decal_water_stain',1.1),(556,-90,1.25,'chalk_feed',.95),(484,90,1.2,'decal_moss',1.0),(480,-90,1.2,'decal_water_stain',1.1),(450,90,1.2,'decal_slime',.9),(436,-90,1.2,'decal_water_stain',1.0))): k.wall(m,mx,zz(py),yf,h,s_,s_*(.5 if m=='chalk_arrow' else .375 if m=='chalk_feed' else 1.1),a=a)
     for i,(py,m) in enumerate(((650,'decal_mud'),(622,'decal_crack_2'),(575,'decal_slime'),(530,'decal_soot'),(515,'decal_crack_1'),(470,'decal_mud'),(445,'decal_slime'))): k.flat(m,mx+.15*(-1)**i,zz(py),1.0,1.1,i*51,a=a)
@@ -233,10 +246,10 @@ def build(z):
     z.put(heapmesh('gold',.40,.36,.30,5,11,.2),hx-.05,.02,hq,0,area=a) if 0 else None
     z.prop('chess_king_black',hx-.30,.115,hq-.16,30,-14,10,area=a); k.set([('chalice_silver',hx+.10,.26,hq+.06,20,6,4),('crown_small',hx-.05,.22,hq+.34,40,14,8),('box_silver',hx-.38,None,hq+.46,60),('chest_small',hx-.42,None,hq-.52,70),('necklace_serpent',hx+.62,None,hq-.22,10),('gem_ruby',hx+.66,None,hq+.12,0),('gem_sapphire',hx+.72,None,hq-.02,0),('gem_emerald',hx+.58,None,hq+.30,0),('statuette_unicorn',hx+.36,None,hq-.52,200),('plate' if 0 else 'bowl_gecko_gold',hx+.34,None,hq+.52,0),('bracelet',hx+.80,None,hq+.26,0)],a)
     for i in range(16): t=r.uniform(-1.5,1.5); d_=r.uniform(.60,1.05); z.prop(('coin_gold','coin_gold','coin_silver')[i%3],hx+d_*math.cos(t),None if d_>.7 else .012,min(max(hq+d_*math.sin(t)*.72,Q0+.12),Q1-.12),r.uniform(0,360),area=a)
-    z.light(hx+.12,2.2,hq,(1,.62,.22),2.4,.10,'A',0,5,'chalice',glow=False); z.light(hx+.45,.55,hq+.05,GOLD,.5,.10,'A',.30,3,'chalice'); z.fx('shaft',hx,2.40,hq,(1.0,2.3,.95),(1,.78,.35),1.6,tag='chalice'); z.fx('motes',hx,1.0,hq,(1.1,1.6,1.1),(1,.8,.35),1.6,tag='chalice'); z.sound('jars_ring',hx,.5,hq,.35,1.2)
+    z.light(hx+.12,2.2,hq,(1,.62,.22),2.4,.10,'A',0,5,'chalice',glow=False); z.light(hx+.45,.55,hq+.05,GOLD,.5,.10,'A',.30,3,'chalice'); z.fx('shaft',hx,2.40,hq,(1.0,2.3,.95),(2.6,1.7,.6),2,tag='chalice'); z.fx('motes',hx,1.0,hq,(1.1,1.6,1.1),(1,.8,.35),1.6,tag='chalice'); z.sound('jars_ring',hx,.5,hq,.35,1.2)
     k.paths=[[(X1,zz(505)),(gx1,gq1-.28),(gx0,gq1-.28),(hx+.9,mq)]]
     k.heap(('rock_small_b','bone_vertebra','torch_dead','rock_small_a','bone_hand'),X1-.75,mq,.75,6,120,a,margin=.08); k.set([('rope_coil',gx1+.42,None,Q0+.26,20),('backpack',gx1+.80,None,Q0+.24,10)],a)
     for m,x,s_,yw in (('decal_bootprints',X1-.65,1.0,90),('decal_dust',gx0-.6,1.2,0),('decal_crack_1',X1-.9,1.1,40),('decal_water_stain',gx1+.4,1.0,10)): k.flat(m,x,mq+.05,s_*.7,s_,yw,a=a)
     for i,(x,yf,h,m,s_) in enumerate(((X1-.7,0,1.3,'decal_water_stain',1.1),(X1-1.3,180,1.2,'decal_crack_2',1.0),(gm,180,1.4,'decal_water_stain',1.3),(gm+.6,0,1.3,'decal_crack_1',1.1),(gm-.9,0,1.6,'decal_moss',.9),(hx+.5,180,1.4,'decal_scratches',.9))): k.wall(m,x,mq,yf,h,s_,s_*1.1,a=a)
-    web(X0,2.42,Q0,45,.8,a); web(X0,2.42,Q1,135,.7,a); web(X1,2.42,Q1,-135,.7,a); k.candle(X1-.35,0,Q0+.18,.05,.02,3,'wax_white',True,1.3,a,3); k.candle(X1-.24,0,Q0+.24,.09,.018,4,'wax_white',True,0,a)
+    web(X0,2.42,Q0,45,.8,a); web(X0,2.42,Q1,135,.7,a); web(X1,2.42,Q1,-135,.7,a); k.candle(X1-.35,0,Q0+.18,.05,.02,3,'wax_white',True,2.8,a,4); k.candle(X1-.24,0,Q0+.24,.09,.018,4,'wax_white',True,0,a)
     z.fx('dust',gm,1.2,mq,(5,2,1.3),(1,.85,.6),.9); z.mood(a,(.030,.030,.024),2.5,13,'amb_wizard',.65)
