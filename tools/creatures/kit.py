@@ -215,6 +215,14 @@ def _f(a): return np.ascontiguousarray(a,np.float32)
 def _p(a): return a.ctypes.data_as(ctypes.c_void_p)
 # ===================================================================== the creature
 GORE=('flesh','ghoul','bone','root','stuffing','ichor','ecto','shadow','slime','stone')      # rows of assets/creatures/gore.webp, see gore.py
+def _slot():
+    import fcntl
+    while True:
+        for i in (0,1):
+            f=open(f'/tmp/crt_slot{i}','w')
+            try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB); return f
+            except OSError: f.close()
+        time.sleep(.7)
 class Creature:
     def __init__(s,id,name,group,area='',hp=5,gore='flesh',tex=1024,note='',weapon='',fx=None,mass=60):
         s.id,s.name,s.group,s.area,s.hp,s.gore,s.tex,s.note,s.fx=id,name,group,area,hp,gore,tex,note,fx; s.weapon=weapon; s.mass=mass
@@ -327,6 +335,10 @@ class Creature:
             return w
         m=carve('x',q['sdf'],q['lo'],q['hi'],q['res'],q['tris'],uv=False,weight=wt); V,F,_=list(m.parts.values())[0]; t=f+'.%d.npz'%os.getpid(); np.savez(t,V=V,F=F); os.replace(t,f); return V,F
     def build(s,quick=False):
+        lk=_slot()                                          # two builds at a time on this machine, the others wait (8 GB, 2 cores)
+        try: return s._build(quick)
+        finally: lk.close()
+    def _build(s,quick=False):
         import xatlas; t0=time.time(); S=s.tex; hum=next((q for q in s.parts if 'uv0' in q),None); share=getattr(s,'uvshare',.75) if hum else 0; at=xatlas.Atlas(); G=[]
         for i,q in enumerate(s.parts):
             V,F=s._shape(q)

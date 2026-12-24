@@ -19,6 +19,6 @@ for f in sorted(glob.glob(D+'*.json')):
     b=os.path.basename(f)[:-5]
     if b in('index','sounds'): continue
     s=open(f).read(); j=json.JSONDecoder().decode(s); a=j.get('area') or ''; n=re.findall(r'\d+',a); w=', '.join(areas.get(int(x),'') for x in n if int(x) in areas)
-    C.append(dict(id=j['id'],name=j['name'],group=group(j),where=(f'Area {n[0]}, {w}' if w and n else a.capitalize()),hp=j['hp'],weapon=j.get('weapon') or '',note=j.get('note') or '',tris=(j['body']['ni']//3),kb=len(s)//1024,cuts=len(j['cuts']),clips=[k['name'] for k in j['clips']],t=old.get(j['id'])))
+    C.append(dict(id=j['id'],name=j['name'],group=group(j),where=(f'Area {n[0]}, {w}' if w and n else a.capitalize()),hp=j['hp'],weapon=j.get('weapon') or '',note=re.sub(r'\s*\((?:wall relief|tech|hang)[^)]*\)','',j.get('note') or ''),tris=(j['body']['ni']//3),kb=len(s)//1024,cuts=len(j['cuts']),clips=[k['name'] for k in j['clips']],t=old.get(j['id'])))
 C.sort(key=lambda m:([g for g,_ in G].index(m['group']),order.index(m['id']) if m['id'] in order else 999,m['id']))
 json.dump(dict(first='ramius',groups=[dict(id=g,name=n,note=NOTE[g]) for g,n in G],creatures=C,thumbs=t),open(D+'index.json','w'),indent=0); print(len(C),'creatures',sum(m['kb'] for m in C)//1024,'MB')

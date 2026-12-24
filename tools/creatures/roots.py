@@ -345,10 +345,10 @@ def root_face(id,name,note,hp,Z,seed):
         pts=[A([q[0]*m,q[1]+ey_-g('ey0',ey_),0]) for q in (Z['brow_'+s] if 'brow_'+s in Z else Z['brow'])]; BR[s]=Vine([[q[0],q[1],front(q[0],q[1])+.006] for q in pts],Z['browr'],14,3,5,.25,.4,seed+m)
     MW,MOo=Z['mw'],Z['mo']; LU=lambda x:my+g('mc',0.)*x*x*18; UV=lambda p:(p[:,0]/.55+seed*.31,p[:,1]/.55)
     def grain(p):
-        q=sym(p); a=q-E; b=p-MO; w1=np.hypot(a[:,0],a[:,1]*1.15); w2=np.hypot(b[:,0]*.7,b[:,1]); t=step(-.03,.03,w1-w2); an=np.where(t<.5,np.arctan2(a[:,1],a[:,0])*.07,np.arctan2(b[:,1],b[:,0])*.08); return (w1*(1-t)+w2*t+.018*noise3(p*9))/.20,an/.22
+        q=sym(p); a=q-E; b=p-MO; w1=np.hypot(a[:,0],a[:,1]*1.15); w2=np.hypot(b[:,0]*.7,b[:,1]); t=step(-.03,.03,w1-w2); an=np.where(t<.5,np.arctan2(a[:,1],a[:,0])*.07,np.arctan2(b[:,1],b[:,0])*.08); return (w1*(1-t)+w2*t+.030*noise3(p*7+3)+.012*noise3(p*23))/.30,an/.26
     def sdf(p):
         q=sym(p); x,y,z=p.T; edge=noise3(p*[9,9,0]+seed); d=ell(p,(0,.47,-.02),(w+.05,h+.05,.125))-.026*edge*step(.10,.03,z); d=d-.030*(rel('root_wall',*UV(p),3.)-1); d=d-.012*edge
-        f=HD(toH(p))*SC*.82; f=smax(f,.40-g('cut',.36)-y,.05); j=np.abs(f)<.025; e=np.linalg.norm(q-E,axis=1); f[j]-=g('grain',.0055)*(rel('root_bark',*grain(p[j]),2.6)-1)*step(er*.95,er*1.5,e[j]); d=smin(d,f,.035)
+        f=HD(toH(p))*SC*.82; f=smax(f,O[1]-1.13*SC-y,.05); j=np.abs(f)<.025; e=np.linalg.norm(q-E,axis=1); f[j]-=g('grain',.0042)*(rel('root_bark',*grain(p[j]),2.6)-1)*step(er*.95,er*1.5,e[j]); d=smin(d,f,.035)
         for v in S1: d=smin(d,v.sdf(q),.012)
         for v in S2: d=smin(d,v.sdf(p),.012)
         for v in BR.values(): d=smin(d,v.sdf(p),.010)
@@ -361,8 +361,8 @@ def root_face(id,name,note,hp,Z,seed):
         e=np.linalg.norm(q-E,axis=1)/er; sk=mix(sk,C[4],step(1.8,1.05,e)*.75); no=O+RH@(HD.nose*[1,1,1]*SC); sk=mix(sk,C[5],np.exp(-(np.linalg.norm((p-no)/[1.2,.9,1],axis=1)/(.15*SC))**2)*.55+np.exp(-(np.linalg.norm(q-E-[.12*SC,-.40*SC,0],axis=1)/(.20*SC))**2)*.45); sk=mix(sk,'#0c0705',step(-.05,-.7,k.cav)*.85); fm=step(.030,.008,f)*(z>.05); rgb=mix(rgb,sk,fm)
         if g('hair'): rgb=mix(rgb,mix(g('hair')[0],g('hair')[1],.5+.5*np.sin(fl*3+x*160))*np.clip(.4+.6*lum(tw)/_mean('root_wall'),.3,1.5)[:,None],g('hairm')(p,q)*.85)
         cv=cave(p); ins=step(.010,.002,np.abs(cv))*step(MO[2]+.02,MO[2]-.01,z); lp=step(.022,.004,np.abs(cv))*(1-ins)*fm; rgb=mix(rgb,C[5],lp*.5); rgb=mix(rgb,mix('#0c0a06','#2f5a14',step(.10,.03,z)),ins)
-        mg=photo(p,n,'moss_glow',.17); ml=lum(mg)/_mean('moss_glow'); ms=step(.04,.34,nz(p,8,seed+3)*1.1+.30*n[:,1]+g('moss',0.)+.18*step(.95,1.25,np.hypot(x/w,(y-.47)/h))-.55*fm*step(.05,.0,np.abs(x))*(y<ey_+.1)-.12*fm)*(1-ins)*step(1.1,1.5,e); ms=ms*np.clip(.25+.75*ml,0,1); rgb=mix(rgb,mg*A([.62,.80,.40]),ms*.92)
-        return rgb,.10+.35*lp+.12*step(1.5,1.1,e),np.where(ins>.5,.40*step(.12,.03,z),ms*.30)
+        mg=photo(p,n,'moss_glow',.17); ml=lum(mg)/_mean('moss_glow'); ms=step(.04,.34,nz(p,8,seed+3)*1.1+.30*n[:,1]+g('moss',0.)+.18*step(.95,1.25,np.hypot(x/w,(y-.47)/h))-.55*fm*step(.05,.0,np.abs(x))*(y<ey_+.1)-.12*fm)*(1-ins)*step(1.1,1.5,e); ms=ms*np.clip(.25+.75*ml,0,1); rgb=mix(rgb,mg*A([.60,.64,.34]),ms*.88)
+        return rgb,.10+.35*lp+.12*step(1.5,1.1,e),np.where(ins>.5,.40*step(.12,.03,z),ms*.22)
     c.part('face',sdf,(-w-.16,.02,-.004),(w+.16,.98,g('zmax',.44)),.0055,g('tris',3600),pt,bones=['head','brow_l','brow_r'],focus=[(E,er*1.7,8),(E*[-1,1,1],er*1.7,8),(MO,MW*1.15,7),(O+HD.nose*SC,.05,5),(O+[0,-.3*SC,0],SC*.95,2.5)],dens=1.7,bump=lambda p:.0010*nz(p,70),p=5)
     for s,m in (('l',1),('r',-1)):
         c.eye(s,er*(g('er_l',1) if m>0 else g('er_r',1)),iris=C[6],white=g('white','#a89a6a'),pupil=g('pupil','round'),psize=g('psize',.30),isize=.62,glow=.75,look=(0,.05,1),veins=.8); e0=E*[m,1,1]; P0_=c.parts[-1]['paint']
@@ -422,7 +422,7 @@ def face_pipsqueak():
         tend=[([(.16,.32,.07),(.27,.24,.13),(.31,.13,.20),(.26,.06,.24)],.019,.005,1),([(-.16,.32,.07),(-.26,.22,.13),(-.30,.12,.20),(-.24,.05,.24)],.019,.005,1),([(.17,.60,.04),(.28,.68,.08),(.36,.66,.12)],.018,.005),([(-.17,.60,.04),(-.27,.70,.08),(-.36,.70,.12)],.018,.005),([(-.05,.27,.09),(-.08,.18,.13),(-.03,.10,.14)],.015,.004)],
         col=('#7a5a3c','#2c1a0e','#a8865c','#c09a68','#6a2c18','#a8482c','#ff7a18'))
     c=root_face('face_pipsqueak','the Pipsqueak','Barely two hundred years old. Repeats what the Codger says, a little too late and a little too loud.',6,Z,8); lip_teeth(c,[(-.15,.034,.0125,'u'),(.18,.031,.0125,'u'),(.55,.016,.008,'l'),(-.45,.014,.007,'l')],9,mc=.55); fz=c.HF['front']
-    L=Mesh(); o=(.01,.90,.07); leaf(L,o,(.9,.7,.5),(-.4,1,.3),.14,.085,.3); leaf(L,o,(-.8,.9,.4),(.4,1,.3),.11,.07,.3); leaf(L,(-.03,.82,.06),(-.9,.2,.5),(0,1,.3),.07,.045,.3); c.mesh('sprout',L,lambda p,n,k:(mix('#4c8a24','#a8d050',step(.012,.0,np.abs(((p-A(o))*A([1,-1.1,0])).sum(1)))*.6+.5*nz(p,25)),.4,.10),rigid='head'); r=np.random.default_rng(1); F=Mesh()
+    L=Mesh(); o=(.01,.90,.07); leaf(L,o,(.9,.7,.5),(-.4,1,.3),.14,.085,.3); leaf(L,o,(-.8,.9,.4),(.4,1,.3),.11,.07,.3); leaf(L,(-.03,.82,.06),(-.9,.2,.5),(0,1,.3),.07,.045,.3); c.mesh('sprout',L,lambda p,n,k:(mix('#2c4a18','#6c7c30',step(.012,.0,np.abs(((p-A(o))*A([1,-1.1,0])).sum(1)))*.6+.5*nz(p,25)),.4,.10),rigid='head'); r=np.random.default_rng(1); F=Mesh()
     for i in range(12): a=r.uniform(.07,.17)*(-1)**i; y=r.uniform(.385,.45); F+=sphere('x',.0058*r.uniform(.7,1.3),5,3).move(a,y,fz(a,y)-.004)
     c.mesh('freckles',F,lambda p,n,k:(mix('#a8481c','#d89040',.5+nz(p,99)),.3,.12),rigid='head'); return c
 def face_dandy():
@@ -436,7 +436,7 @@ def face_dandy():
     F=Mesh(); o=A([.205,.625,.105]); f=unit((.5,.2,1)); x=unit(np.cross([0,1,0],f)); y=np.cross(f,x)
     for i in range(6): a=i*math.pi/3; leaf(F,o,x*math.cos(a)+y*math.sin(a)+f*.35,f,.078,.050,.12)
     for a in (3.6,4.6): leaf(F,o-f*.01,x*math.cos(a)+y*math.sin(a),f,.12,.05,.2)
-    q=lambda p:np.linalg.norm(p-o,axis=1); c.mesh('flower',F,lambda p,n,k:(np.where((q(p)>.083)[:,None]|(((p-o)@f)<.004)[:,None],mix('#2c5a28','#6a9a3c',.5+nz(p,30)),ramp(np.clip(q(p)/.08,0,1),'#f0e8a0','#6a78e8','#2c3cb0')),.4,.12),rigid='head'); c.mesh('stamen',sphere('x',.014,7,5).move(*(o+f*.014-[0,.014,0])),lambda p,n,k:(col('#f0c030')*np.ones((len(p),1)),.3,.2),rigid='head'); T=Mesh()
+    q=lambda p:np.linalg.norm(p-o,axis=1); c.mesh('flower',F,lambda p,n,k:(np.where((q(p)>.083)[:,None]|(((p-o)@f)<.004)[:,None],mix('#2c5a28','#6a9a3c',.5+nz(p,30)),ramp(np.clip(q(p)/.08,0,1),'#c8b070','#8a4a5c','#3a1c30')),.4,.12),rigid='head'); c.mesh('stamen',sphere('x',.014,7,5).move(*(o+f*.014-[0,.014,0])),lambda p,n,k:(col('#f0c030')*np.ones((len(p),1)),.3,.2),rigid='head'); T=Mesh()
     for m in (1,-1):
         for j in range(4): E_=c.HF['E']; er_=c.HF['er']; e=A([m*(E_[0]+er_*(-.75+.5*j)),E_[1]+er_*(.52+.12*math.sin(j*1.05)),E_[2]+er_*(.86-.10*j)]); T+=tube('x',[e,e+[m*(.004+.006*j),.012,.018],e+[m*(.010+.009*j),.026,.016]],[.0034,.0026,.0005],3,cap=False)
     c.mesh('lashes',T,lambda p,n,k:(col('#1c0c0c')*np.ones((len(p),1)),.3),rigid='head'); return c

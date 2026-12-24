@@ -49,7 +49,7 @@ BONE=lambda p,n,k:(mix(c_bone(p,n,3),'#1c120a',step(-.02,-.4,k.cav)*.9),.18)
 def FLAT(a,b,g=.2,f=40): return lambda p,n,k:(mix(a,b,np.clip(.5+1.2*nz(p,f),0,1)),g)
 def MAIL(p,n,k):
     """rows of small black rings that catch a little cold light on their upper side"""
-    q=np.where((np.abs(n[:,0])>np.abs(n[:,2]))[:,None],p[:,[2,1]],p[:,[0,1]])/.0088; q=q+.12*np.stack([noise3(p*40),noise3(p*40+7)],1); rw=np.floor(q[:,1]/.78); x=(q[:,0]+.5*(rw%2))%1.-.5; y=q[:,1]/.78-rw-.5; d=np.abs(np.hypot(x,y*.9)-.36); a=step(.17,.05,d); li=np.clip(.45+1.1*y+.35*nz(p,14),0,1); r=mix('#040407','#23283a',a); r=mix(r,'#6c7896',a*li**2*.85); r=mix(r,'#050508',step(.05,-.4,k.cav)*.6); return mix(r,'#3a1c0c',step(.25,.6,nz(p,12,4))*a*.5),.40
+    q=np.where((np.abs(n[:,0])>np.abs(n[:,2]))[:,None],p[:,[2,1]],p[:,[0,1]])/.0088; q=q+.12*np.stack([noise3(p*40),noise3(p*40+7)],1); rw=np.floor(q[:,1]/.78); x=(q[:,0]+.5*(rw%2))%1.-.5; y=q[:,1]/.78-rw-.5; d=np.abs(np.hypot(x,y*.9)-.36); a=step(.17,.05,d); li=np.clip(.45+1.1*y+.35*nz(p,14),0,1); r=mix('#030305','#12141c',a); r=mix(r,'#586078',a*li**2.6*.75); r=mix(r,'#050508',step(.05,-.4,k.cav)*.6); return mix(r,'#3a1c0c',step(.25,.6,nz(p,12,4))*a*.5),.40
 def FUR(c1='#4c4036',c2='#1c1612',s=0): return lambda p,n,k:(mix(c1,c2,np.clip(.5+1.2*nz(p*A([3,.7,3]),40,s)+.5*nz(p,9,s),0,1))*(.6+.8*lum(photo(p,n,'fur_wool',.07)))[:,None],.05)
 # ================================================================ the generator
 class G:
@@ -93,7 +93,7 @@ class G:
         F=q['F'][~m[q['F']].all(1)]; us=np.unique(F); mp=np.full(len(V),-1); mp[us]=np.arange(len(us)); q['F']=mp[F]
         for a in q:
             if isinstance(q[a],np.ndarray) and len(q[a])==len(V) and a!='F': q[a]=q[a][us]
-    def thin(g,name,keep=.45):
+    def thin(g,name,keep=.36):
         """cloth cut from the body is far too dense: collapse it, carry the joint weights over"""
         import fast_simplification as fs; from scipy.spatial import cKDTree; q=next(x for x in g.c.parts if x['name']==name); V,F=fs.simplify(q['V'].astype(np.float32),q['F'].astype(np.int32),1-keep); d,i=cKDTree(q['V']).query(V,k=3); w=1/(d+1e-5); W=(q['WW'][i]*w[...,None]).sum(1); q['WW']=W/W.sum(1)[:,None]; q['V'],q['F']=V.astype(float),F
     def cull(g,name,fn):
@@ -124,8 +124,9 @@ class G:
         c.bone('hat','head',O+N*hc*.2,O+N*hc*.95,.07*u,skin=False); prv='hat'; ix=np.linspace(int(np.argmax(hh>hc*.95)),m-1,nb+1).astype(int); bn=['hat']
         for j in range(nb): c.bone(f'hat{j+1}',prv,S[ix[j]],S[ix[j+1]],.05*u*(1-.25*j),spring=(spring[0]*(1-.18*j),spring[1],spring[2]),skin=False); prv=f'hat{j+1}'; bn.append(prv)
         g.hb=bn; g.htip=(S[-1],Tn[-1]); ca,cb=cols; gsd=seed; yb=lambda p:(p-O)@N
+        uu_=lambda p:np.clip(yb(p)/(L*.8),0,1)
         def paint(p,n_,k):
-            r=tint(photo(p,n_,'cloth_red_felt',size),ca,.92); r=mix(r,cb,np.clip(.42+1.1*nz(p,7,gsd),0,1)*.8); r=mix(r,'#c89078',step(.16,.65,k.cav+.2*nz(p,30,gsd))*.30); r=mix(r,hem,np.clip(step(.040*u,.0,yb(p)+.02*u*nz(p,18,gsd))*.65+step(-.02,-.45,k.cav)*.75,0,.9)); r=mix(r,'#6a5a44',step(.15,.5,nz(p,11,gsd+3)+.35*n_[:,1])*.38); r=mix(r,'#0c0605',step(.55,.62,nz(p,26,gsd+6))*holes); gl_=np.full(len(p),.06)
+            r=tint(photo(p,n_,'cloth_red_felt',size),ca,.92); r=mix(r,cb,np.clip(.42+1.1*nz(p,7,gsd),0,1)*.8); r=mix(r,'#c89078',step(.16,.65,k.cav+.2*nz(p,30,gsd))*.30); r=mix(r,hem,np.clip(step(.040*u,.0,yb(p)+.02*u*nz(p,18,gsd))*.65+step(-.02,-.45,k.cav)*.75,0,.9)); r=mix(r,'#6a5a44',step(.15,.5,nz(p,11,gsd+3)+.35*n_[:,1])*.34); r=mix(r,r*A([.52,.55,.60]),np.clip(.30+1.3*nz(p,4.5,gsd+8),0,1)); r=mix(r,tint(photo(p,n_,'mud_floor',.2),'#3a2a1c',.7),step(.12,.5,nz(p,9,gsd+12)-.8*(uu_(p)-.25))*.6); r=mix(r,'#0c0605',step(.55,.62,nz(p,26,gsd+6))*holes); gl_=np.full(len(p),.06)
             return extra(p,n_,k,r,gl_) if extra else (r,gl_)
         g.hpaint=paint; c.mesh('hat',grid(V),paint,bones=bn,p=5,bump=FO(.0040,20,gsd,.6),dens=1.1); ar=lambda x:np.broadcast_to(x,n)[:,None]; w=1+.35*fbm(np.c_[cs*2,an*0]+seed,2)
         if brim=='roll': b=[(np.cos(t_)*br*w+br*.15,np.sin(t_)*br*1.35*w) for t_ in np.linspace(-np.pi/2-.6,np.pi*1.2,9)]
@@ -153,7 +154,7 @@ class G:
         P0,V=A(P0,float),A(D0,float); L=np.broadcast_to(L,(len(P0),)); P=[P0]
         for j in range(n-1): V=V*.8+A([0,-1.,0])*grav+g.rg.normal(0,kink,V.shape); V/=np.linalg.norm(V,axis=1)[:,None]; P.append(g.push((P[-1]+V*(L/(n-1))[:,None])[None],m,mb)[0])
         return np.stack(P,1)
-    def hair(g,n=40,L=.13,r=.0040,ang=(104,256),front=8,frontL=.7,kink=.28,paint=None,grav=.33,fork=.5,rise=0.,spring=(.25,.3,.8),low=.0):
+    def hair(g,n=36,L=.13,r=.0040,ang=(104,256),front=8,frontL=.7,kink=.28,paint=None,grav=.33,fork=.5,rise=0.,spring=(.25,.3,.8),low=.0):
         """straggly roots growing out from under the hat"""
         c,u,rg=g.c,g.u,g.rg; g.rootp=paint=paint or ROOT(seed=g.seed); a=np.radians(rg.uniform(ang[0],ang[1],n)); a=np.r_[a,np.radians(rg.uniform(62,80,front)*np.where(np.arange(front)%2,1,-1))]; ez=g.hz
         D=np.sin(a)[:,None]*V3(1,0,0)+np.cos(a)[:,None]*ez; Q=g.hO+np.sin(a)[:,None]*V3(g.hrx,0,0)+np.cos(a)[:,None]*ez*g.hrz-g.hN*(rg.uniform(-.004,.030,len(a))[:,None]+low)*u; Q=g.surf(Q)-D*.004; l=L*rg.uniform(.55,1.25,len(a)); l[n:]*=frontL
@@ -324,7 +325,7 @@ def grimm():
     mb=FO(.004,13,2); g.top('gambeson',CL('leather_old','#4a3826',.14,seed=2),sleeve=.93,off=.006); g.top('mail',MAIL,sleeve=.52,off=.013,neck=.004,bump=mb); sx=abs(c.h('uparm_l')[0])+.035; g.cull('gambeson',lambda p:np.abs(p[:,0])<sx); g.cull('mail',lambda p:(p[:,1]>c.h('chest')[1]+.075)); g.shell('mailskirt',(g.yw+.02,g.yk+.028),MAIL,off=.013,flare=.020,fold=.006,nf=5,bump=mb); g.belt(h=.034,off=.021,buckle='#4a4644',bs=.024)
     g.trousers(CL('cloth_tweed','#3a3226',.10),off=.007); g.shoes(LEA('#2e2018','#0c0806'),s=1.12,point=.25,curl=.3,cuff=.045)
     nk=c.h('neck'); ch=c.h('chest'); g.top('pelt',FUR(s=4),sleeve=.24,hem=ch[1]-.01,front=lambda p:p[:,1]-ch[1]-.03-.035*noise3(p*A([34,0,34])+3),off=.022,neck=.010,push=lambda p,n:.010*np.clip(noise3(p*70),-.3,1),bump=lambda p:.006*np.clip(1-np.abs(fbm(p*A([60,20,60]),2))*2,0,1))      # fur of a giant rat
-    sf=A([g.out(V3(0,ch[1]+.05,nk[2]-.02),(math.sin(x),.35+.1*math.sin(5*x),math.cos(x)),.026) for x in np.linspace(0,2*np.pi,60,endpoint=False)]); q=sf-V3(0,nk[1]-.03,nk[2]); q/=np.linalg.norm(q,axis=1)[:,None]; c.mesh('tufts',spikes(sf,q+V3(0,-.9,0),.030,.0075,bend=(0,-.4,0),n=4,jit=.4,seed=4),FUR(s=4),bones=['chest','spine','uparm_l','uparm_r'],p=4,dens=.7)
+    sf=A([g.out(V3(0,ch[1]+.05,nk[2]-.02),(math.sin(x),.35+.1*math.sin(5*x),math.cos(x)),.026) for x in np.linspace(.75,2*np.pi-.75,46)]); q=sf-V3(0,nk[1]-.03,nk[2]); q/=np.linalg.norm(q,axis=1)[:,None]; c.mesh('tufts',spikes(sf,q+V3(0,-.9,0),.030,.0075,bend=(0,-.4,0),n=4,jit=.4,seed=4),FUR(s=4),bones=['chest','spine','uparm_l','uparm_r'],p=4,dens=.7)
     a,b_=c.h('forearm_l'),c.h('hand_l'); d=unit(b_-a); nr=V3(.86,.12,.5); nr=unit(nr-d*(nr@d)); so=a+(b_-a)*.72+nr*.052; Rs=np.stack([np.cross(-d,nr),-d,nr],1); at=lambda M:M.map(lambda v:so+v@Rs.T); R=.150; an=np.linspace(0,2*np.pi,28,endpoint=False); wob=1+.03*np.sin(an*3+1)+.02*np.sin(an*7); sh=lambda z:[np.stack([np.cos(an)*R*r_*wob,np.sin(an)*R*r_*wob,np.zeros(28)+z+.030*(1-r_**2)],1) for r_ in np.linspace(1,0.01,8)]
     def sp(p,n,k): l=(p-so)@Rs; w=tint(photo(l,n@Rs,'wood_dark',.16),'#4a382a',.6); w=mix(w,'#050404',step(.0035,.001,np.abs((l[:,0]+.2)%.050-.025))*.9); s_=step(.03,-.03,STUMP(l[:,0]/.088,(l[:,1]-.004)/.088)+.10*nz(l,30)); w=mix(w,'#8a2018',s_*(.55+.45*step(-.2,.2,nz(l,24,3)))*(l[:,2]>.005)); return mix(w,'#120a06',step(0,-.4,k.cav)*.6),.14
     c.mesh('shield',at(M_(grid(sh(0)),grid(sh(-.009),flip=True))),sp,rigid='forearm_l',dens=1.2); c.mesh('sh_iron',at(M_(ringm((0,0,.002),(0,0,1),R,.0085,28,6),sphere('x',.030,12,7).scale(1,1,.6).move(0,0,.030))),IRON('#3c3a3e','#5a3016',.35,.45),rigid='forearm_l',dens=.8); rg=g.rg; TT=Mesh()
@@ -352,17 +353,17 @@ def gribbl():
     M=Mesh()
     for a_,L_,s in ((62,.24,1),(48,.15,1),(80,.13,1),(-62,.20,-1),(-46,.17,-1),(-84,.15,-1),(150,.09,1),(-150,.10,-1)): p,n_=g.hatp(a_,.05); M+=twigs(p-n_*.012,V3(s*.55,1.,.12)+n_*.35,L_,.0068,rg,5,.26,4)
     c.mesh('antlers',M,ROOT('#6a583e','#2a1e14','#9a8a66',.9,4),rigid='hat',dens=.9); M=Mesh()
-    for i in range(16): p,n_=g.hatp(rg.uniform(0,360),.02); M+=leaf(p+n_*.004,n_+V3(0,rg.uniform(-.8,.4),0)+rg.normal(0,.4,3),n_,.040,.012)
-    c.mesh('leaves',M,FLAT('#5a5a24','#4a2c14',.08,30),rigid='hat',dens=1.)
-    weave=lambda col_,s=0:(lambda p,n,k:(mix(mix(tint(photo(p,n,'wicker',.055),col_,.75),'#1e140c',np.clip(.35+1.1*nz(p,8,s),0,1)*.75),'#4e5a28',step(.1,.5,nz(p,11,s+2))*.45),.07))
+    for i in range(16): p,n_=g.hatp(rg.uniform(70,290),.04); M+=leaf(p+n_*.004,n_+V3(0,rg.uniform(-.3,.6),0)+rg.normal(0,.4,3),n_,.040,.012)
+    c.mesh('leaves',M,lambda p,n,k:(mix('#4a4c20','#3a2010',np.clip(.5+1.4*nz(p,26),0,1))*(.5+1.*lum(photo(p,n,'moss',.05)))[:,None],.06),rigid='hat',dens=1.)
+    weave=lambda col_,s=0:(lambda p,n,k:(mix(mix(tint(photo(p,n,'wicker',.055),col_,.75),'#1e140c',np.clip(.35+1.1*nz(p,8,s),0,1)*.75),'#4e5a28',step(.1,.5,nz(p,11,s+2))*.45)*(.55+.55*step(.02,.42,p[:,1]+.10*nz(p,9,s+5)))[:,None],.06))
     wb=lambda p:.0016*np.sin(p[:,1]*430)*np.sin((p[:,0]+p[:,2])*330)+.004*fbm(p*[14,5,14],2)
-    g.top('bodice',weave('#6e5838'),sleeve=(.42,.50),off=.010,bump=wb); g.shell('robe',(g.yw+.03,c.h('foot_l')[1]+.012),weave('#64502f',2),off=.014,flare=.050,fold=.012,nf=8,rag=.030,bump=wb); g.shell('overskirt',(g.yw+.02,g.yk+.02),weave('#7a6a44',3),off=.024,flare=.040,fold=.012,nf=6,rag=.05,ang=(35,325),bump=wb)
-    ropes(g,'twigskirt',[a+rg.normal(0,4) for a in range(0,360,11)],g.yw,.17,.0042,ROOT('#574632','#20160e','#8a7a58',.8,6),off=.034,kink=.22); g.belt(h=.020,off=.032,paint=CL('rope','#7a1a16',.05,hem=-1),buckle='#6a5a3a',bs=.012)
+    g.top('bodice',weave('#6e5838'),sleeve=(.42,.50),off=.010,bump=wb); g.shell('robe',(g.yw+.03,c.h('foot_l')[1]+.012),weave('#64502f',2),off=.014,flare=.050,fold=.012,nf=8,rag=.030,bump=wb); g.shell('overskirt',(g.yw+.02,g.yk+.02),weave('#7a6a44',3),off=.022,flare=.022,fold=.010,nf=6,rag=.05,ang=(35,325),bump=wb)
+    ropes(g,'twigskirt',[a+rg.normal(0,4) for a in range(0,360,11)],g.yw-.004,.17,.0046,ROOT('#3e3022','#140e08','#8a7a58',.8,6),off=.046,kink=.26,grav=.3); g.belt(h=.020,off=.032,paint=CL('rope','#7a1a16',.05,hem=-1),buckle='#6a5a3a',bs=.012)
     nk=c.h('neck'); M=Mesh(); sf=[]
     for i in range(44): x=i/44*2*np.pi; d=V3(math.sin(x),.45,math.cos(x)); p=g.out(V3(0,c.h('chest')[1]+.05,nk[2]-.02),d,.010); M+=twigs(p,d*[1,-.2,1]+V3(0,-.55,0)+rg.normal(0,.25,3),rg.uniform(.05,.10),.0036,rg,3,.3,1)
     c.mesh('mantle',M,ROOT('#5c4a34','#20160e','#96865e',.9,8),bones=['chest','spine','uparm_l','uparm_r'],p=4,dens=.8); M=Mesh()
     for i in range(18): x=i/18*2*np.pi; d=V3(math.sin(x),.7,math.cos(x)); p=g.out(V3(0,c.h('chest')[1]+.05,nk[2]-.02),d,.012); M+=leaf(p,d*[1,-.3,1]+V3(0,-.5,0)+rg.normal(0,.3,3),d,.05,.016)
-    c.mesh('mantle_l',M,FLAT('#55602a','#51301a',.08,26),bones=['chest','spine','uparm_l','uparm_r'],p=4)
+    c.mesh('mantle_l',M,lambda p,n,k:(mix('#48521f','#40240f',np.clip(.5+1.4*nz(p,26),0,1))*(.5+1.*lum(photo(p,n,'moss',.05)))[:,None],.06),bones=['chest','spine','uparm_l','uparm_r'],p=4)
     q,_=g.loop([(-.05,nk[1]-.01,nk[2]),(0,nk[1]-.10,nk[2]+.2),(.05,nk[1]-.01,nk[2]),(0,nk[1]+.03,nk[2]-.1)],.004,.003,FLAT('#8a1c18','#3a0a08',.05),'cord',off=.022,bones=['chest','neck'],n=28); M=Mesh(); fr=[p for p in q if p[2]>nk[2]+.02]
     for p in fr[::1]: M+=rattooth(p+V3(0,0,.004),(0,-1,.2),V3(0,0,-.5),.020,.0036)
     c.mesh('teethcord',M,tooth_paint,bones=['chest'],dens=.8); g.shoes(lambda p,n,k:(mix(tint(photo(p,n,'bark_oak',.09),'#5a4530',.6),'#4e5a28',step(.1,.4,nz(p,16)+.3*n[:,1])*.6),.07),s=1.05,point=.9,curl=.9,cuff=.01)

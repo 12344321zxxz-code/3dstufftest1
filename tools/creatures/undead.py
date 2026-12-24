@@ -152,17 +152,19 @@ class Hole:
             if s.kind=='teeth': m=(np.abs(v)<.017)&(w>-.0115)&(w<.0)&(np.abs(u)<.030)&(r<1.0); q=np.where(m[:,None],mix(mix('#b8a670','#4e3414',np.clip(.35+nz(p,70,s.seed)-q_.cav,0,1)),'#4a1210',step(.008,.017,np.abs(v))*.8),q)
             if s.kind=='bone': q=np.where(((np.hypot(u,w+s.D*.55)<.0135)&(r<.97))[:,None],mix(c_bone(p,n,s.seed,'#cdbd92','#7a4a30'),'#5a1a14',step(.2,.6,nz(p,30,s.seed))*.5),q)
             return q,g
-        near=[b for b in (s.bone,)+{'chest':('spine',),'spine':('chest','hips'),'hips':('spine','thigh_l','thigh_r'),'neck':('chest','head'),'thigh_l':('hips',),'thigh_r':('hips',),'uparm_l':('chest',),'uparm_r':('chest',)}.get(s.bone,())]
+        near=[b for b in (s.bone,)+{'chest':('spine',),'spine':('chest','hips'),'hips':('spine','thigh_l','thigh_r'),'neck':('chest','head'),'head':('jaw',),'thigh_l':('hips',),'thigh_r':('hips',),'uparm_l':('chest',),'uparm_r':('chest',)}.get(s.bone,())]
         c.part(name,f,s.o-R,s.o+R,.0052,1500 if s.kind=='ribs' else 750,fl or pf,bones=near,p=5,dens=1.4)
 def ribs_h(c,p):
     """height of rib relief on the rib cage"""
-    o=c.at('chest',.35); q=p-o; f=A([0,0,1.]); y=q[:,1]+.32*np.abs(q[:,0])-.25*q[:,2]; m=step(-.17,-.12,q[:,1])*step(.14,.06,q[:,1])*step(.30,.22,np.abs(q[:,0]))*step(.012,.05,np.abs(q[:,0])); return np.sin(y*2*np.pi/.036)*m
+    o=c.at('chest',.35); q=p-o; f=A([0,0,1.]); y=q[:,1]+.32*np.abs(q[:,0])-.25*q[:,2]; m=step(-.17,-.12,q[:,1])*step(.14,.06,q[:,1])*step(.19,.12,np.abs(q[:,0]))*step(.012,.05,np.abs(q[:,0]))*np.clip(.65+.9*nz(p,9,2),.15,1.1); return np.sin((y+.006*nz(p,14,5))*2*np.pi/.036)*m
 def dead(c,pt,drain='#8d9488',k1=.72,livid='#54465a',rot='#2c2a18',mud='#2a2416',veins='#31424a',W=(),gash=(),blood=.6,wet=.45,ribs=1.,mouth=1.,hands='#5d5a50',seed=0,scalp=None,extra=None,mudy=.35,k=1.,lids='#2e1e2a',rotk=.5,glow=None):
     """paint + bump of a corpse on top of the skin photo. gash=[(a,b,width)] claw marks"""
-    ey=(pt['eye_l']+pt['eye_r'])/2; mo=pt['mouth']; hw=c.h('hand_l'),c.h('hand_r'); H=c.H; sym_e=lambda p:np.stack([np.abs(p[:,0]),p[:,1],p[:,2]],1); gash=[(A(a,float),A(b,float),w) for a,b,w in gash]
+    ey=(pt['eye_l']+pt['eye_r'])/2; mo=pt['mouth']; hw=c.h('hand_l'),c.h('hand_r'); H=c.H; sym_e=lambda p:np.stack([np.abs(p[:,0]),p[:,1],p[:,2]],1); gash=[(A(g_[0],float),g_[-1]) if len(g_)==2 else (A([g_[0],g_[1]],float),g_[2]) for g_ in gash]
     def gd(p): 
         d=np.full(len(p),9.); 
-        for i,(a,b,w) in enumerate(gash): d=np.minimum(d,cap(p+.004*np.stack([nz(p,40,i),nz(p,40,i+9),nz(p,40,i+5)],1),a,b,w,w*.25))
+        for i,(Q,w) in enumerate(gash):
+            z=p+.004*np.stack([nz(p,40,i),nz(p,40,i+9),nz(p,40,i+5)],1); n_=len(Q)-1; W_=w*np.sin(np.linspace(.35,2.95,n_+1))**.7
+            for j in range(n_): d=np.minimum(d,cap(z,Q[j],Q[j+1],W_[j],W_[j+1]))
         return d
     def f(p,n,q):
         l=nrmz(lum(q.skin)); r=mix(q.skin,tint(q.skin,drain,1.),k1)*(.94+.07*nz(p,120,seed)+.10*nz(p,30,seed+1))[:,None]; g=np.full(len(p),wet)
@@ -171,7 +173,7 @@ def dead(c,pt,drain='#8d9488',k1=.72,livid='#54465a',rot='#2c2a18',mud='#2a2416'
         r=mix(r,rot,step(.18,.55,nz(p,6.5,seed+8)+.55*nz(p,23,seed+9))*rotk*1.3); r=mix(r,'#1a1410',step(.48,.75,nz(p,6.5,seed+8)+.55*nz(p,23,seed+9))*rotk)
         fm=getattr(q,'form',None); fm=np.zeros((len(p),3)) if fm is None else fm; r=mix(r,'#5c3a34',np.clip(-q.cav*.9-fm[:,1]*.8,0,.45)); r=mix(r,'#2a1a20',np.clip(-q.cav*1.5-.2-fm[:,0]*.6,0,.70)); r=mix(r,np.clip(r*1.18+[.02,.025,.03],0,1),np.clip(fm[:,1]*.9+q.cav*.5,0,.5)); r=mix(r,r*[.90,1.0,1.10],step(-.1,.8,n[:,1])*.7)
         
-        if ribs: r=r*(1+.16*ribs*ribs_h(c,p))[:,None]
+        if ribs: r=r*(.84+.10*ribs*ribs_h(c,p))[:,None]
         e=np.linalg.norm((sym_e(p)-sym_e(ey[None]+A([[pt['eye_l'][0],0,0]])))/A([1.25,1,1.6]),axis=1); r=mix(r,lids,step(.036*k,.014*k,e)*.80)
         m=np.linalg.norm((p-mo)/A([1.5,1,1.4]),axis=1)-.006*nz(p,60,seed); r=mix(r,'#3a1a20',step(.030*k,.012*k,m)*.75*mouth); dr=step(.02,-.01,p[:,1]-mo[1])*step(.045*k,.012*k,np.abs(p[:,0]-mo[0])+.012*nz(p*[1,.2,1],45,seed))*step(-.30*k,-.02,p[:,1]-mo[1])*step(-.03,.0,p[:,2]-mo[2]+.10); r=mix(r,'#2c0c0a',dr*(.45+.5*step(-.1,.3,nz(p*[1,.15,1],60,seed)))*blood); g=np.maximum(g,dr*.8*blood)
         for hd in hw: d=np.linalg.norm(p-hd,axis=1); side=(p[:,0]>0)==(hd[0]>0); s=side*(np.linalg.norm(p-hd,axis=1)<.26)*np.clip(((p-hd)@unit(c.t('hand_l' if hd[0]>0 else 'hand_r')-hd)+.09)/.16,0,1); r=mix(r,col(hands)*l[:,None],s*.72); r=mix(r,'#2a2420',step(.0,-.25,q.cav)*s*.6)
@@ -185,7 +187,7 @@ def dead(c,pt,drain='#8d9488',k1=.72,livid='#54465a',rot='#2c2a18',mud='#2a2416'
         if extra: r,g=extra(p,n,q,r,g)
         return (r,np.clip(g*.52,.05,.42)) if glow is None else (mix(r,glow,step(.032*k,.012*k,e)*.55),np.clip(g*.52,.05,.42),.30*step(.026*k,.012*k,e))
     def bp(p):
-        h=.0032*ribs*ribs_h(c,p)+.0004*nz(p,150,seed)+.0012*nz(p,42,seed); vn=np.abs(nz(p*[1,.75,1],8.5,seed+3)+.42*nz(p,21,seed+4)); h=h+.0011*step(.07,.0,vn)*step(-.15,.25,nz(p,3.3,seed+6))
+        h=.0026*ribs*ribs_h(c,p)+.0004*nz(p,150,seed)+.0012*nz(p,42,seed); vn=np.abs(nz(p*[1,.75,1],8.5,seed+3)+.42*nz(p,21,seed+4)); h=h+.0011*step(.07,.0,vn)*step(-.15,.25,nz(p,3.3,seed+6))
         for s in 'lr': hd=c.h('hand_'+s); d=unit(c.t('hand_'+s)-hd); a=(p-hd)@d; on=((p[:,0]>0)==(hd[0]>0))*(np.linalg.norm(p-hd,axis=1)<.24)*step(.02,.09,a); h=h+.0007*on*np.sin((a+.012*nz(p,30,seed))*2*np.pi/.0075)*step(-.2,.4,nz(p,26,seed))                     # washerwoman's skin
         if gash: h=h-.006*step(.002,-.006,gd(p))+.002*step(.010,.002,np.abs(gd(p)-.004))
         return h
@@ -237,7 +239,7 @@ def weed_cloth(c,y0,y1,P,name='weedcloth',bl=('hips','thigh_l','thigh_r','spine'
     """the matted weed that covers what has to be covered: strands, holes, torn hem. skirt = hangs free of the legs"""
     st=lambda p:nz(p*[1,.10,1],62,seed)+.6*nz(p*[1,.16,1],130,seed+2); fr=lambda p:y0+frag*1.6*nz(p*[1,.02,1],26,seed+3)+frag*.8*nz(p*[1,.02,1],70,seed+4)
     rg=lambda p,n,w:np.minimum(np.minimum(y1+.022*rag(p,16,seed)-p[:,1],p[:,1]-fr(p)),(w(list(bl))-.5)*.12 if not skirt else .05+.05*rag(p*A([1,.25,1]),20,seed+6))
-    dress(c,name,rg,off=off,push=lambda p,n:.007*nz(p*[1,.12,1],34,seed)-(.020*step(y1-.05,y0,p[:,1]) if skirt else 0),paint=P,bump=lambda p:.0065*st(p),sub=1 if skirt else 0,smooth=1,group='f_helper-skirt' if skirt else 'f_body')
+    dress(c,name,rg,off=off,push=lambda p,n:.007*nz(p*[1,.12,1],34,seed)-(.020*step(y1-.05,y0,p[:,1]) if skirt else 0),paint=P,bump=lambda p:.0065*st(p),sub=0,smooth=1,group='f_helper-skirt' if skirt else 'f_body')
 def eyes(c,pt,look=(0,0,1),**kw):
     d=dict(iris='#aeb6ae',white='#b4b09a',pupil='round',psize=.16,veins=1.3); d.update(kw)
     for s in 'lr': c.eye(s,pt['eye_r_']*1.0,pos=pt['eye_'+s],look=look,**d)
@@ -327,14 +329,14 @@ def beard(c,pt,L=.2,n=16,cols=('#5c5a4e','#1c1a14'),seed=0,w=.005,a=70,lip=True)
     for i in range(n):
         t=math.radians(-a+2*a*(i+.6*g.random())/n); P=[];N=[]
         for e in (.25,-.25,-.8): d=unit(A([math.sin(t),e,math.cos(t)])); q,nn=ray(c,C,d,.12,.022,.003); P.append(q); N.append(unit(nn+d))
-        l=L*g.uniform(.5,1.1)*(1-.4*abs(t)); q=P[-1]; P+=[q-[0,l*.5,-.004],q+A([g.normal()*.008,-l,.004])]; N+=[N[-1]]*2; m+=strip(spline(P,10),A(spline(N,10)),[w*.4,w,w,w*.7,w*.1],ph=i)
+        l=L*g.uniform(.5,1.1)*(1-.35*abs(t)); q=P[-1]+A([.022*t,0,.006]); P+=[q-[-.012*t,l*.5,-.004],q+A([g.normal()*.014+.01*t,-l,.004])]; N+=[N[-1]]*2; m+=strip(spline(P,10),A(spline(N,10)),[w*.4,w,w,w*.7,w*.1],ph=i)
     c.mesh('beard',m,lambda p,n_,k:(mix(cols[0],cols[1],np.clip(.4+.9*nz(p*[1,.15,1],95,seed),0,1)),.2),bones=['jaw','beard'],p=4,dens=.8)
 def ghoul(id,name,area,hp,note,hum,wounds=(),gash=(),pal={},hair=None,eye={},teeth={},loin=(-.17,.07,.05),wraps=(),hangs=9,hangL=.30,claw=.034,seed=0,chest=False,wcol={},disp=None,hide=None,pre=None,mass=70,ex=None,bdy=None,**ck):
     """a river corpse on the anatomical body: wounds, too many teeth, claws, wet hair, matted weed"""
     k=dict(gender=1,age=.6,muscle=.45,weight=.35,hunch=22,neckf=16,armdown=58,elbow=26,stance=5,toeout=12,mouth=.42,curl=.30,skin='middleage_lightskinned_male_diffuse',disp=disp); k.update(hum); k['prop']={**{'finger':(1.32,.92),'hand':1.10,'forearm':(1.10,.98)},**hum.get('prop',{})}; k['face']={**GF,**hum.get('face',{})}; pr=Creature(id+'_',name,'undead',area,5,tex=2048); human(pr,**k); pr.pts=pr.pts; ray(pr,pr.at('chest',.5),(0,0,1))
     W=[Hole(pr,*a[:6],**{**dict(seed=seed+i*3),**a[6]}) for i,a in enumerate(wounds)]; hs=[w.hide for w in W]+([hide] if hide else [])
     c=Creature(id,name,'undead',area,hp,gore='ghoul',mass=mass,tex=2048,weapon='claws and teeth',note=note); pt=human(c,hide=(lambda p:np.any([h(p) for h in hs],axis=0)) if hs else None,**k); c.W=W; ey=(pt['eye_l']+pt['eye_r'])/2; hk=(pt['crown'][1]-ey[1])/.119; c.hk=hk
-    sc=wethair(c,pt,seed=seed,k=hk,**hair) if hair else None; G=[(c.at(b,t)+A(o),c.at(b,t2)+A(o2),w) for b,t,o,t2,o2,w in gash]
+    sc=wethair(c,pt,seed=seed,k=hk,**hair) if hair else None; G=[([ray(c,lerp(c.at(b,t),c.at(b,t2),x)+lerp(o,o2,x)*[1 if b in('spine','chest') else 0,0,0]*.6,lerp(o,o2,x),.32,.04)[0] for x in np.linspace(0,1,7)],w*1.25) for b,t,o,t2,o2,w in gash]
     pl=dict(seed=seed,W=W,gash=G,scalp=sc,k=hk,wet=.5); pl.update(pal); P,B=dead(c,pt,extra=ex(c,pt) if ex else None,**pl); flesh_part(c,P,B); c.P_=P
     for i,w in enumerate(W): w.build(c,f'wound{i}')
     if eye is not None: eyes(c,pt,**eye)
@@ -367,7 +369,7 @@ def ghoul_bride():
         wounds=[('neck',.35,(.35,0,1),.026,.034,12,dict(kind='meat',depth=.016)),('spine',.5,(-.75,0,.6),.034,.060,-24,dict(kind='ribs',depth=.028)),('thigh_r',.45,(-.4,0,1),.022,.060,16,dict(kind='meat',depth=.016))],
         gash=[('uparm_l',.25,(.02,0,.045),.75,(.04,0,.035),.005),('uparm_l',.32,(.0,0,.05),.80,(.02,0,.045),.004)],pal=dict(drain='#aab5a4',livid='#5a4c66',rot='#39402a',veins='#28444a',k1=.62,hands='#8c8f80',mudy=.2,lids='#1c1218'),
         hair=dict(L=.62,n=92,cols=('#2c221a','#080605'),w=.0040,fall=.85,top=.12,skip=lambda d:np.abs(d)<24),eye=dict(iris='#cdd6cc',white='#b9bba8',psize=.10,isize=.55),teeth=dict(L=.014),chest=True,loin=(-.46,.10,.16),hangs=15,hangL=.62,
-        wraps=[('chest',.0,.9,1.4,.3,.016),('forearm_r',.1,.95,2.2,0,.010),('uparm_l',.1,.7,1.2,1,.010),('thigh_l',.2,.9,1.6,2,.014),('shin_r',.1,.8,1.6,0,.012)],seed=21,mass=45,pre=pre,wcol=dict(a='#5a6a3a',b='#1c2412'),
+        wraps=[('chest',.0,.9,1.4,.3,.016),('forearm_r',.1,.95,2.2,0,.010),('uparm_l',.1,.7,1.2,1,.010),('thigh_l',.2,.9,1.6,2,.014),('shin_r',.1,.8,1.6,0,.012)],seed=21,mass=45,pre=pre,
         st=dict(pose={'hips@':(0,-.04,0),'spine':(4,0,5),'head':(4,0,-16)},arm_l=(30,20,34),arm_r=(18,8,44),stride=.46,step=1.2,sway=5,waddle=5,twitch=.5),run='trail')
     F1={'uparm_l':(-34,0,44),'uparm_r':(-66,0,-8),'forearm_r':(-46,0,0)}
     def waltz(P,t,u): stand(P,st); seq(P,t,[(0,F0),(.5,dict(F0,**F1,**{'head':(-4,0,-14)})),(3.5,dict(F0,**F1,**{'head':(-4,0,-14)})),(4.,F0)]); k=ease(t/.5)*(1-ease((t-3.5)/.5)); w=wave(t*.75); P.move('hips',.10*w*k,.02*wave(t*2.25)*k,.06*wave(t*.75,.25)*k); P.rot('hips',0,26*w*k,4*w*k); P.rot('spine',0,8*w*k,7*w*k); P.foot('leg_l',.06*w*k,.03*max(0,w)*k,.05*k*w); P.foot('leg_r',.06*w*k,.03*max(0,-w)*k,-.05*k*w)
@@ -380,11 +382,87 @@ def ghoul_ferryman():
     """OURS: rowed the river for forty years, then drank it. Tall, bent, rower's arms gnawed to the bone, beard full of weed; an eel lives in his side"""
     c,pt,st=ghoul('ghoul_ferryman','The Ferryman','a18',7,'Rowed this river for forty years. He still rows. An eel has moved into his side.',dict(H=1.86,age=.93,muscle=.62,weight=.22,hunch=34,neckf=30,skin='old_lightskinned_male_diffuse2',prop={'uparm':(1.12,1.10),'forearm':(1.24,1.12),'hand':1.22,'thigh':(1.,.86),'shin':(1.04,.88),'neck':(1.15,.95)},face={'nose/nose-hump-incr':1.6,'nose/nose-scale-vert-decr':-.6,'ears/*-ear-scale-incr':1.,'chin/chin-prominent-incr':1.}),
         wounds=[('forearm_l',.5,(.6,.3,.7),.026,.082,0,dict(kind='bone',depth=.024)),('spine',.65,(.9,0,.45),.045,.062,20,dict(kind='ribs',depth=.036)),('thigh_r',.4,(-.6,0,1),.030,.075,10,dict(kind='meat',depth=.020))],
-        gash=[('chest',.7,(-.05,0,.16),.15,(-.12,0,.15),.007),('chest',.72,(-.09,0,.15),.2,(-.155,0,.13),.006)],pal=dict(drain='#93906f',livid='#5c4a50',rot='#2c2414',k1=.60,hands='#6c5c44',mudy=.32),
+        gash=[('chest',.7,(-.05,0,.16),.15,(-.12,0,.15),.007),('chest',.72,(-.09,0,.15),.2,(-.155,0,.13),.006)],pal=dict(drain='#83886e',livid='#5a4058',rot='#26240f',k1=.74,hands='#6c5c44',mudy=.32),
         hair=dict(L=.24,n=30,cols=('#8a8672','#3a3626'),a0=60,a1=300,top=.03,w=.0045),eye=dict(iris='#c2c6b0',white='#a69c74',psize=.12),loin=(-.20,.06,.08),hangs=9,hangL=.36,wraps=[('chest',.05,.95,1.2,2.2,.020),('uparm_r',.1,.95,1.5,.4,.013),('thigh_l',.1,.9,1.3,1,.018),('shin_l',.1,.8,1.8,0,.013),('neck',.1,.7,1.2,0,.013)],seed=33,mass=74,
-        pre=lambda c,pt,st:(beard(c,pt,.27,24,('#8f8b74','#3a3626'),5),eel(c,'spine',c.W[1].o-c.W[1].N*.02,c.W[1].N,.46)),
+        pre=lambda c,pt,st:(beard(c,pt,.30,40,('#8f8b74','#3a3626'),5),eel(c,'spine',c.W[1].o-c.W[1].N*.02,c.W[1].N,.46)),
         st=dict(pose={'hips@':(0,-.10,-.03),'spine':(12,0,-3),'head':(-22,8,0)},arm=(34,10,24),stride=.72,step=1.5,waddle=8,swing=20,lean=10),rk=dict(up=150,tw=38),lk=dict(far=.55))
     def row(P,t,u):
         k=ease(t/.5)*(1-ease((t-3.5)/.5)); w=wave(t*.7,-.25); stand(P,st); P.move('hips',0,-.16*k,-.05*w*k); P.rot('spine',(6+20*w)*k,0,0); P.rot('head',(-6-12*w)*k,0,0); P.rot('uparm_l',(-52-26*w)*k,0,10*k); P.rot('uparm_r',(-52-26*w)*k,0,-10*k); P.rot('forearm_l',(-36+34*w)*k); P.rot('forearm_r',(-36+34*w)*k); P.foot('leg_l'); P.foot('leg_r')
     clip(c,'sig_row',4.,row,events={'voice':1.}); return c
-ALL=[jorg,ghoul_bride,ghoul_ferryman]
+P_rope=lambda p,n,k:(mix(tint(photo(p,n,'rope',.10),'#6a5636',.6),'#1c160c',step(-.1,.5,nz(p,30)-k.cav)*.7),.12)
+def rope(c,name,bone,f0,f1,turns,ph,r,bones,tail=None,seed=0):
+    Q,N=wpath(c,bone,f0,f1,turns,ph,40,.26,r*.7,seed); m=tube('x',Q,[r]*len(Q),7)
+    if tail: a=Q[-1]; c.bone(name+'_t',tail[0],a,a-[0,tail[1],0],.02,spring=(.2,.12,1.),skin=False); L=tail[1]; T=[a+N[-1]*.004,a+N[-1]*.012-[0,L*.35,0],a-[0,L*.75,-.01],a-[.01,L,0]]; m+=tube('x',spline(T,12),[r]*11+[r*1.5],7); [m.__iadd__(strip([T[-1],T[-1]+A([x*.5,-.03,.004]),T[-1]+A([x,-.06,0])],[[0,0,1]]*3,[.003,.003,.0008],ripple=0)) for x in(-.02,-.006,.008,.02)]; bones=bones+[name+'_t']
+    c.mesh(name,m,P_rope,bones=bones,p=5,dens=1.,bump=lambda p:.0018*np.sin((p[:,0]+p[:,1]*1.4+p[:,2])*620)); return Q,N
+TWF={'nose/nose-hump-incr':1.1,'chin/chin-width-decr':.8,'ears/*-ear-scale-incr':.8,'head/head-scale-vert-incr':.5}; TWH=('#472818','#150a06')
+def ghoul_twins_a():
+    """OURS: two brothers who robbed the river nets were tied together and thrown in; they gnawed the rope through. This one is all bone and reach, his LEFT cheek is gone"""
+    c,pt,st=ghoul('ghoul_twins_a','Twin, the Long One','a18',8,'Tied to his brother and thrown in. They gnawed through the rope; he still tugs his end.',dict(H=1.80,age=.52,muscle=.34,weight=.03,hunch=30,neckf=26,face=TWF,skin='young_lightskinned_male_diffuse2',prop={'uparm':(1.20,.86),'forearm':(1.32,.88),'finger':(1.55,.9),'thigh':(1.10,.82),'shin':(1.14,.84),'torso':(1.,.90)},mouth=.5),
+        wounds=[('head',0,(.95,0,.26),.046,.032,-14,dict(kind='teeth',depth=.013,off=(0,-.048,.034))),('uparm_l',.55,(.7,.2,.6),.024,.066,0,dict(kind='bone',depth=.020)),('chest',.18,(-.55,0,.85),.044,.066,28,dict(kind='ribs',depth=.032)),('shin_r',.35,(-.3,0,1),.024,.070,0,dict(kind='bone',depth=.018))],
+        gash=[('thigh_l',.2,(.03,0,.09),.55,(.06,0,.08),.007),('thigh_l',.25,(0,0,.095),.62,(.03,0,.085),.006)],pal=dict(drain='#8f988c',livid='#4e4a68',rot='#2a2c18',veins='#254048',k1=.70),hair=dict(L=.17,n=40,cols=TWH,w=.0045,top=.12,fall=.4),eye=dict(iris='#b9c0a4',psize=.13),teeth=dict(L=.020),
+        loin=(-.18,.06,.07),hangs=8,wraps=[('chest',.1,.9,1.3,1.2,.015),('forearm_r',.05,.9,2.,1,.012),('thigh_r',.1,.95,1.4,2.5,.016),('neck',.2,.8,1.1,2,.010)],seed=45,mass=58,pre=lambda c,pt,st:rope(c,'rope','hips',.55,.75,1.35,1.2,.0085,['hips','spine'],('hips',.42),1),
+        st=dict(pose={'hips@':(0,-.14,-.04),'spine':(16,0,4),'head':(-22,0,-12)},arm_l=(30,14,26),arm_r=(12,10,20),stride=.80,step=1.05,swing=26,twitch=1.),run='quad',lk=dict(far=.70))
+    def tug(P,t,u): k=ease(t/.4)*(1-ease((t-2.5)/.5)); w=max(0,wave(t*1.1))**3*k; stand(P,st); P.move('hips',0,-.05*k,-.05*w); P.rot('spine',(4-14*w)*k,-20*k,0); P.rot('head',(-6+8*w)*k,-26*k+12*wave(t*.6)*k,0); P.rot('uparm_r',(-34+50*w)*k,0,-14*k); P.rot('forearm_r',(-30-40*w)*k); P.rot('uparm_l',(-30+44*w)*k,0,-24*k); P.rot('forearm_l',(-46-30*w)*k); P.foot('leg_l',0,0,.10*k); P.foot('leg_r',0,0,-.10*k)
+    clip(c,'sig_tug',3.,tug,events={'voice':.8}); return c
+def ghoul_twins_b():
+    """OURS: the other brother: same face, RIGHT cheek gone, but he drank the river: tight round belly, thin legs, squat, always about to bring it up"""
+    c,pt,st=ghoul('ghoul_twins_b','Twin, the Full One','a18',9,'The other end of the rope. Drank half the river and cannot keep it down.',dict(H=1.68,age=.52,muscle=.30,weight=.62,hunch=26,neckf=20,face={**TWF,'stomach/stomach-pregnant-incr':1.35,'neck/neck-double-incr':1.,'head/head-fat-incr':.5},skin='young_lightskinned_male_diffuse2',prop={'uparm':(1.0,.88),'forearm':(1.12,.92),'finger':(1.35,1.05),'thigh':(.90,.80),'shin':(.92,.82),'torso':(1.02,1.06)},mouth=.62),
+        wounds=[('head',0,(-.95,0,.26),.046,.032,14,dict(kind='teeth',depth=.013,off=(0,-.048,.034))),('uparm_r',.4,(-.8,.2,.5),.028,.052,0,dict(kind='meat',depth=.018)),('thigh_l',.5,(.6,0,.9),.030,.070,-10,dict(kind='bone',depth=.022))],
+        gash=[('spine',.9,(-.08,0,.20),-.2,(.02,0,.23),.008),('spine',1.0,(-.04,0,.21),-.1,(.06,0,.23),.008),('spine',1.1,(.0,0,.21),0,(.10,0,.21),.007)],pal=dict(drain='#84907a',livid='#5a4064',rot='#30341a',veins='#2a4a54',k1=.66,ribs=.2),hair=dict(L=.12,n=34,cols=TWH,w=.0045,top=.12,fall=.5),eye=dict(iris='#b9c0a4',psize=.13,look=(.1,.15,1)),teeth=dict(L=.016),
+        loin=(-.16,.02,.06),hangs=8,hangL=.24,wraps=[('spine',.2,1.2,1.2,.4,.018),('forearm_l',.1,.9,2.2,0,.012),('shin_l',.05,.8,1.8,1,.014),('uparm_l',.1,.8,1.2,0,.013)],seed=57,mass=80,pre=lambda c,pt,st:rope(c,'rope','hips',.25,.45,1.30,4.2,.0085,['hips','spine'],('hips',.30),2),
+        st=dict(pose={'hips@':(0,-.09,0),'spine':(2,0,-5),'head':(-8,0,14)},arm=(20,26,40),stride=.42,step=.95,waddle=13,swing=12,lean=2),run='low')
+    def retch(P,t,u): k=ease(t/.4)*(1-ease((t-2.4)/.5)); w=max(0,wave(t*1.6))**2*k; stand(P,st); P.move('hips',0,-.06*k,-.05*k); P.rot('spine',(18+16*w)*k); P.rot('head',(-10+22*w)*k); P.rot('jaw',(10+24*w)*k); P.rot('uparm_l',-26*k,0,-16*k); P.rot('uparm_r',-26*k,0,16*k); P.rot('forearm_l',-56*k); P.rot('forearm_r',-56*k); P.foot('leg_l'); P.foot('leg_r')
+    clip(c,'sig_retch',3.,retch,events={'voice':.45,'voice2':1.1}); return c
+def guts(c,parent,a,n,L,seed=0,r=.015,name='gut',spring=(.25,.15,.9)):
+    g=np.random.default_rng(seed); m=Mesh(); a=A(a,float); c.bone(name,parent,a,a-[0,L,0],.03,spring=spring,skin=False)
+    for i in range(n): x=(i-(n-1)/2)*r*1.9; l=L*g.uniform(.5,1.); P=[a+A([x*.7,.012,-.02]),a+A([x,.0,.02]),a+A([x*1.2+g.normal()*.01,-l*.5,.035]),a+A([x*1.1,-l,.025]),a+A([x*.6+.02,-l*.92,.040]),a+A([x*.4+.03,-l*.4,.045]),a+A([x*.2+.02,.0,.018]),a+A([x*.2,.01,-.02])]; m+=tube('x',spline(P,28),r*(1+.18*np.sin(np.linspace(0,26,28)+i)),8)
+    c.mesh(name,m,lambda p,n_,k:(mix(mix('#8a5a50','#4a1e20',np.clip(.4+nz(p,26,seed)-k.cav,0,1)),'#8f8460',step(.2,.6,nz(p,14,seed+2))*.5),.5),bones=[parent,name],p=5,dens=1.,bump=lambda p:.0015*nz(p,60,seed))
+def ghoul_butcher():
+    """OURS: the village butcher. Vast, bloated with river gas, opened like one of his own pigs; sunburnt face and forearms on a white body; his meat hook is still in his back"""
+    def ex(c,pt):
+        ha,hb=c.h('forearm_l'),c.h('forearm_r'); nk=c.at('neck',.2)[1]
+        def f(p,n,q,r,g): t=np.maximum(step(-.02,.03,p[:,1]-nk+.02*n[:,2]*0)*step(.2,.1,np.abs(p[:,0])),np.maximum(step(-.02,.03,(p-ha)@unit(c.t('forearm_l')-ha))*(p[:,0]>0),step(-.02,.03,(p-hb)@unit(c.t('forearm_r')-hb))*(p[:,0]<0))*(np.abs(p[:,0])>.24)); return mix(r,r*A([1.05,.70,.55]),t*.62),g
+        return f
+    def pre(c,pt,st):
+        w=c.W[0]; guts(c,'spine',w.o-w.N*.012+A([0,-.02,0]),5,.21,3,.0165); beard(c,pt,.07,34,('#4a3a26','#14100a'),4,.0055,88)
+        q,nn=ray(c,c.at('chest',.72)+A([-.11,0,0]),(0,.15,-1),.3,.05); X=A([1,0,0.]); Y=unit(np.cross(nn,X)); m=tube('x',spline([q-nn*.05-Y*.02,q-nn*.03+Y*.045,q+nn*.05+Y*.05,q+nn*.075-Y*.0,q+nn*.050-Y*.05,q+nn*.045-Y*.12],26),[.0075]*24+[.007,.006],8)+ring(q+nn*.045-Y*.142,X,.022,.0055,14,6); c.mesh('meathook',m,lambda p,n,k:(c_metal(p,n,'#6c6a66','#6e3416',.6,3),.42),rigid='chest')
+    c,pt,st=ghoul('ghoul_butcher','The Butcher','a18',12,'He opened pigs. Something in the river opened him the same way, and found less inside.',dict(H=1.80,age=.66,muscle=.62,weight=1.28,hunch=16,neckf=16,skin='middleage_lightskinned_male_diffuse',face={'stomach/stomach-pregnant-incr':1.2,'cheek/*-cheek-volume-decr':-.6,'cheek/*-cheek-bones-incr':0,'neck/neck-double-incr':1.4,'head/head-fat-incr':1.,'nose/nose-volume-decr':-.8,'nose/nose-width3-incr':1.},prop={'forearm':(1.02,1.10),'hand':1.22,'finger':(1.10,1.15),'neck':(.85,1.15),'thigh':(.92,1.),'shin':(.92,1.02)},armdown=48,stance=8),
+        wounds=[('spine',.05,(-.10,-.1,1),.085,.056,12,dict(kind='meat',depth=.055)),('uparm_r',.45,(-.9,.1,.4),.034,.060,0,dict(kind='meat',depth=.022)),('thigh_r',.5,(-.4,0,1),.036,.064,-20,dict(kind='meat',depth=.022))],
+        gash=[('chest',.55,(.02,0,.22),.1,(.15,0,.22),.009),('chest',.65,(.07,0,.21),.2,(.19,0,.19),.008)],pal=dict(drain='#a3a48e',livid='#66506a',rot='#363a1e',veins='#3a4a6a',k1=.58,ribs=0,hands='#6a5048'),hair=dict(L=.09,n=30,cols=('#4a3a26','#14100a'),a0=55,a1=305,top=.05,w=.005),eye=dict(iris='#a8b0a0',white='#b89a80',psize=.14,veins=2.),teeth=dict(L=.017,n=21),
+        loin=(-.20,-.02,.06),hangs=11,wraps=[('chest',.0,.8,1.1,.6,.024),('forearm_l',.1,.9,1.6,0,.017),('thigh_l',.15,.9,1.3,1,.024),('shin_r',.1,.8,1.6,2,.018),('uparm_l',.1,.8,1.2,0,.018)],seed=63,mass=150,ex=ex,pre=pre,
+        st=dict(pose={'hips@':(0,-.05,0),'spine':(0,0,0),'head':(-2,0,0)},arm=(14,30,34),stride=.50,step=1.35,waddle=14,bob=.045,swing=10,sway=5,lean=4,twitch=.3),run='low',rk=dict(T=1.25,w=.55,tw=26),lk=dict(far=.42,shake=30),ck=dict(low=.17))
+    def tug(P,t,u): k=ease(t/.5)*(1-ease((t-2.6)/.5)); w=wave(t*1.3)*k; stand(P,st); P.rot('spine',-8*k,14*w,4*w); P.rot('head',10*k,-30*k+10*w,0); P.rot('uparm_r',50*k,0,-10*k); P.rot('forearm_r',(-96+10*w)*k); P.rot('uparm_l',-30*k,0,-10*k); P.rot('forearm_l',-60*k); P.rot('jaw',10*k); P.foot('leg_l'); P.foot('leg_r')
+    clip(c,'sig_hook',3.1,tug,events={'voice':.9}); return c
+def ghoul_monk():
+    """OURS: a begging friar who took the river for a penance. Skin over bones, tonsure, whip scars, eyes eaten by crayfish; hears you, turns his empty face, and folds his hands"""
+    def pre(c,pt,st):
+        Q,N=wpath(c,'neck',-.25,-.05,1.0,.3,30,.22,.007,3); m=Mesh(); f=int(np.argmax(Q[:,2])); [m.__iadd__(sphere('x',.0062,6,5).move(0,-.0062,0).move(*(q-[0,.05*max(0,(q[2]-Q[:,2].mean())/.1),0]+n*.002))) for q,n in zip(Q,N)]; a=Q[f]+N[f]*.012-[0,.055,0]; c.bone('cross','chest',a,a-[0,.10,0],.02,spring=(.2,.15,1.),skin=False); c.mesh('beads',m,lambda p,n,k:(c_wood(p,n,'#5a3a20','#1a0e06'),.2),bones=['chest','neck'],p=5)
+        c.mesh('cross',tube('x',[a,a-[0,.085,0]],[.0065,.0065],4)+tube('x',[a+A([-.026,-.028,0]),a+A([.026,-.028,0])],[.006,.006],4),lambda p,n,k:(c_wood(p,n,'#6a4a2a','#1a0e06',(0,1,0)),.15),rigid='cross')
+    c,pt,st=ghoul('ghoul_monk','Brother Eel','a18',12,'Took the river as a penance. The crayfish took his eyes. He prays before he eats.',dict(H=1.76,age=1.0,muscle=.22,weight=-.05,hunch=40,neckf=34,skin='old_lightskinned_male_diffuse',face={'ears/*-ear-scale-incr':1.6,'nose/nose-scale-vert-decr':-1.,'nose/nose-point-down':1.,'chin/chin-prognathism-incr':1.,'head/head-scale-vert-incr':.6},prop={'uparm':(1.06,.84),'forearm':(1.16,.86),'finger':(1.75,.86),'neck':(1.35,.80),'thigh':(1.0,.80),'shin':(1.0,.80),'torso':(1.,.88)},mouth=.34),
+        wounds=[('chest',.10,(.75,0,.6),.050,.075,-26,dict(kind='ribs',depth=.034)),('forearm_r',.5,(-.5,.3,.8),.022,.075,0,dict(kind='bone',depth=.018)),('thigh_l',.35,(.3,0,1),.026,.080,10,dict(kind='bone',depth=.020))],
+        gash=[('chest',.95-.17*i,(-.13+.03*(i%2),0,-.11),.62-.17*i,(.12,0,-.12),.006) for i in range(5)]+[('chest',.75-.2*i,(.13,0,-.11),.35-.2*i,(-.10,0,-.12),.005) for i in range(3)],pal=dict(drain='#86907e',livid='#46485e',rot='#24281a',veins='#1e3a44',k1=.80,ribs=1.3,hands='#70685a',lids='#0a0608'),hair=dict(L=.075,n=60,cols=('#77756a','#2a2a24'),a0=-180,a1=180,top=.072,w=.0045,fall=.6),eye=dict(iris='#0c0607',white='#170c0c',pupil='none',veins=.6),teeth=dict(L=.022,n=17),
+        loin=(-.34,.07,.09),hangs=12,hangL=.44,wraps=[('spine',.0,1.2,1.4,.4,.016),('uparm_l',.1,.9,1.6,0,.011),('shin_l',.05,.9,2.,1,.012),('forearm_l',.1,.9,2.2,1,.010)],seed=71,mass=50,pre=pre,
+        st=dict(pose={'hips@':(0,-.10,-.04),'spine':(12,0,0),'head':(-26,0,10)},arm=(58,2,56),stride=.40,step=1.3,waddle=3,swing=5,sway=3,lean=8,twitch=.8),run='trail',rk=dict(up=160),lk=dict(jaw=52))
+    def pray(P,t,u):
+        k=ease(t/.7)*(1-ease((t-3.2)/.6)); w=wave(t*.9)*k; stand(P,st); P.move('hips',0,-.24*k,-.02*k); P.rot('spine',(10+7*w)*k); P.rot('head',(16+6*w)*k,0,-10*k); P.rot('jaw',7*max(0,wave(t*2.5))*k); S=P.point('chest',c.at('chest',.35)+A([0,0,.33]))
+        for q,m in (('l',1),('r',-1)): P.ik('arm_'+q,lerp(P.world('hand_'+q)[1],S+A([m*.040,-.06,0]),k),pole=(m,-.7,-.3),end=(-70*k,0,0))
+        P.foot('leg_l',0,0,.06*k); P.foot('leg_r',0,0,-.10*k,16*k)
+    clip(c,'sig_pray',3.8,pray,events={'voice':1.}); return c
+def mussels(c,name,bone,pts,seed=0):
+    g=np.random.default_rng(seed); m=Mesh()
+    for q,n in pts:
+        for i in range(7): o=q+A([g.normal(),g.normal(),g.normal()])*.013; o=o-n*((o-q)@n)+n*.004; l=g.uniform(.009,.016); m+=sphere('x',1.,7,5).move(0,-1,0).scale(l*.42,l,l*.72).rot(g.uniform(-70,70),g.uniform(0,360),g.uniform(-60,60)).move(*o)
+    c.mesh(name,m,lambda p,n_,k:(mix(mix('#20263a','#0a0b12',np.clip(.4+nz(p,60,seed),0,1)),'#8a8672',step(.25,.55,nz(p,80,seed+3))*.7),.4),rigid=bone,dens=1.1)
+def ghoul_drowned_knight():
+    """OURS: rode into the ford in full plate; the river took the plate, piece by piece. Big, straight-backed, half a lance through the shoulder, mussels grow on him; his hand still looks for the sword"""
+    def pre(c,pt,st):
+        beard(c,pt,.10,40,('#3a3024','#0e0b08'),6,.005,86); q,n=ray(c,c.at('chest',.62)+A([-.135,0,0]),(-.15,.1,1),.3,.05); d=unit(A([-.22,.30,1.])); a,b=q-d*.33,q+d*.30; c.mesh('lance',tube('x',[a,q,b,b+d*.02],[.0165,.0165,.0165,.012],9)+spikes([b+A([x,y,0])*.009 for x,y in((1,0),(-1,.3),(.2,1),(0,-1),(-.5,-.6))],[d+A([x,y,0])*.12 for x,y in((1,0),(-1,.3),(.2,1),(0,-1),(-.5,-.6))],[.07,.05,.09,.04,.06],.006),lambda p,n_,k:(mix(c_wood(p,n_,'#6a5436','#1e140a',d),'#7a2c1c',step(.02,-.03,np.abs((p-q)@d)-.05)*.5),.14),rigid='chest'); c.mesh('lancehead',blade(a+d*.02,-d,(0,1,0),[(0,.018,.018),(.05,.036,.036),(.22,0,0)],.010),lambda p,n_,k:(c_metal(p,n_,'#7c8084','#6e3416',.5),.42),rigid='chest')
+        R_=lambda b,t,dr:ray(c,c.at(b,t),dr,.3,.05); mussels(c,'mussel_s','chest',[R_('chest',.62,(1,.9,.1)),R_('chest',.75,(.8,1,-.4)),R_('chest',.45,(.3,0,-1)),R_('chest',.6,(.45,.1,-1))],1); mussels(c,'mussel_a','uparm_l',[R_('uparm_l',.2,(1,.6,0)),R_('uparm_l',.42,(1,.3,.3))],2); mussels(c,'mussel_h','head',[ray(c,pt['eye_l']*[0,1,0]+A([0,.03,-.05]),(.9,.5,-.5),.2,.04)],3); mussels(c,'mussel_t','thigh_r',[R_('thigh_r',.3,(-1,0,.3))],4)
+    c,pt,st=ghoul('ghoul_drowned_knight','The Drowned Knight','a18',13,'Rode into the ford in full plate. The river kept the plate. His hand still looks for the sword.',dict(H=1.93,age=.60,muscle=1.0,weight=.42,hunch=13,neckf=12,skin='middleage_lightskinned_male_diffuse',face={'chin/chin-width-incr':1.,'chin/chin-prominent-incr':.8,'forehead/forehead-scale-vert-decr':.6,'torso/torso-vshape-incr':.6},prop={'finger':(1.22,1.),'hand':1.14,'neck':(1.,1.12)},armdown=54),
+        wounds=[('chest',.62,(-.32,.05,1),.030,.030,0,dict(kind='meat',depth=.018)),('spine',.55,(.62,0,.8),.052,.060,18,dict(kind='ribs',depth=.038)),('forearm_l',.45,(.5,.3,.8),.026,.060,0,dict(kind='meat',depth=.016)),('thigh_l',.4,(.2,0,1),.030,.085,14,dict(kind='meat',depth=.022))],
+        gash=[('head',.55,(.045,0,.085),-.05,(.028,0,.10),.004),('uparm_r',.2,(-.03,0,.05),.8,(-.03,0,.045),.007)],pal=dict(drain='#7e8c90',livid='#44465e',rot='#262a20',veins='#20384c',k1=.72,ribs=.4,hands='#686a62'),hair=dict(L=.20,n=54,cols=('#34291e','#0c0906'),top=.12,w=.0048,fall=.35),eye=dict(iris='#a8bcc4',white='#a8a694',psize=.14),teeth=dict(L=.016),
+        loin=(-.24,.06,.09),hangs=11,hangL=.34,wraps=[('chest',.1,.95,1.2,2.6,.022),('thigh_r',.1,.9,1.3,0,.020),('shin_l',.1,.8,1.6,1,.016),('forearm_r',.1,.95,1.8,0,.014)],seed=83,mass=98,pre=pre,
+        st=dict(pose={'hips@':(0,-.05,0),'spine':(4,10,0),'head':(-6,-8,0)},arm_l=(14,16,40),arm_r=(22,10,46),stride=.74,step=1.2,waddle=4,swing=14,lean=5,twitch=.2),run='reach',rk=dict(tw=40,up=155),lk=dict(far=.62))
+    def seek(P,t,u): a=ease(t/.5)*(1-ease((t-1.2)/.35)); b=ease((t-1.25)/.4)*(1-ease((t-2.9)/.5)); stand(P,st); P.rot('spine',2*a,18*a-4*b,0); P.rot('head',14*a+20*b,24*a-14*b,8*b); P.rot('uparm_r',-20*a-40*b,0,42*a+6*b); P.rot('forearm_r',-30*a-52*b); P.rot('hand_r',0,-60*b,0); P.rot('uparm_l',10*a,0,0); P.rot('jaw',8*b); P.foot('leg_l'); P.foot('leg_r')
+    clip(c,'sig_noblade',3.4,seek,events={'voice':1.8}); return c
+ALL=[jorg,ghoul_bride,ghoul_ferryman,ghoul_twins_a,ghoul_twins_b,ghoul_butcher,ghoul_monk,ghoul_drowned_knight]
