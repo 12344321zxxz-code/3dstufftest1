@@ -196,7 +196,7 @@ def build(z):
     for a,qa,qb,sd in (('c30',-10.11,-8.40,1),('c31',-15.90,-14.20,-1)):
         qr=qa if sd>0 else qb; z.put(A.arch_portal(1.12,2.42,.46,'cave',5+sd,fill=(1.47,3.05)),xm,0,qr+sd*.24,0,area=a); skirts(a)
         z.put(A.rib(1.47,3.05,'flat',.22,seed=7+sd,legs=False),xm,0,(qa+qb)/2+sd*.25,0,area=a)
-        for i in range(5): x=13.2+1.2*r.random(); z.put(PL.algae_drape(.45,.9,i+20).remat('algae','moss'),13.075 if i%2 else 14.515,1.2+.3*(i%3),qa+.35+.24*i,90 if i%2 else -90,area=a)
+        for i in range(5): x=13.2+1.2*r.random(); z.put(PL.algae_drape(.45,.9,i+20).remat('algae','moss').remat('algae_hang','moss_hang'),13.075 if i%2 else 14.515,1.2+.3*(i%3),qa+.35+.24*i,90 if i%2 else -90,area=a)
         fd('decal_puddle',xm+.1,(qa+qb)/2,1.0,.9,20,0,a); fd('decal_moss',xm-.35,(qa+qb)/2-sd*.3,.8,.9,70,0,a); MP(z,a,3,3,size=(.12,.32),where='wall|ceil'); RT.cards_on_surface(z,a,['algae_hang','moss_hang'],7,(.25,.55),'ceil',4,clear=2.1)
         z.mood(a,(.014,.034,.050),2.5,22,'amb_river',.6)
     a='c30'; dframe('d28_30','stone',4,.28,area=a)
@@ -235,8 +235,8 @@ def build(z):
         for j in range(k):
             c=w['p0']+t*L*(j+.5+r.uniform(-.15,.15))/k+w['n']*.012; x,q=c
             if 14.7<x<15.95 and q<-21.8: continue
-            z.put(PL.algae_drape(r.uniform(.8,1.3),r.uniform(1.1,1.9),i*9+j).remat('algae','moss'),x,H-r.uniform(1.4,2.1)-.15,q,w['yaw'],area=a)
-    z.swap(a,'floor','stone_floor'); RT.cards_on_surface(z,a,['algae_hang','moss_hang','moss_hang'],26,(.25,.7),'ceil',5,clear=2.0,mind=.4); MP(z,a,10,6,size=(.2,.5),where='wall|ceil')
+            z.put(PL.algae_drape(r.uniform(.8,1.3),r.uniform(1.1,1.9),i*9+j).remat('algae','moss').remat('algae_hang','moss_hang'),x,H-r.uniform(1.4,2.1)-.15,q,w['yaw'],area=a)
+    z.swap(a,'floor','stone_floor'); RT.cards_on_surface(z,a,['moss_hang'],26,(.25,.7),'ceil',5,clear=2.0,mind=.4); MP(z,a,10,6,size=(.2,.5),where='wall|ceil')
     for i in range(6): fd('decal_puddle' if i%2 else 'decal_slime',14.6+r.uniform(-1.6,1.6),-18.8+r.uniform(-1.9,1.9),r.uniform(.8,1.6),r.uniform(.7,1.3),i*70,0,a)
     for i,(x,q,n,s,l) in enumerate(((12.72,-21.05,3,1,2),(13.45,-20.95,2,5,2),(16.35,-21.05,3,3,3),(12.78,-19.65,2,8,2),(12.72,-17.95,3,6,2),(16.32,-19.55,3,9,3),(16.35,-18.0,2,4,1),(15.05,-17.1,2,7,2))): candles(x,0,q,n,s,1.5 if l==2 else 1.8,'wax_white' if i%3 else 'wax_red',l,a,1.05)
     z.light(14.65,2.86,-18.9,ICE,8,.25,'A',0,7,'shaft',glow=False); z.put(A.iron_grate(.72,.72,3),14.65,H-.03,-18.55,0,rx=-90,area=a); z.fx('shaft',14.65,3.0,-18.9,(1.0,2.95,1.0),(.42,.65,1),1.3); z.fx('motes',14.65,1.5,-18.9,(1.5,2.4,1.5),(.7,.85,1),.8); z.light(12.3,2.5,-20.6,GREEN,.6,.1,'A',0,4,'slime',glow=False); z.light(17.2,2.5,-17.4,TEAL,1.6,.1,'A',0,4,'slime',glow=False)

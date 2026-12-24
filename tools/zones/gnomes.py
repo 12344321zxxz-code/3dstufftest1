@@ -219,7 +219,7 @@ def build(z):
     for i,(n,dx,dz,s) in enumerate((('bread_mushroom',.42,.12,.9),('bread_mushroom',.60,-.08,.85),('bread_loaf',.36,-.20,.8),('jar_flour',-.55,-.22,.9),('jar_raisins',-.38,-.27,.85),('bowl_wood',-.62,.12,.9),('salt_cellar',-.20,-.27,.9),('knife_kitchen',.20,.10,.75),('mug',.70,.22,.72),('mushroom_a',.10,-.10,.8),('mushroom_a',.03,-.24,.7),('parchment',.12,.30,.7))): T.prop(n,dx,dz,None if n!='parchment' else 5,0,sc=s)
     T.put(lump_('mushroom_stem',.05,.02,.05),.24,-.02); u,v=T.at(.02,-.30); cands(R,u,v,.503,2,7,p=1.6,sc=.75); R.fx('steam',*T.at(.42,.12),.60,(.08,.3,.08),(1,1,1),.35)
     stool(R,1.55,1.70,10); stool(R,2.75,3.10,40); stool(R,2.05,3.14,None); stool(R,3.42,2.62,None,True)
-    R.put(K.pot_rack(1.05,2,.32),tu,tv-.02,R.H,-3)
+    R.put(K.pot_rack(1.05,2,.32).scale(1,.56,1),tu,tv-.02,R.H,-3)
     # stores
     R.wall(F.cupboard(1.0,1.25,.34,7,open=True),'W',.92,0,.19); R.solid(.19,.92,.98,1.3,.36,0,90); R.wall(F.cupboard(.95,1.2,.34,8,open=False),'E',.90,0,.19,col='box')
     for i,(n,s,t) in enumerate((('jar_flour','W',.62),('jar_mushroom','W',.90),('jar_herbs','W',1.18),('jar_fish','E',.62),('teapot','E',1.10))): u,v,yw=R.w(s,t,.17); R.prop(n,u,v,1.262 if s=='W' else 1.212,yw,sc=.85)

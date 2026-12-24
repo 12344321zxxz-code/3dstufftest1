@@ -159,6 +159,10 @@ def bake(name,spp=48,texel=14):
             ww=Wd@w; q=(Wd@(v*w))/np.maximum(ww,1e-6); ok=(ww>0).astype(float)
             q=(q*ok*2+Aj@(q*ok)/np.maximum(deg,1))/(ok*2+Aj@ok/np.maximum(deg,1)+1e-9)
             for _ in range(3): miss=(ok==0)[:,0]; nb=Aj@ok; q[miss]=((Aj@(q*ok))/np.maximum(nb,1e-6))[miss]; ok=np.maximum(ok,(nb>0))
+            left=np.where(ok[:,0]==0)[0]
+            if len(left) and (ok>0).any():               # still nothing (a rock wedged between rocks): take the light of the nearest lit point
+                from scipy.spatial import cKDTree
+                cp=np.zeros((n,3)); cp[inv]=Vs; good=np.where(ok[:,0]>0)[0]; q[left]=q[good[cKDTree(cp[good]).query(cp[left])[1]]]
             res['st'+g]=q[inv]
         print('static',len(Vs),'verts',round(time.time()-t0,1),flush=True)
     pr=probe_points(z)

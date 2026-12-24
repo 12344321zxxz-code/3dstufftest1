@@ -67,7 +67,7 @@ def build(z):
     for n,x,q in (('hook_chain',-.62,.95),('tr_hang_bones','x',0),('chain_hang',1.95,-.2),('tr_hang_big_b',1.95,1.25),('hook_chain',4.62,-.75),('tr_hang_big_a',-4.85,1.55),('tr_hang_bones',-.62,-1.2),('tr_hang_bones',4.62,1.5)):
         if x!='x': hang(n,x,q,HC-.27)
     for x,q,yf,s in ((X0,Q0,45,1.5),(X1,Q0,-45,1.6),(X1,Q1,-135,1.4),(X0,Q1,135,1.5)): h.cob(x,q,yf,HC-.02,s,a,.25)
-    z.put(card('cobweb_sheet',1.6,.9),-4.85,HC-1.15,.9,88,area=a)
+    z.put(card('cobweb_sheet',1.6,.9),4.62,HC-1.15,.9,88,area=a)
     # one lamp over the pens: bars throw long shadows, the bed is readable from the door
     z.put(chain('iron_chain',[(0,0,0),(0,-.78,0)],.09,.05,.008,3),-4.85,HC-.25,.12,area=a); hang('lantern_iron',-4.85,.12,HC-1.03); z.light(-4.85,HC-1.03-top['lantern_iron']+.13,.12,(1,.62,.30),13,.05,'F',.30,7,'lantern'); z.fx('flame',-4.85,HC-1.03-top['lantern_iron']+.08,.12,(.035,.06,.035))
     h.p('lantern_iron',-9.62,.98,20,None,'c25'); z.light(-9.55,.42,.86,FIRE,4.8,.04,'F',.28,5,'lantern'); z.fx('flame',-9.62,.11,.98,(.03,.055,.03))
