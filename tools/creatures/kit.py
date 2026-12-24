@@ -358,7 +358,9 @@ class Creature:
         for o,n,i,w in WG:
             if w is None: WF[o:o+n]=s.weights(P[o:o+n],s.parts[i])[2]
             else: WF[o:o+n,:w.shape[1]]=w/(w.sum(1)[:,None]+1e-9)
-        s.share=share
+        s.share=share; s._vc=np.zeros((len(P),3))
+        for o,n,i,w in WG:
+            if 'vcav' in s.parts[i]: s._vc[o:o+n]=s.parts[i]['vcav']
         s._paint(P,N,U,F,PI,S); s._slice(P,N,U,F,PI,IX,WT,WF); s.secs=time.time()-t0; return s
     def _paint(s,P,N,U,F,PI,S):
         tri=np.full(S*S,-1,np.int32); bc=np.zeros((S*S,3),np.float32); L=_lib(); L.rst(_p(_f(U)),_p(np.ascontiguousarray(F,np.int32)),len(F),S,_p(tri),_p(bc)); k=np.where(tri>=0)[0]; f=F[tri[k]]; b=bc[k].astype(float); p=np.einsum('ij,ijk->ik',b,P[f]); n=np.einsum('ij,ijk->ik',b,N[f]); n/=np.linalg.norm(n,axis=1)[:,None]+1e-9
@@ -377,15 +379,18 @@ class Creature:
                 bp=q['bump']; g=0
                 for v in D: g=g+v*bp(a+v*e)[:,None]
                 g=g/(4*e); g-=m*(g*m).sum(1)[:,None]; nh=m-g; nh/=np.linalg.norm(nh,axis=1)[:,None]
+                h=.0042*max(s.H,.4)/1.7; h0=bp(a); cav=np.clip((h0-np.mean([bp(a+v*h) for v in D],0))/(.0011*max(s.H,.4)/1.7),-1,1)
             if 'uv0' in q:
                 uv=np.einsum('ij,ijk->ik',b[j],U[f[j]])/s.share; ph=_photo(q['photo']); C.skin=samp(ph,uv[:,0],uv[:,1],False); g=samp(_pores(q['photo']),uv[:,0],uv[:,1],False)*(2.6*q['photok'])
                 tu,tv=Tu[tri[k[j]]],Tv[tri[k[j]]]; tu=tu-m*(tu*m).sum(1)[:,None]; tv=tv-m*(tv*m).sum(1)[:,None]; nh=nh-(tu/(np.linalg.norm(tu,axis=1)[:,None]+1e-12))*g[:,:1]-(tv/(np.linalg.norm(tv,axis=1)[:,None]+1e-12))*g[:,1:]; nh/=np.linalg.norm(nh,axis=1)[:,None]
-            C.ao,C.cav,C.up=ao[j],cav,nh[:,1]; r=q['paint'](a,nh,C) if q['paint'] else np.full((len(j),3),.5)
+            vc=np.einsum('ij,ijk->ik',b[j],s._vc[f[j]]) if 'vcav' in q else np.zeros((len(j),3)); C.form=vc; C.ao,C.cav,C.up=ao[j],np.clip(cav+.6*vc[:,0]+.35*vc[:,1],-1,1),nh[:,1]; r=q['paint'](a,nh,C) if q['paint'] else np.full((len(j),3),.5)
             if isinstance(r,tuple):
                 gl[j]=r[1]; 
                 if len(r)>2: em[j]=r[2]
                 r=r[0]
-            sh=(1+q['shade']*(.60*((nh-m)@up)+.22*(m@up)-.10))*(1+.35*np.clip(cav,-1,.4)*q['shade'])*(.30+.70*ao[j]**1.15); rgb[j]=np.clip(r*np.clip(sh,.12,1.7)[:,None],0,1)
+            L1,L2=unit((.30,.78,.55)),unit((-.55,.25,.80)); hv=unit(L1+A([0,.1,1.])); sk_=q['shade']; q0=np.clip(m@L1*.5+.5,0,1)**1.4*.80+np.clip(m@L2,0,1)*.22; q1=np.clip(nh@L1*.5+.5,0,1)**1.4*.80+np.clip(nh@L2,0,1)*.22   # a painter's light: soft top key, weak front fill
+            Li=.80+sk_*(.46*(q0-.52)+1.05*(q1-q0)); o_=ao[j]; oc=np.stack([.20+.80*o_**.85,.16+.84*o_**1.10,.15+.85*o_**1.18],1); cv_=np.clip(cav,-1,.6)*sk_; r=r*np.clip(Li,.18,1.9)[:,None]*oc*(1+.55*np.clip(cv_,-1,0))[:,None]; ed=np.clip(cv_,0,.6)*1.1; r=r+ed[:,None]*(r*.38+.012); g_=gl[j]; sp_=np.clip((nh@hv-.80)/.20,0,1)**3*np.clip(g_-.22,0,1)*o_; r=r+(sp_*.62)[:,None]*A([.92,.97,1.])
+            r=np.clip(r,0,1.3); lm_=r@A([.3,.59,.11]); r=r*(np.clip(lm_*1.02*(1+.30*(lm_-.35)),0,1)/(lm_+1e-6))[:,None]; rgb[j]=np.clip(r,0,1)
             tu,tv=Tu[tri[k[j]]],Tv[tri[k[j]]]; tu=tu-m*(tu*m).sum(1)[:,None]; tv=tv-m*(tv*m).sum(1)[:,None]; tu/=np.linalg.norm(tu,axis=1)[:,None]+1e-12; tv/=np.linalg.norm(tv,axis=1)[:,None]+1e-12; nt[j]=np.stack([(nh*tu).sum(1),(nh*tv).sum(1)],1)
         def img(v,c,bg): 
             o=np.tile(np.float32(bg),(S*S,1)); o[k]=v; o=o.reshape(S,S,c); return o

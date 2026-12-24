@@ -40,7 +40,7 @@ def morphs(pat=''):
     """names of all face/body morphs that match a regular expression"""
     return sorted(p[len(MH+'targets/'):-7] for p in glob.glob(MH+'targets/**/*.target',recursive=True) if re.search(pat,p))
 PRIM={'root':'hips','spine05':'hips','spine04':'spine','spine03':'spine','spine02':'chest','spine01':'chest','neck01':'neck','neck02':'neck','neck03':'neck','head':'head','jaw':'jaw','special04':'jaw','breast':'chest','pelvis':'hips','clavicle':'chest','shoulder01':'chest','upperarm01':'uparm','upperarm02':'uparm','lowerarm01':'forearm','lowerarm02':'forearm','wrist':'hand','upperleg01':'thigh','upperleg02':'thigh','lowerleg01':'shin','lowerleg02':'shin','foot':'foot','eye':'eye'}
-def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hunch=0.,neckf=0.,armdown=52,elbow=14,stance=3.,toeout=8,prop={},curl=.22,curl_l=None,curl_r=None,spread=0.,skin='middleage_lightskinned_male_diffuse',head=True,hide=None,disp=None,digi=0.,paint=None,bump=None,name='body',skindetail=1.,mouth=0.):
+def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hunch=0.,neckf=0.,armdown=52,elbow=14,stance=3.,toeout=8,prop={},curl=.22,curl_l=None,curl_r=None,spread=0.,skin='middleage_lightskinned_male_diffuse',head=True,hide=None,disp=None,digi=0.,paint=None,bump=None,name='body',skindetail=1.,mouth=0.,warp=None):
     """builds skeleton AND body. Bone names and limbs are the same as c.biped(); call this INSTEAD of biped()/body()/human_head().
     gender 0 woman..1 man; age 0 baby .19 child .5 young .75 middle 1 old; muscle, weight 0..1; race (european, african, asian) mix.
     face={'nose/nose-hump-incr':1.4,...}: any morph from morphs('nose|ear|chin|...'), values may go past 1 (caricature!) or below 0; 'l-'/'r-' morphs: write '*-ear-shape-pointed' for both sides.
@@ -96,7 +96,14 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
     for i in range(len(nm)):
         fk(i); ax=unit(tl[i]-hd[i]); ls,gs=S[nm[i]]; un=wS[i][0]; Sm=(gs*(I3-np.outer(ax,ax))+ls*np.outer(ax,ax))*un; B=wR[i]@Sm; M[i,:,:3]=B; M[i,:,3]=wP[i]-B@hd[i]
     def pose(X,Wx): B=np.einsum('nb,bij->nij',Wx,M); return np.einsum('nij,nj->ni',B[:,:,:3],X)+B[:,:,3]
-    body_v=np.unique(b['f_body']); X=pose(V,W); JH=np.einsum('bij,bj->bi',M[:,:,:3],hd)+M[:,:,3]; JT=np.einsum('bij,bj->bi',M[:,:,:3],tl)+M[:,:,3]; lo=X[body_v,1].min(); top=X[body_v,1].max(); k=H/(top-lo); o=A([0,lo,X[body_v][X[body_v,1]<lo+.1,2].mean()]); f=lambda q:(q-o)*k; X,JH,JT=f(X),f(JH),f(JT); c.H=H
+    body_v=np.unique(b['f_body']); X=pose(V,W)
+    if prop:                                             # girth steps between neighbouring bones are blurred over ~5 cm of skin, so limbs grow out of the trunk
+        Mg=np.zeros_like(M)
+        for i in range(len(nm)): ax=unit(tl[i]-hd[i]); ls,gs=S[nm[i]]; un=wS[i][0]; B=wR[i]@((I3-np.outer(ax,ax))+ls*np.outer(ax,ax))*un; Mg[i,:,:3]=B; Mg[i,:,3]=wP[i]-B@hd[i]
+        B=np.einsum('nb,bij->nij',W,Mg); X1=np.einsum('nij,nj->ni',B[:,:,:3],V)+B[:,:,3]; L,dg=_lap(b['f_body'],len(V)); d=X-X1; hand=W[:,[i for i,n in enumerate(nm) if n.startswith(('finger','toe','metacarpal','wrist'))]].sum(1)[:,None]; d0=d.copy()
+        for _ in range(14): d=.4*d+.6*(L@d)/dg
+        X=np.where(dg>1,X1+d*(1-hand)+d0*hand,X)
+    JH=np.einsum('bij,bj->bi',M[:,:,:3],hd)+M[:,:,3]; JT=np.einsum('bij,bj->bi',M[:,:,:3],tl)+M[:,:,3]; lo=X[body_v,1].min(); top=X[body_v,1].max(); k=H/(top-lo); o=A([0,lo,X[body_v][X[body_v,1]<lo+.1,2].mean()]); f=lambda q:(q-o)*k; X,JH,JT=f(X),f(JH),f(JT); c.H=H
     j=lambda n:JH[ni[n]]; t=lambda n:JT[ni[n]]; rr=lambda n:k
     P=(j('upperleg01.L')+j('upperleg01.R'))/2+A([0,.025*H/1.75,0]); hz=H/1.75; g=lambda key,d:prop.get(key,1) if np.isscalar(prop.get(key,1)) else prop[key][1]
     c.bone('hips',None,P,j('spine04'),.13*hz); c.bone('spine','hips',j('spine04'),j('spine02'),.13*hz); c.bone('chest','spine',j('spine02'),j('neck01'),.15*hz); c.bone('neck','chest',j('neck01'),j('head'),.055*hz); cr=X[body_v][np.argmax(X[body_v,1])]; c.bone('head','neck',j('head'),A([j('head')[0],top*0+H,j('head')[2]+.01]),.10*hz)
@@ -105,9 +112,17 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
         c.bone('thigh_'+sd,'hips',j('upperleg01.'+m),j('lowerleg01.'+m),.082*hz); c.bone('shin_'+sd,'thigh_'+sd,j('lowerleg01.'+m),j('foot.'+m),.055*hz); c.bone('foot_'+sd,'shin_'+sd,j('foot.'+m),j('toe2-1.'+m),.045*hz); c.limb('leg_'+sd,'thigh_'+sd,'shin_'+sd,'foot_'+sd)
         ps=[j(f'finger{i}-{q}.{m}') for i in(2,3,4,5) for q in(1,2,3)]; ce=np.mean(ps,0); hw=j('wrist.'+m); kn=(j('finger2-1.'+m)+j('finger5-1.'+m))/2; ax=unit(j('finger2-1.'+m)-j('finger5-1.'+m)); fw=unit(kn-hw); pm=np.cross(ax,fw); pm=pm if (ce-kn)@pm>0 else -pm; q_=np.mean([j(f'finger{i}-1.{m}') for i in(3,4)],0); w_=np.linalg.norm(kn-hw); c._grips=getattr(c,'_grips',{}); c._grips[sd]=(q_-fw*w_*.10+pm*w_*.27,ax,fw)
     pts={}
+    if head and warp is not None:                        # warp(head_origin, k) -> dict(land=.., sdf=.., eye=(centre,r,yaw), hinge=.., chin=..)
+        w_=warp(j('head').copy(),hz); E=X[np.unique(b['f_helper-l-eye'])]; X=warp_head(X,W,nm,JH,JT,j('head'),hz,w_['land'],w_.get('sdf'),w_.get('eye'),fit=w_.get('fit',.95),eye_src=((E.min(0)+E.max(0))/2,float(np.ptp(E,axis=0).max()/2)),relax=w_.get('relax',3),fill=w_.get('fill',('ears','nose')))
+        for q_,n_ in (('hinge','jaw'),): 
+            if q_ in w_: JH[ni[n_]]=j('head')+A(w_[q_],float)*hz
+        if 'chin' in w_['land']: JT[ni['jaw']]=j('head')+A(w_['land']['chin'],float)*hz
     if head:
         c.bone('jaw','head',j('jaw'),t('jaw'),.05,skin=False)
-        for sd,m,gn in (('l','L','helper-l-eye'),('r','R','helper-r-eye')): E=X[np.unique(b['f_'+gn])]; ce=(E.min(0)+E.max(0))/2; pts['eye_'+sd]=ce; pts['eye_r_']=float(np.ptp(E,axis=0).max()/2); c.bone('eye_'+sd,'head',ce,ce+[0,0,.03],.02,skin=False)
+        for sd,m,gn in (('l','L','helper-l-eye'),('r','R','helper-r-eye')):
+            E=X[np.unique(b['f_'+gn])]; ce=(E.min(0)+E.max(0))/2; er_=float(np.ptp(E,axis=0).max()/2)
+            if head and warp is not None and w_.get('eye'): ce=j('head')+A(w_['eye'][0],float)*hz*[1 if sd=='l' else -1,1,1]; er_=w_['eye'][1]*hz
+            pts['eye_'+sd]=ce; pts['eye_r_']=er_; c.bone('eye_'+sd,'head',ce,ce+[0,0,.03],.02,skin=False)
     for sd,m in (('l','L'),('r','R')):
         pts['tips_'+sd]=[(t(f'finger{i}-3.{m}'),unit(t(f'finger{i}-3.{m}')-j(f'finger{i}-3.{m}')),c._grips[sd][2]) for i in range(1,6)]; pts['toes_'+sd]=[(t(f'toe{i}-{2 if i==1 else 3}.{m}'),unit(t(f'toe{i}-{2 if i==1 else 3}.{m}')-j(f'toe{i}-1.{m}'))) for i in range(1,6)]; pts['knuckles_'+sd]=[j(f'finger{i}-1.{m}') for i in range(2,6)]
     # ---- weights on our bones
@@ -125,13 +140,17 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
     nv=_vnorm(X,F); 
     if hide is not None: keep&=~hide(X)[F].all(1)
     if disp is not None: d=np.zeros(len(X)); d[body_v]=disp(X[body_v],nv[body_v]); X=X+nv*d[:,None]
+    L_,dg_=_lap(b['f_body'],len(X)); Z=X.copy(); vc=np.zeros((len(X),3)); el=np.linalg.norm(X[b['f_body'][:,0]]-X[b['f_body'][:,1]],axis=1); ev=np.full(len(X),.01); np.maximum.at(ev,b['f_body'][:,0],el)
+    for it in range(1,41):                               # ridges +, creases -, at three sizes: wrinkle, muscle, body mass
+        Z=np.where(dg_>1,.35*Z+.65*(L_@Z)/dg_,Z)
+        if it in (2,10,40): i_={2:0,10:1,40:2}[it]; vc[:,i_]=((X-Z)*nv).sum(1)/(hz*[.0011,.0050,.0150][i_])
     F,Tq=F[keep],Tq[keep]; c._hum=dict(X=X,W=WW,N=nv,F=b['f_body'],b=b,keep=keep)
     def exp(F,Tq):
         q=np.stack([F.ravel(),Tq.ravel()],1); u,inv=np.unique(q,axis=0,return_inverse=True); return u[:,0],u[:,1],inv.ravel().reshape(-1,3)
     vi,ti,FF=exp(F,Tq); uv=b['UV'][ti].copy(); uv[:,1]=1-uv[:,1]
-    c.parts.append(dict(name=name,V=X[vi],F=FF,N=_vnorm(X,b['f_body'])[vi],WW=WW[vi],uv0=uv,photo=SK+skin+'.png',paint=paint or (lambda p,n,k:(k.skin,.22)),bones=None,focus=(),dens=1.,bump=bump,crease=180,flesh=True,p=6,rigid=None,jaw=False,shade=.55,photok=skindetail))
+    c.parts.append(dict(name=name,V=X[vi],F=FF,N=_vnorm(X,b['f_body'])[vi],WW=WW[vi],uv0=uv,vcav=np.clip(vc[vi],-1.5,1.5),photo=SK+skin+'.png',paint=paint or (lambda p,n,k:(k.skin,.22)),bones=None,focus=(),dens=1.,bump=bump,crease=180,flesh=True,p=6,rigid=None,jaw=False,shade=.55,photok=skindetail))
     if head:
-        for gn,bn in (('helper-upper-teeth','head'),('helper-lower-teeth','jaw'),('helper-tongue','jaw')):
+        for gn,bn in () if warp is not None and not w_.get('teeth') else (('helper-upper-teeth','head'),('helper-lower-teeth','jaw'),('helper-tongue','jaw')):
             v=np.unique(b['f_'+gn]); mp=np.full(len(X),-1); mp[v]=np.arange(len(v)); m=Mesh().add('x',X[v],mp[b['f_'+gn]],np.zeros((len(v),2))); tg=gn=='helper-tongue'
             c.mesh(gn[7:],m,(lambda p,n,k:(mix('#8a3a38','#4a1618',.4+nz(p,60)),.6)) if tg else (lambda p,n,k:(mix('#cdbf98','#6a5228',np.clip(.25+.6*nz(p,70)-k.cav,0,1)),.55)),rigid=bn,crease=180,dens=.8)
         zf=X[body_v][:,2]; hb=X[body_v]; hm=hb[hb[:,1]>c.h('head')[1]]; pts['nose']=hm[np.argmax(hm[:,2])]; ey=(pts['eye_l']+pts['eye_r'])/2; pts['chin']=t('jaw'); pts['mouth']=j('oris05')*.5+j('oris01')*.5 if 'oris01' in ni else None; pts['crown']=A([0,H,ey[2]-.09*hz]); 
@@ -148,6 +167,68 @@ def claws(c,L=.030,r=.0048,col=('#2a2420','#6a5a44'),hands='lr',feet='lr',hook=.
         M=Mesh()
         for q,d in c.pts['toes_'+sd]: l=L*toe; q=q+A([0,r*.6,0]); M+=tube('x',[q-d*r*2.5,q+d*l*.3+A([0,r*.5,0]),q+d*l*.7,A([1,0,1])*(q+d*l)+A([0,.002,0])],[r*1.2,r*1.25,r*.8,r*.1],6)
         c.mesh('toeclaws_'+sd,M,p,rigid='foot_'+sd,dens=1.)
+def _lap(F,n):
+    from scipy.sparse import coo_matrix; e=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); L=coo_matrix((np.ones(2*len(e)),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(n,n)).tocsr(); L.data[:]=1; return L,np.asarray(L.sum(1)).ravel()[:,None]+1e-9
+LMJ={'nose':('special03','t'),'nose_l':('levator06.L','t'),'bridge':('levator02.L','h'),'lip_up':('oris05','t'),'lip_low':('oris01','t'),'corner_l':('levator04.L','t'),'lipup_l':('oris03.L','t'),'liplow_l':('oris07.L','t'),'chin':('special04','t'),'jawtip':('jaw','t'),'cheekbone_l':('risorius02.L','h'),'cheek_l':('risorius03.L','t'),'brow_l':('oculi01.L','h'),'brow_out_l':('oculi02.L','h'),'forehead_l':('special06.L','t'),'crown':('special06.L','h'),'temple_l':('temporalis01.L','h')}
+LMV={'ear_top_l':(.0800,.7577,.0350),'ear_out_l':(.0879,.7450,.0300),'earlobe_l':(.0700,.6823,.0560),'jaw_l':(.0550,.6550,.0700),'occiput':(0,.7600,-.0390),'nape':(0,.6900,-.0200),'throat':(0,.6320,.0900),'glabella':(0,.7382,.1509),'side_l':(.0750,.7900,.0300)}
+def warp_head(X,W,nm,JH,JT,hd,k,tg,sdf=None,eye=None,F=None,fit=.95,eye_src=None,relax=3,fill=('ears','nose')):
+    """reshapes the human head into any other head: tg = landmark name -> target in head space (metres at 1.75 m size, origin = head bone, y up, z front; left side only, the right is mirrored).
+    eye=(centre, radius, outward yaw deg). sdf pulls the outer skin onto a sculpted form. The skin stays one piece with the neck, lids, lips and jaw keep working"""
+    b=base(); V0=b['V']*.1; ni={n:i for i,n in enumerate(nm)}; hw=W[:,[i for i,n in enumerate(nm) if _under(b,i,ni['head'])]].sum(1); S,T=[],[]; m=A([-1,1,1.])
+    def put(a,t): S.append(a); T.append(t)
+    for n,t in tg.items():
+        if n in LMJ: j,e=LMJ[n]; a=(JT if e=='t' else JH)[ni[j]]
+        else: a=X[np.argmin(np.linalg.norm(V0-A(LMV[n]),axis=1)+(~np.isin(np.arange(len(V0)),b['f_body']))*9)]
+        a=a.copy(); t=hd+A(t,float)*k
+        if n.endswith('_l'): put(a,t); put(hd*[2,0,0]+a*m,hd*[2,0,0]+t*m)
+        else: a[0]=hd[0]; put(a,t)
+    if eye is not None:
+        ce,er,yaw=eye; e0,r0=eye_src
+        for s_ in (1,-1):
+            R=R3(0,yaw*s_,0); c0=hd+(e0-hd)*[s_,1,1]; c1=hd+A(ce,float)*k*[s_,1,1]
+            for d in ((0,0,0),(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(.7,.0,.7),(-.7,0,.7),(0,.7,.7),(0,-.7,.7)): put(c0+A(d)*r0,c1+R@A(d)*er*k)
+    bv=np.unique(b['f_body']); nk=bv[(hw[bv]<.10)&(np.linalg.norm(X[bv]-hd,axis=1)<.30*k)]; nk=nk[np.linspace(0,len(nk)-1,min(140,len(nk))).astype(int)]
+    for i in nk: put(X[i],X[i])
+    S,T=A(S),A(T); D=np.linalg.norm(S[:,None]-S[None],axis=2); n=len(S); K=np.zeros((n+4,n+4)); K[:n,:n]=D+np.eye(n)*1e-5; K[:n,n]=1; K[:n,n+1:]=S; K[n,:n]=1; K[n+1:,:n]=S.T; w=np.linalg.solve(K,np.vstack([T-S,np.zeros((4,3))])); near=hw>1e-4
+    Y=X.copy(); P=X[near]; d=np.linalg.norm(P[:,None]-S[None],axis=2)@w[:n]+w[n]+P@w[n+1:]; Y[near]=P+d*np.clip(hw[near]/.35,0,1)[:,None]**1.0
+    L,dg=_lap(b['f_body'],len(X)); inn=_inner().copy()
+    for r in fill: rg=_region(r)&(dg[:,0]>1); Y=harmonic(Y,rg,L,dg); inn&=~rg
+    if sdf is not None:
+        q=np.where(near&(dg[:,0]>1)&(hw>.25)&~inn)[0]; ec=[hd+A(eye[0],float)*k*[s_,1,1] for s_ in (1,-1)] if eye is not None else []; Y0=Y.copy(); fixed=np.zeros(len(X),bool); fixed[q]=True
+        for it in range(relax+1):
+            N=_vnorm(Y,b['f_body']); p=Y[q]; v=sdf(p); e=.0012*k; g=np.stack([(sdf(p+a*e)-v)/e for a in np.eye(3)],1); gl=np.linalg.norm(g,axis=1)+1e-9; g/=gl[:,None]; ok=((g*N[q]).sum(1)>.05)&(np.abs(v)<.06*k); wt=fit*ok*step(.25,.7,hw[q])
+            for c in ec: wt=wt*step(1.15*eye[1]*k,1.7*eye[1]*k,np.linalg.norm(p-c,axis=1))
+            Y[q]-=g*(v*wt)[:,None]
+            if it<relax: Z=(L@Y)/dg; Y[q]=np.where((wt>.3)[:,None],.55*Y[q]+.45*Z[q],Y[q])
+        d=Y-Y0; r_=near&~fixed&(dg[:,0]>1)                 # the inside of mouth and nose follows the lips
+        for _ in range(12): Z=(L@d)/dg; d[r_]=Z[r_]
+        Y[r_]=Y0[r_]+d[r_]
+        for c in ec: v=Y-c; r=np.linalg.norm(v,axis=1); m_=near&(dg[:,0]>1)&(r<1.05*eye[1]*k)&(v[:,2]>-.2*eye[1]*k); Y[m_]=c+v[m_]*(1.05*eye[1]*k/(r[m_]+1e-9))[:,None]
+    return Y
+@lru_cache(1)
+def _inner():
+    """body vertices inside the closed mouth (and nostrils): something of the face lies right in front of them"""
+    b=base(); V=b['V']*.1; F=b['f_body']; o=np.zeros(len(V),bool); v=np.unique(F); v=v[(np.abs(V[v,0])<.042)&(V[v,1]>.640)&(V[v,1]<.705)&(V[v,2]>.045)]; c=V[F]; T=c[(np.abs(c[:,:,0]).min(1)<.05)&(c[:,:,1].max(1)>.63)&(c[:,:,1].min(1)<.71)&(c[:,:,2].max(1)>.09)]; N=_vnorm(V,F)
+    for i in v:
+        if N[i,2]<-.55 and V[i,1]<.66: continue
+        p=V[i]; a,e1,e2=T[:,0,:2]-p[:2],T[:,1,:2]-T[:,0,:2],T[:,2,:2]-T[:,0,:2]; d=e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]; d=np.where(np.abs(d)<1e-12,1e-12,d); u=(-a[:,0]*e2[:,1]+a[:,1]*e2[:,0])/d; w=(-e1[:,0]*a[:,1]+e1[:,1]*a[:,0])/d; z=T[:,0,2]+u*(T[:,1,2]-T[:,0,2])+w*(T[:,2,2]-T[:,0,2]); o[i]=((u>1e-3)&(w>1e-3)&(u+w<.999)&(z>p[2]+.0012)).any()
+    return o
+@lru_cache(8)
+def _region(name):
+    """named patches of the human head that a beast does not have: 'ears', 'nose' (tip, wings and holes)"""
+    b=base(); V=b['V']*.1; o=np.zeros(len(V),bool); v=np.unique(b['f_body']); x,y,z=np.abs(V[v,0]),V[v,1],V[v,2]
+    if name=='ears': k=(x>.0655)&(y>.678)&(y<.765)&(z>.004)&(z<.092)
+    if name=='nose': k=(x<.0235)&(y>.6815)&(y<.728)&(z>.118)&~((z<.140)&(y<.6885))
+    o[v[k]]=True; return o
+def harmonic(Y,mask,L,dg,n=400):
+    """replaces the masked vertices by the smoothest skin that joins their surroundings"""
+    from scipy.sparse.linalg import spsolve; from scipy.sparse import diags; i=np.where(mask)[0]; o=np.where(~mask)[0]; M=(diags(dg[:,0])-L).tocsr(); Y=Y.copy(); A_=M[i][:,i]; B=-(M[i][:,o]@Y[o]); Y[i]=np.stack([spsolve(A_.tocsc(),B[:,q]) for q in range(3)],1); return Y
+def _under(b,i,h):
+    p=b['par']
+    while i>=0:
+        if i==h: return True
+        i=p[i]
+    return False
 def _axrot(a,deg):
     a=unit(a); t=math.radians(deg); K=A([[0,-a[2],a[1]],[a[2],0,-a[0]],[-a[1],a[0],0]]); return I3+math.sin(t)*K+(1-math.cos(t))*K@K
 def _vnorm(X,F):

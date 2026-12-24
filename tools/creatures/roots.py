@@ -1,5 +1,6 @@
 """Plants that act: the Evil Stump (final boss), the talking root faces, the grabbing root, the black ivy, the rock pixie."""
 from creatures.anim import *
+from functools import lru_cache
 # ===================================================================== tools shared by everything that grows (jungle.py uses them too)
 def aa(axis,deg):
     x,y,z=unit(axis); a=math.radians(deg); K=A([[0,-z,y],[z,0,-x],[-y,x,0]]); return I3+math.sin(a)*K+(1-math.cos(a))*(K@K)
@@ -8,6 +9,36 @@ def minrot(u,v):
     c=float(u@v); w=np.cross(u,v)
     if c<-.9995: return aa(np.cross(u,[.31,.8,.52]),180)
     K=A([[0,-w[2],w[1]],[w[2],0,-w[0]],[-w[1],w[0],0]]); return I3+K+K@K/(1+c)
+from creatures.kit import _photo,_njit
+def ph2(name,u,v): return samp(_photo(name),np.asarray(u,float),np.asarray(v,float))
+def pl(name,u,v): """light and dark of a photo round 1"""; q=lum(ph2(name,u,v)); return q/_mean(name)
+@lru_cache(None)
+def _mean(name): return float(lum(_photo(name).reshape(-1,3)[::7].astype(float)).mean())
+class Head:
+    """a real human head (base mesh + morphs) as a distance field to sculpt with. Units: 1 = height of the eyes over the chin; origin between the eyes; +z = nose.
+    h(q)->distance; h.eye (left eye centre) h.er (eyeball radius) h.mouth h.nose h.chin"""
+    def __init__(s,age=.5,gender=1.,weight=.5,muscle=.5,mouth=0.,face={},g=.016,lo=(-1.25,-1.55,-1.3),hi=(1.25,1.75,1.05)):
+        import hashlib; from scipy.spatial import cKDTree
+        key=hashlib.md5(repr((age,gender,weight,muscle,mouth,sorted(face.items()),g,lo,hi,3)).encode()).hexdigest()[:18]; f=os.path.join(ROOT,'build','crt','head_'+key+'.npz'); os.makedirs(os.path.dirname(f),exist_ok=True)
+        if not os.path.exists(f):
+            t=Creature('t','t','t'); pt=human(t,H=1.75,age=age,gender=gender,weight=weight,muscle=muscle,mouth=mouth,face=dict(face)); X=t._hum['X']; b=t._hum['b']; o=(pt['eye_l']+pt['eye_r'])/2; k=o[1]-pt['chin'][1]; X=(X-o)/k
+            T=np.vstack([b['f_body'],b['f_helper-l-eye'],b['f_helper-r-eye']]); T=T[(X[T][:,:,1]>-1.9).all(1)]; P=X[T]; n=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); vn=np.zeros_like(X); [np.add.at(vn,T[:,i],n) for i in range(3)]; vn/=np.linalg.norm(vn,axis=1)[:,None]+1e-12; Q,N=[],[]; e=np.max(np.linalg.norm(P-np.roll(P,1,1),axis=2),1)
+            for m in range(1,14):
+                j=np.clip(np.ceil(e/.011),1,13)==m
+                if not j.any(): continue
+                w=A([(a,b_,m-a-b_) for a in range(m+1) for b_ in range(m+1-a)],float)/m; Q.append(np.einsum('wk,tkc->twc',w,P[j]).reshape(-1,3)); N.append(np.einsum('wk,tkc->twc',w,vn[T[j]]).reshape(-1,3))
+            Q,N=np.vstack(Q),np.vstack(N); K=cKDTree(Q); ax=[np.arange(lo[i],hi[i]+g,g) for i in range(3)]; GX=np.stack(np.meshgrid(*ax,indexing='ij'),-1); sh=GX.shape[:3]; d,i=K.query(GX.reshape(-1,3),workers=2); q=GX.reshape(-1,3)-Q[i]; D=(d*np.sign((q*N[i]).sum(1)+1e-9)).reshape(sh).astype(np.float32)
+            from scipy.ndimage import gaussian_filter; D=gaussian_filter(D,.7); np.savez_compressed(f,D=D,lo=A(lo,float),g=g,eye=(pt['eye_l']-o)/k,er=pt['eye_r_']/k,mouth=(pt['mouth']-o)/k,nose=(pt['nose']-o)/k,chin=(pt['chin']-o)/k,crown=(pt['crown']-o)/k,ear=(pt['ear_l']-o)/k)
+        z=np.load(f); s.D,s.lo,s.g=z['D'],z['lo'],float(z['g']); s.er=float(z['er']); s.eye,s.mouth,s.nose,s.chin,s.crown,s.ear=[z[k] for k in('eye','mouth','nose','chin','crown','ear')]
+    def __call__(s,q):
+        from scipy.ndimage import map_coordinates; u=(q-s.lo)/s.g; m=A(s.D.shape)-1; v=np.clip(u,0,m); return map_coordinates(s.D,v.T,order=1,mode='nearest').astype(float)+np.linalg.norm(u-v,axis=1)*s.g
+def rm(sdf,o,h,yaw=0,pitch=0,S=300,far=1.):
+    """quick clay picture of a distance function (for looking only)"""
+    y,p=math.radians(yaw),math.radians(pitch); f=A([math.sin(y)*math.cos(p),math.sin(p),math.cos(y)*math.cos(p)]); r=A([math.cos(y),0,-math.sin(y)]); u=np.cross(f,r); g=(np.arange(S)+.5)/S*2-1; X,Y=np.meshgrid(g,-g); P=A(o,float)+(X.ravel()[:,None]*r+Y.ravel()[:,None]*u)*h+f*far; t=np.zeros(S*S); on=np.arange(S*S)
+    for _ in range(60): d=sdf(P[on]-f*t[on][:,None]); t[on]+=d*.8; on=on[(d>h*.002)&(t[on]<2.2*far)]
+    Q=P-f*t[:,None]; e=h/S*1.2; n=np.zeros((S*S,3)); hit=t<2.1*far
+    for v in A([[1,-1,-1],[-1,-1,1],[-1,1,-1],[1,1,1]],float): n[hit]+=v*sdf(Q[hit]+v*e)[:,None]
+    n/=np.linalg.norm(n,axis=1)[:,None]+1e-9; l=np.clip(n@unit(r*-.55+u*.75+f*.6),0,1)*.8+.2*np.clip(n@f,0,1); return (np.where(hit,.12+.85*l,.2).reshape(S,S)*255).astype(np.uint8)
 class Vine:
     """a root along a spline: twisted strands, knots. sdf(p) for sculpting, coord(p)-> s 0..1 along it, angle round it, distance/radius for painting"""
     def __init__(v,ctrl,rad,M=34,n=4,tw=9.,ridge=.22,knob=.22,seed=0,flat=1.):

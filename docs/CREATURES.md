@@ -26,6 +26,21 @@ They will be fought in a Dark Messiah-style melee: limbs come off, so every mode
 ## Budget per creature
 Man-sized 3500-6500 tris, boss 9000, gnome 2500-4000, small animals 800-2000, tex 1024 for man-sized and gnomes (512 for things under 50 cm). Parts you never see cost nothing: leave them out.
 
+## Kit 3 (24 Dec, after the client's verdict: "plastic action figure", "limbs not attached", "texture and shape is still not there")
+The target is the best models of the PlayStation 2 years: one body in one skin, a strong silhouette, everything matte, and light and dark PAINTED into the one colour texture. `troglodytes.py: old_gregg` is the proof. Read it before you go on.
+**What the kit now does for you**
+- `human(...)`: girth changes in `prop` blend over the joints, so arms grow out of the shoulder. Folds, muscles and body mass are found on the mesh at three sizes (`k.form[:,0..2]`, `k.cav`) and painted: dark in the creases, light on the ridges.
+- `_paint`: soft top light, warm (not grey) shadow in the hollows, lit edges, and a small painted highlight only where gloss > .22. So: skin .10 to .30, cloth .05 to .12, metal .4 to .5, slime, eyes and teeth .5 and more. Gloss everywhere = plastic. There is almost no real shine left in the game shader.
+- `heads.py`: a beast head is NOT a separate part any more. `human(..., warp=lizard(L=,W=,jaw=,brow=,snout=,dewlap=))` or `warp=sheep(...)` pulls the human head mesh into the new skull. Lids, lips and jaw keep working and the neck has no seam. After `human()`: `w.at(x,y,z)` gives points on the head, `w.eye(1)`, `w.er*w.k` the eyeball, `fangs(c,w,...)` teeth along the lips, `w.horn(s)`, `w.ear(s)`. Change a head with `form=lambda a,d: smin(d, ...)` (head units) and `land={...}` (landmarks). For another animal write a new maker next to these two: landmarks first, then the form.
+- `reptile_skin(...)` returns (paint, bump): every scale with its own tone. Use it as the pattern for other hides: tone per hair lock, per wart, per patch.
+- `python3 tools/creatures/build.py <file> <id> -c` = grey clay in 2 seconds. Get the SHAPE right there first (face from four sides, figure from four sides), then paint. Builds now queue by themselves, two at a time.
+**Rules**
+1. No part of flesh may look stuck on. Heads, necks, hands, tails, breasts of birds: grown from the body mesh (morphs, `prop`, `disp`, `warp`), or, when it must be a separate part, sunk at least 3 cm into it, painted with the same paint function, with the join hidden by hair, cloth or a fold. A tail or a hump is a `part` with a wide root.
+2. Silhouette: black out the figure. Can you tell who it is? If two of your creatures share an outline, change one: height, stoop, belly, arm length, headgear, load on the back.
+3. Colour: three or more hues in every skin (cool on top and in the light, warm where blood is near: nose, knuckles, knees, ears, folds; dirt low down). Never one hue with noise on it. Clothes: a dark, a middle and a light tone, dirty hems, worn edges, stitches, patches, straps, buckles. Use the photos (`photo(p,n,'cloth_tweed',.3)` and so on).
+4. The book's description decides what it is. Then invent what the book leaves open.
+5. Look at the face at full size before you say done. Would it hold up next to a Resident Evil 4 villager or a Gothic 3 orc? If not, you are not done.
+
 ## Kit 2 (24 Dec, afternoon): READ THIS, it replaces capsule bodies
 The client rejected the first wave: "they look like shit", clay bodies and noise textures. New rule: **anything with a human-like body is built on `human(...)`**, a sculpted human base mesh with real anatomy, hands, feet, faces, photo skin and painted joint weights. Example and quality bar: `tools/creatures/troglodytes.py` (`old_gregg`). Do NOT use `c.biped + body() + human_head()` any more, nor c_skin/capsule limbs for people.
 - `pt=human(c,H=1.75,gender=1,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={...},hunch=0,neckf=0,armdown=52,elbow=14,stance=3,toeout=8,prop={...},curl=.22,curl_l=,curl_r=1. (fist round a weapon),skin='old_lightskinned_male_diffuse',head=True,hide=None,disp=None,paint=None,bump=None,mouth=0.)` makes the skeleton (same bone names as before, all clip functions work) AND the body part `c.parts[0]`. Use tex=2048.

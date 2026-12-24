@@ -32,9 +32,29 @@ def react(c,hip,feet=plant,amp=1.,dur=.42,tail=None):
         clip(c,n,dur,f)
     def s(P,t,u): k=ease(u/.2)*(1-ease((u-.72)/.28)); w=wave(t*2.1); hip(P,0); P.move('hips',.07*H*w*k,-.14*H*k,-.16*H*k); P.rot('hips',-9*k,9*w*k,10*w*k); P.rot('head',18*k*wave(t*1.6),24*w*k,0); tail and P.rot(tail,12*k,-16*w*k,-9*w*k); feet(P)
     clip(c,'stagger',1.2,s)
+def T_(p,n,name,size,lo=.35,hi=1.8):
+    """grain of a photo as a factor round 1"""
+    l=lum(photo(p,n,name,size)); return np.clip(l/(l.mean()+1e-6),lo,hi)[:,None]
+def rows(v): v=A(v,float); return v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-9)
+def on_skin(f,c0,D,R=.4,N=100):
+    """shoot from outside at an sdf: surface points and normals"""
+    D=rows(A(D,float)); c0=np.broadcast_to(A(c0,float),D.shape); ts=np.linspace(R,0,N); d=f((c0[:,None]+D[:,None]*ts[None,:,None]).reshape(-1,3)).reshape(len(D),N); i=np.maximum(1,np.argmax(d<0,axis=1)); j=np.arange(len(D)); a,b=d[j,i-1],d[j,i]; t=ts[i-1]+(ts[i]-ts[i-1])*np.clip(a/(a-b+1e-9),0,1); P=c0+D*t[:,None]; h=.003
+    return P,rows(np.stack([f(P+h*e)-f(P-h*e) for e in np.eye(3)],1)+1e-9)
+def hairs(P,N,L,r=.0012,lean=(0,0,0),jit=.25,seed=0):
+    """many thin bristles as one mesh, three triangles each"""
+    g=np.random.default_rng(seed); P,N=np.atleast_2d(P),np.atleast_2d(N); m=len(P); L=np.broadcast_to(L,(m,)); D=rows(N+A(lean,float)+g.normal(0,jit,(m,3))); X=rows(np.cross(D,A([.31,.77,.55]))); Y=np.cross(D,X); r=np.broadcast_to(r,(m,))[:,None]; B=P-D*r*1.5
+    V=np.stack([B+X*r,B+(-.5*X+.87*Y)*r,B+(-.5*X-.87*Y)*r,P+D*L[:,None]],1).reshape(-1,3); F=(np.arange(m)[:,None,None]*4+A([[0,1,3],[1,2,3],[2,0,3]])).reshape(-1,3); return Mesh().add('x',V,F,np.zeros((len(V),2)))
+def glasseye(M,pos,r,seg=12): M+=sphere('x',r,seg,max(6,seg*2//3)).move(pos[0],pos[1]-r,pos[2]); return M
+def beads(core,deep,rim='#050102',glow=.8,look=(0,.1,1),up=(-.35,.62,.70)):
+    """paint for small wet animal eyes: black glass, light burning deep inside and low, hard highlight"""
+    L=unit(look); lo=unit(A(look,float)+[0,-.55,.0])
+    def f(p,n,k): v=n@L; c=step(.62,1.,n@lo)*step(.1,.5,v); r=mix(mix(rim,deep,step(.05,.85,v)*(.55+.45*step(.2,-.5,n[:,1]))),core,c**1.5); h=np.maximum(step(.962,.985,n@unit(up)),.35*step(.975,.99,n@unit([.5,-.1,.8]))); return mix(r,'#fff2e4',h),.97,np.clip(glow*(c+.22*step(.3,.8,v))+.5*h,0,1)
+    return f
 # ------------------------------------------------------------------ crab spider
+# book: giant crab spider, SPINDLY, 5 ft long, colour of the cave stone, red eyes glinting in the dark, waits above an arch and drops, speaks Common without understanding it, shrieks about sucking out innards, poison bite
+# ours: a very old female: flat stony body with lichen on it, bristles, a silk purse under the tail with somebody small in it
 def crab_spider():
-    c=Creature('crab_spider','Old Mother Chalk','beasts','a14',8,gore='ichor',note='Giant crab spider the colour of the cave wall. Talks with her mandibles, politely, about eating you. Hangs a purse of silk under her tail.',mass=24)
+    c=Creature('crab_spider','Old Mother Chalk','beasts','a14',8,gore='ichor',note='Giant crab spider the colour of the cave wall. Talks with her mandibles, politely, about eating you. Hangs a purse of silk under her tail.',mass=24,tex=2048)
     c.H=.66; c.bone('hips',None,(0,.345,-.03),(0,.355,.09),.10); c.bone('head','hips',(0,.352,.10),(0,.350,.255),.075); c.bone('abdomen','hips',(0,.365,-.075),(0,.425,-.40),.13); c.bone('purse','abdomen',(0,.375,-.415),(0,.215,-.455),.05,spring=(.10,.10,1.),skin=False)
     for s,m in (('l',1),('r',-1)): c.bone('mand_'+s,'head',(m*.027,.338,.232),(m*.036,.245,.288),.03,skin=False); c.bone('palp_'+s,'head',(m*.066,.330,.205),(m*.118,.300,.300),.02,skin=False)
     # legs: root angle, knee (angle, reach, height), ankle, tip. The two front pairs are long and curl forward like a crab's
@@ -43,66 +63,74 @@ def crab_spider():
         for i,(r,k,a,t) in G.items():
             X=lambda g,d,y: A([m*d*math.sin(math.radians(g)),y,.045+d*math.cos(math.radians(g))]); n=f'leg_{s}{i}'; R,K,An,T=X(r[0],r[1],.335),X(*k),X(*a),X(*t); legs.append((n,m,i,R,K,An,T))
             c.bone(n+'a','hips',R,K,.022,skin=False); c.bone(n+'b',n+'a',K,An,.02,skin=False); c.bone(n+'c',n+'b',An,T,.014,skin=False); c.limb(n,n+'a',n+'b',n+'c')
-    ab=A([0,.405,-.255])
+    EY=(((.029,.384,.236),.0195),((.066,.394,.202),.0165),((.022,.424,.196),.0100),((.062,.430,.158),.0115))
     def sk(p):
-        q=sym(p); d=ell(q,(0,.352,.035),(.118,.066,.118)); d=smin(d,ell(q,(0,.360,.150),(.080,.062,.085)),.045)
-        for n,m,i,R,K,An,T in legs[:4]: d=smin(d,cap(q,A([.05,.335,R[2]*.75+.01]),R+(K-R)*.10,.030,.024),.014)
-        d=smax(d,-cap(q,(0,.425,.03),(0,.418,-.02),.008),.012)
-        a=ell(q,(0,.395,-.160),(.108,.082,.105)); a=smin(a,ell(q,(0,.415,-.285),(.196,.108,.128)),.05); a=smin(a,ell(q,(.150,.450,-.305),(.058,.046,.060)),.03); a=smin(a,ell(q,(.108,.488,-.215),(.030,.030,.032)),.02); a=smin(a,ell(q,(.056,.512,-.300),(.024,.024,.028)),.02)
-        a=smin(a,cap(q,(0,.392,-.385),(0,.385,-.432),.030,.014),.02); a=smin(a,cap(q,(.018,.385,-.40),(.026,.372,-.438),.012,.006),.006); z=p[:,2]; a=a+.006*np.exp(-((((-z-.12)%.062)-.031)/.007)**2)*step(.33,.43,p[:,1])*step(-.10,-.16,z)
-        d=smin(d,a,.012); d=smin(d,cap(q,(0,.36,-.05),(0,.372,-.10),.030,.034),.015)
-        for e,r in (((.030,.386,.222),.022),((.066,.392,.186),.024),((.024,.422,.186),.012),((.056,.424,.146),.013)): d=smin(d,sd_sphere(q,e,r),.010)
-        return d-.0035*noise3(p*42)*step(.30,.42,p[:,1])
+        q=sym(p); z=p[:,2]; d=ell(q,(0,.352,.035),(.116,.058,.118)); d=smin(d,ell(q,(0,.366,.045),(.082,.064,.090)),.03); d=smin(d,ell(q,(0,.366,.155),(.078,.056,.082)),.035)             # flat thorax, raised head
+        for a in (25,62,98,135): u=A([math.sin(math.radians(a)),0,math.cos(math.radians(a))]); d=smax(d,-cap(q,A([0,.436,.03])+u*.022,A([0,.392,.03])+u*.108,.0065),.012)                       # grooves run from the middle to each leg
+        d=smax(d,-cap(q,(0,.436,.045),(0,.428,.005),.007),.012); d=smax(d,-cap(q,(.086,.400,.128),(.030,.432,.078),.0055),.012)
+        for n,m,i,R,K,An,T in legs[:4]:                                                                                                                                                     # hip joints, each a separate knuckle
+            v=unit(K-R); o=A([R[0]*.55,.326,.045+(R[2]-.045)*.62]); d=smin(d,cap(q,o,R-v*.004,.027,.025),.006); d=smin(d,sd_sphere(q,R+v*.012,.0245),.004)
+        d=smin(d,ell(q,(0,.312,.03),(.062,.030,.085)),.012)
+        for e,r in EY: d=smin(d,sd_sphere(q,A(e)-[0,.0,.010],r*1.28),.012)
+        for e,r in EY: d=smax(d,-sd_sphere(q,A(e)+[0,0,.004],r*1.02),.003)
+        a=ell(q,(0,.392,-.165),(.112,.074,.105)); a=smin(a,ell(q,(0,.408,-.290),(.200,.092,.135)),.05); a=smin(a,ell(q,(.148,.440,-.312),(.060,.046,.066)),.03)                                 # wide flat abdomen with bark-like humps
+        for v,r in (((.108,.484,-.215),.030),((.050,.500,-.262),.026),((.128,.470,-.375),.032),((.050,.482,-.385),.028),((.190,.424,-.268),.026)): a=smin(a,cap(q,A(v)-[0,.02,0],A(v)+[r*.25,r*.35,-r*.3],r,r*.35),.018)
+        a=a+.0075*np.exp(-((((-z-.12)%.047)-.0235)/.0062)**2)*step(.31,.40,p[:,1])*step(-.10,-.16,z)*(1+.6*noise3(p*20)); a=a+.005*np.exp(-((((q[:,0]+.35*(p[:,1]-.40))%.034)-.017)/.0045)**2)*step(.43,.36,p[:,1])*step(-.12,-.2,z)
+        a=smin(a,cap(q,(0,.386,-.395),(0,.372,-.442),.034,.017),.02); a=smin(a,cap(q,(.020,.378,-.41),(.031,.358,-.462),.0125,.0055),.005); a=smin(a,cap(q,(.010,.398,-.42),(.016,.392,-.462),.009,.004),.005)     # spinnerets
+        d=smin(d,a,.010); d=smin(d,cap(q,(0,.36,-.05),(0,.372,-.10),.028,.032),.012); g=step(.30,.41,p[:,1])
+        return d-(.0050*np.abs(noise3(p*[34,34,26]))+.0032*noise3(p*85))*g-.0012*noise3(p*150)
     def stone(p,n,k,s=0):
-        """cave-wall camouflage: grey patches, pale limestone, lichen"""
-        r=ramp(np.clip(.5+1.15*nz(p,9,s+3),0,1),'#3d3c3a','#6d6b64','#8f8b7e','#b4ad99'); r=mix(r,'#c9c2ab',step(.28,.5,nz(p,24,s+8))*.7); r=mix(r,'#2a2a2b',step(.24,.5,nz(p,30,s+1))*.75); r=mix(r,'#74803f',step(.26,.55,nz(p,13,s+5))*step(-.2,.5,n[:,1])*.65); return r
+        """the cave wall itself, worn as a skin: photo rock, wet black patches, lichen, moss"""
+        a=photo(p,n,'cave_wall',.34)*1.42; b=photo(p,n,'cave_wet',.30)*1.15; r=mix(a,b,step(.02,.38,nz(p,7,s+3))*.85); r=mix(r,tint(photo(p,n,'leather',.10),'#a59a84',.96),step(.10,.42,nz(p,11,s+8))*.72)
+        r=mix(r,photo(p,n,'moss',.20)*[1.05,1.,.8],step(.20,.45,nz(p,10,s+5))*step(-.1,.6,n[:,1])*.75); r=mix(r,'#17130f',np.clip(-k.cav*1.5,0,.75)); return r
+    EP=A([v for v,_ in EY])
     def pt(p,n,k):
-        r=stone(p,n,k); x=np.abs(p[:,0]); z=-p[:,2]; y=p[:,1]; top=step(-.15,.25,n[:,1]); r=mix(r,'#8b7461',step(.1,-.7,n[:,1])*.75)
-        t=(z-.11)/.27; on=step(-.02,.05,t)*step(1.06,.95,t)*top; w=.034+.068*np.clip(t,0,1)+.017*np.abs(np.sin(t*math.pi*3.5))
-        r=mix(r,'#262426',(step(.010,-.012,x-w)*on*.80)); r=mix(r,'#ece6d2',chalkline(x-w,.0085,p)*on)                                      # scalloped chalk leaf
-        for tt,xx,rr in ((.18,.021,.0100),(.42,.031,.0125),(.68,.040,.014),(.90,.030,.009)): r=mix(r,'#ece6d2',step(rr,rr*.7,np.hypot(x-xx,(t-tt)*.27)+.004*nz(p,60))*on)    # paired eyespots: a false face
-        r=mix(r,'#ece6d2',chalkline(x-.120-.05*t,.006,p,4)*step(.35,.1,np.abs(np.sin(t*14)))*on*.9)
-        cf=step(-.10,-.05,p[:,2])*top; an=np.arctan2(x,p[:,2]-.02); rr=np.hypot(x,p[:,2]-.02); r=mix(r,'#2b2829',step(.75,.95,np.cos(an*7))*step(.02,.05,rr)*step(.125,.09,rr)*cf*.8); r=mix(r,'#ece6d2',chalkline(rr-.098,.0065,p,2)*cf*step(.16,.12,p[:,2])*.95); r=mix(r,'#ece6d2',chalkline(x-.012-.06*np.clip(p[:,2]-.05,0,1),.005,p,7)*cf*step(.03,.06,p[:,2])*step(.19,.17,p[:,2]))
-        e=np.min([np.linalg.norm(np.stack([x,y,p[:,2]],1)-A(v),axis=1)/q for v,q in (((.030,.386,.222),.030),((.066,.392,.186),.034))],0); r=mix(r,'#3a1512',step(1.25,.8,e)*.85); return r,.22+.15*step(.2,.6,n[:,1])
-    c.part('body',sk,(-.24,.24,-.47),(.24,.54,.27),.0055,1500,pt,focus=[(A([0,.38,.19]),.09,5)],bones=['hips','head','abdomen'],dens=1.45,p=8,bump=lambda p:.0022*fbm(p*70,2)+.0014*(1-worley(p*90)[0]))
-    # eyes: two rows, wet red. The front pair looks at you
-    red=lambda p,n,k:(mix('#ff3418','#5c0604',step(.2,-.7,n[:,1]+.35*n[:,2])),.95,np.full(len(p),.75))
-    for s,m in (('l',1),('r',-1)): c.eye(s,.0195,iris='#ff2a10',white='#7a0a06',pupil='round',psize=.20,isize=.86,glow=.75,veins=0,look=(m*.22,.12,1),bone='head',pos=(m*.030,.388,.231))
-    E=Mesh()
+        r=stone(p,n,k); q=sym(p); x=q[:,0]; z=-p[:,2]; y=p[:,1]; top=step(-.15,.35,n[:,1]); un=step(.15,-.55,n[:,1]); r=mix(r,tint(photo(p,n,'leather',.13),'#6e5344',.95),un*.85)
+        t=(z-.11)/.27; on=step(0,.12,t)*step(1.1,.9,t)*top; w=.026+.075*np.clip(t,0,1)+.022*np.abs(np.sin(t*math.pi*4))+.02*nz(p,18); r=r*(1-.55*step(.020,-.010,x-w)*on)[:,None]; r=mix(r,tint(photo(p,n,'bone_old',.12),'#b9ad90',.8),step(.020,.004,np.abs(x-w-.006))*on*.55)        # dark leaf with a pale worn edge
+        an=np.arctan2(x,p[:,2]-.03); rr=np.hypot(x,p[:,2]-.03); r=r*(1-.45*step(.2,.9,np.cos(an*9+.6))*step(.03,.06,rr)*step(-.09,-.04,p[:,2])*top)[:,None]
+        e=np.min([np.linalg.norm(q-v,axis=1)/s for (v,s) in EY],0); r=mix(r,'#1d0c0a',step(2.0,1.2,e)*.9); wet=.16+.5*un*step(0,.4,nz(p,14,6))+.5*step(1.9,1.3,e); return r,np.clip(wet+.25*step(.1,.4,nz(p,9,3)),0,.9)
+    c.part('body',sk,(-.25,.24,-.49),(.25,.56,.28),.0046,4000,pt,focus=[(A([0,.38,.19]),.09,5)],bones=['hips','head','abdomen'],dens=1.35,p=8,bump=lambda p:.0024*fbm(p*75,2)+.0020*(1-worley(p*95)[0]))
+    E=Mesh(); E2=Mesh()
     for m in (1,-1):
-        for v,r in (((.074,.398,.196),.0155),((.025,.430,.193),.0085),((.060,.434,.150),.0090)): E+=sphere('x',r,8,6).move(m*v[0],v[1]-r,v[2])
-    c.mesh('eyes_small',E,red,rigid='head',dens=1.6,shade=.4)
-    # chelicerae with fangs, talking palps
+        for j,(v,r) in enumerate(EY): glasseye(E,(m*v[0],v[1],v[2]),r,14 if j<2 else 10)
+    c.mesh('eyes',E,beads('#ff2a0c','#7a0803',glow=.85,look=(0,.06,1)),rigid='head',dens=2.2,shade=.3)
+    # jaws: two furry bolts of muscle, each with a black folding fang
+    hair=lambda p,n,k:(mix('#1c1714','#8d816a',np.clip(.35+.9*nz(p,14)+.3*nz(p,60),0,1)),.25); g=np.random.default_rng(7)
     for s,m in (('l',1),('r',-1)):
-        a,b=c.h('mand_'+s),c.t('mand_'+s); d=b-a; M=tube('x',spline([a-d*.35-[0,0,.03],a+[0,.006,.012],a+d*.55+[m*.006,0,.012],b],8),[.018,.026,.031,.0325,.031,.029,.025,.016],8)
-        c.mesh('mand_'+s,M,lambda p,n,k:(mix(mix('#4a4743','#8d8778',.5+1.2*nz(p,40)),'#e6dfc8',step(.35,.75,np.sin((p[:,1]-.25)*190)+.4*nz(p,40))*.85),.45),rigid='mand_'+s,flesh=True,dens=1.8,bump=lambda p:.0015*fbm(p*130,2))
-        F=tube('x',spline([b+[m*.006,.012,0],b+[m*.012,-.030,.010],b+[-m*.004,-.066,.004],b+[-m*.024,-.086,-.016]],7),[.0125,.0115,.0098,.0078,.0055,.0032,.0008],6); F+=spikes([(b+[-m*(.008-.004*i),.020-.013*i,.004],b+[-m*(.030-.003*i),.006-.013*i,.012],.0055) for i in range(3)])
-        c.mesh('fang_'+s,F,lambda p,n,k:(mix('#7c1c10','#0c0708',step(.0,-.055,p[:,1]-.245)),.95),rigid='mand_'+s,dens=1.8)
-        a,b=c.h('palp_'+s),c.t('palp_'+s); c.mesh('palp_'+s,tube('x',spline([a-[m*.02,0,.02],a+[m*.035,.050,.040],b+[m*.004,.030,-.01],b+[-m*.018,-.030,.022]],9),[.012,.0125,.011,.0095,.0105,.009,.013,.014,.003],6),lambda p,n,k:(mix(stone(p,n,k,2),'#ece6d2',step(.4,.8,np.sin(p[:,2]*170))*.8),.3),rigid='palp_'+s,flesh=True)
-    # legs
+        a,b=c.h('mand_'+s),c.t('mand_'+s); d=b-a; X=A([m,0,0]); ax=[a-d*.30-[0,0,.03],a+d*.12+[m*.002,.006,.020],a+d*.55+[m*.005,0,.018],b+[0,.006,.002]]
+        f=lambda p,ax=ax,b=b,m=m: smax(smin(chain(p,ax,[.022,.030,.0305,.019],.02),chain(p,[b+[-m*.016,.022,.004],b+[-m*.012,.004,.008]],[.010,.007],.01),.008),-cap(p,b+[-m*.022,.010,.012],b+[m*.010,-.014,.008],.0065),.004)-.0014*noise3(p*120)
+        def mp(p,n,k): r=tint(photo(p,n,'leather',.10),'#6d6656',.92); u=(p[:,1]-.245)/.09; r=mix(r,'#241c18',step(.55,.05,u)*.8); r=mix(r,tint(photo(p,n,'bone_old',.08),'#a59a80',.8),step(.35,.7,nz(p,22))*.6); return r*(.85+.3*nz(p*[1,.2,1],160))[:,None],.30+.4*step(.3,0,u)
+        c.part('mand_'+s,f,np.minimum(a,b)-.055,np.maximum(a,b)+.05,.0035,650,mp,rigid='mand_'+s,dens=1.8,bump=lambda p:.0016*fbm(p*[150,60,150],2)); D=g.normal(0,1,(70,3)); D[:,2]+=.6; P,N=on_skin(f,a+d*.45,D,.12); c.mesh('mandhair_'+s,hairs(P,N,g.uniform(.012,.030,len(P)),.0011,lean=(0,-.9,.1),seed=3),hair,rigid='mand_'+s,dens=.6)
+        F=tube('x',spline([b+[m*.006,.014,0],b+[m*.013,-.026,.012],b+[-m*.002,-.062,.006],b+[-m*.024,-.090,-.018]],9),[.0125,.0122,.0108,.0092,.0074,.0056,.0038,.0022,.0005],8); F+=spikes([(b+[-m*(.012-.004*i),.022-.012*i,.008],b+[-m*(.029-.004*i),.008-.012*i,.014],.0042) for i in range(3)])
+        c.mesh('fang_'+s,F,lambda p,n,k:(mix('#3e0c07','#080505',np.clip(step(.0,-.045,p[:,1]-.245)+.25*nz(p,60),0,1))*T_(p,n,'horn',.05,.6,1.4),.96),rigid='mand_'+s,dens=2.)
+        a,b=c.h('palp_'+s),c.t('palp_'+s); path=spline([a-[m*.02,0,.02],a+[m*.035,.050,.040],b+[m*.004,.030,-.01],b+[-m*.018,-.030,.022]],13)
+        c.mesh('palp_'+s,tube('x',path,[.012,.0125,.0125,.0095,.0112,.0100,.0080,.0105,.0100,.0085,.0125,.0125,.003],8),lambda p,n,k:(stone(p,n,k,2)*[.85,.8,.75],.3),rigid='palp_'+s,flesh=True,dens=1.4,bump=lambda p:.0012*fbm(p*140,2)); i=g.integers(2,13,46); th=g.normal(0,1,(46,3)); c.mesh('palphair_'+s,hairs(path[i]+rows(th)*.008,rows(th),g.uniform(.010,.022,46),.0009,lean=(0,-.3,.6),seed=5),hair,rigid='palp_'+s,dens=.5)
+    # legs: thigh, short knee-piece, shin, long foot, padded toe with two claws; bare dark skin in every joint
     for n,m,i,R,K,An,T in legs:
-        f=1.22 if i<3 else 1.; sd=unit(np.cross(K-R,An-K)); up=unit(np.cross(sd,K-R)); up=up if up[1]>0 else -up; o2=unit(np.cross(sd,An-K)); o2=o2 if o2@(K-R)>0 else -o2; L=lambda a,b,u,o=0.,v=up: a+(b-a)*u+v*o
-        pth=[R-(K-R)*.05,L(R,K,.10),L(R,K,.35,.014),L(R,K,.65,.014),L(R,K,.88,.004),K+up*.004,L(K,An,.09,.010,o2),L(K,An,.17,.004,o2),L(K,An,.42,.012,o2),L(K,An,.72,.010,o2),L(K,An,.93,.002,o2),An,L(An,T,.12),L(An,T,.5,.004,o2),L(An,T,.92),T]
-        rad=A([.018,.0195,.0205,.0175,.0125,.0145,.0175,.0120,.0150,.0125,.0085,.0110,.0088,.0078,.0052,.0022])*f; L1,L2,L3=np.linalg.norm(K-R),np.linalg.norm(An-K),np.linalg.norm(T-An)
-        def lp(p,n_,k,R=R,K=K,An=An,T=T,i=i):
-            b=unit(An-K); e=unit(T-An); a=unit(K-R); in1=(p-R)@a; in2=(p-K)@b; in3=(p-An)@e; s2=step(-.0,.03,in2); s=in1*(1-s2)+(L1+in2)*s2; r=stone(p,n_,k,i); r=mix(r,'#33312f',step(.05,.75,np.sin(s*40+i)+1.1*nz(p,26,i))*.74); r=mix(r,'#e2dbc6',step(.90,.985,np.sin(s*40+i+2.3)+.28*nz(p,48))*.9); j=np.minimum(np.linalg.norm(p-K,axis=1),np.linalg.norm(p-An,axis=1)); r=mix(r,'#7c4a36',step(.030,.012,j)*.8); r=mix(r,'#17120f',step(L3*.55,L3*1.,in3)); return r,.35
-        c.mesh(n,tube('x',pth,rad,7),lp,bones=[n+'a',n+'b',n+'c'],flesh=True,p=8,dens=1.05,bump=lambda p:.0012*fbm(p*110,2))
+        f=1.18 if i<3 else 1.; sd=unit(np.cross(K-R,An-K)); up=unit(np.cross(sd,K-R)); up=up if up[1]>0 else -up; o2=unit(np.cross(sd,An-K)); o2=o2 if o2@(K-R)>0 else -o2; L=lambda a,b,u,o=0.,v=up: a+(b-a)*u+v*o
+        S1=[(-.02,.0195,0),(.05,.0225,.002),(.16,.0205,.006),(.36,.0225,.012),(.60,.0205,.013),(.80,.0165,.009),(.90,.0160,.006),(.955,.0125,.003)]; S2=[(.0,.0128,.004),(.035,.0165,.009),(.085,.0170,.010),(.13,.0120,.004),(.17,.0150,.006),(.34,.0168,.010),(.60,.0140,.010),(.84,.0112,.006),(.93,.0120,.003),(.97,.0086,.0)]; S3=[(.0,.0090,0),(.05,.0112,.002),(.30,.0092,.004),(.62,.0078,.004),(.76,.0086,.002),(.79,.0060,0),(.83,.0080,0),(.95,.0074,0),(1.,.0030,0)]
+        pth=[L(R,K,u,o) for u,_,o in S1]+[L(K,An,u,o,o2) for u,_,o in S2]+[L(An,T,u,o,o2) for u,_,o in S3]; rad=A([r for S_ in (S1,S2,S3) for _,r,_ in S_])*f; JT=[R,L(R,K,.965),L(K,An,.0),L(K,An,.13,.004,o2),L(K,An,.98),An,L(An,T,.79)]; L1,L2,L3=np.linalg.norm(K-R),np.linalg.norm(An-K),np.linalg.norm(T-An)
+        def lp(p,n_,k,R=R,K=K,An=An,T=T,i=i,JT=JT,L1=L1,L2=L2,L3=L3,o2=o2):
+            b=unit(An-K); e=unit(T-An); a=unit(K-R); s2=step(0,.03,(p-K)@b); s=((p-R)@a)*(1-s2)+(L1+(p-K)@b)*s2; r=stone(p,n_,k,i); r=r*(1-.62*step(-.1,.6,np.sin(s*33+i)+1.0*nz(p,22,i)))[:,None]; j=np.min([np.linalg.norm(p-v,axis=1) for v in JT],0); r=mix(r,tint(photo(p,n_,'leather',.06),'#7d5140',.9),step(.019,.009,j)*.85); r=mix(r,tint(photo(p,n_,'bone_old',.10),'#b3a88c',.8),step(.036,.026,j)*step(.018,.024,j)*.45); r=mix(r,'#15100d',step(L3*.45,L3*.95,(p-An)@e)*.85); return r*(.85+.25*np.clip(n_@o2,-1,1))[:,None],np.clip(.22+.5*step(.02,.01,j)+.3*step(.1,.4,nz(p,12,i)),0,.8)
+        c.mesh(n,tube('x',pth,rad,8),lp,bones=[n+'a',n+'b',n+'c'],flesh=True,p=8,dens=1.05,bump=lambda p:.0013*fbm(p*120,2)+.0009*(1-worley(p*160)[0]))
         S=[]; inn=unit(A([-m,0,.0])+A([0,0,.6])) if i<3 else unit(A([-m,0,0])); inn=inn-unit(An-K)*(inn@unit(An-K)); q=np.random.default_rng(i)
         if i<3:
-            for u in np.linspace(.22,.90,6): w=L(K,An,u,.004,o2); S.append((w,w+unit(inn*.9-o2*.5+unit(An-K)*.5)*(.040+.012*q.random()),.0052))
-            for u in (.15,.45,.75): w=L(An,T,u); S.append((w,w+unit(inn-o2*.3+unit(T-An)*.6)*.030,.0040))
-        for u in (.25,.5,.75): w=L(R,K,u,.026); S.append((w,w+unit(up+unit(K-R)*.7)*.030,.0035))
-        for h_ in (-1,1): S.append((L(An,T,.93),T+sd*h_*.012+unit(T-R)*[1,0,1]*.014,.0042))
-        B=lambda p,n_,k:(mix('#17110f','#5c4a3a',.4+nz(p,50)),.6); c.mesh(n+'_spines',spikes(S,3),B,bones=[n+'a',n+'b',n+'c'],p=8,dens=.5)
-    # bristles of the abdomen, and the purse: a silk bag with somebody small in it
-    q=np.random.default_rng(4); S=[]
-    for j in range(26):
-        g=q.uniform(-2.6,2.6); v=A([.190*math.sin(g),.435+q.uniform(-.02,.05),-.285-.125*math.cos(g)]); o=unit(v-A([0,.36,-.25])); S.append((v-o*.02,v+o*.030+[0,.008,0],.0032))
-    c.mesh('bristles',spikes(S,3),lambda p,n,k:(mix('#2a2422','#9a917c',.4+nz(p,50)),.3),rigid='abdomen',dens=.5)
-    a=c.h('purse'); b=c.t('purse'); c.mesh('purse',tube('x',[a+[0,.01,.01],a+(b-a)*.22,a+(b-a)*.40,a+(b-a)*.62,a+(b-a)*.85,b],[.005,.007,.030,.049,.043,.010],8),lambda p,n,k:(mix(mix('#cfc9b6','#8f897a',step(-.1,.5,nz(p*[1,3,1],50))),'#7a2018',step(.18,.42,nz(p,22,6))*.75),.35),rigid='purse',flesh=False,bump=lambda p:.003*noise3(p*[60,170,60]))
-    g=a+(b-a)*.75; M=Mesh()
-    for j,(x,y) in enumerate(((-.016,0),(-.003,.006),(.010,.002))): M+=tube('x',[g+[x,.0,-.035],g+[x*1.3,.004+y,-.062],g+[x*1.5,-.016+y,-.078]],[.0062,.0058,.0035],5)
-    c.mesh('fingers',M,lambda p,n,k:(mix('#b98a6c','#4a3428',step(-.515,-.53,p[:,2])+.5*nz(p,60)),.3),rigid='purse')
+            for u in np.linspace(.24,.92,8): w=L(K,An,u,.004,o2); S.append((w,w+unit(inn*.9-o2*.5+unit(An-K)*.5)*(.036+.014*q.random()),.0042))
+            for u in (.12,.28,.44,.60): w=L(An,T,u); S.append((w,w+unit(inn-o2*.3+unit(T-An)*.6)*.028,.0032))
+        for h_ in (-1,1): S.append((L(An,T,.95),T+sd*h_*.011+unit(T-R)*[1,0,1]*.016,.0040,(0,.006,0)))
+        B=lambda p,n_,k:(mix('#0f0b0a','#4c3c30',.35+nz(p,50)),.7); c.mesh(n+'_spines',spikes(S,4),B,bones=[n+'a',n+'b',n+'c'],p=8,dens=.5)
+        Q=[];V=[];cu=np.r_[0,np.cumsum(np.linalg.norm(np.diff(A(pth),axis=0),axis=1))]; sp=A(pth)
+        for u in q.uniform(.03,.97,42)*cu[-1]: j=min(len(cu)-2,np.searchsorted(cu,u)-1); w=(u-cu[j])/(cu[j+1]-cu[j]); x=sp[j]*(1-w)+sp[j+1]*w; dv=unit(sp[j+1]-sp[j]); o=q.normal(0,1,3); o=unit(o-dv*(o@dv)); Q.append(x+o*(rad[j]*(1-w)+rad[j+1]*w)*.9); V.append(unit(o+dv*.75))
+        c.mesh(n+'_hair',hairs(Q,V,q.uniform(.014,.032,len(Q)),.0013,jit=.12,seed=i),hair,bones=[n+'a',n+'b',n+'c'],p=8,dens=.45)
+    # bristles of the body, and the purse: a silk bag with somebody small in it
+    D=g.normal(0,1,(230,3)); D[:,1]=np.abs(D[:,1])*.8-.15; P,N=on_skin(sk,(0,.40,-.27),D,.30); D2=g.normal(0,1,(100,3)); D2[:,1]=np.abs(D2[:,1])+.1; P2,N2=on_skin(sk,(0,.36,.09),D2,.22); ok=np.min([np.linalg.norm(sym(P2)-v,axis=1)/s for v,s in EY],0)>1.5; P2,N2=P2[ok],N2[ok]
+    c.mesh('bristles',hairs(np.r_[P,P2],np.r_[N,N2],np.r_[g.uniform(.010,.034,len(P)),g.uniform(.008,.020,len(P2))],.0011,lean=(0,.1,-.5),seed=9),hair,bones=['abdomen','hips','head'],p=8,dens=.45)
+    a=c.h('purse'); b=c.t('purse'); v=unit(b-a); pu=lambda p:smin(chain(p,[a+[0,.01,.01],a+(b-a)*.25,a+(b-a)*.52,a+(b-a)*.76,b-[0,.004,0]],[.004,.009,.036,.044,.016],.02),ell(p,a+(b-a)*.72+[.018,0,.012],(.032,.036,.034)),.02)-.0026*np.abs(np.sin((p@A([.8,2.2,.5]))*85+7*noise3(p*18)))-.0026*np.abs(np.sin((p@A([-1.4,1.3,.9]))*85+7*noise3(p*15+4)))
+    def pp(p,n,k): w=T_(p,n,'cloth_linen',.07); th=np.abs(np.sin((p@A([.9,2.0,.6]))*210+7*nz(p,14)))**4+np.abs(np.sin((p@A([-1.3,1.2,.9]))*190+7*nz(p,12,4)))**4+np.abs(np.sin((p@A([1.5,.9,-1.]))*170+7*nz(p,13,8)))**4; r=mix('#6f6857','#b9b29c',np.clip(.1+.45*th,0,1))*w; r=mix(r,'#3a3428',step(-.05,.4,nz(p,9,2))*.6); r=mix(r,'#4c1812',step(.10,.40,nz(p,17,6)-.2*k.up)*.85); return mix(r,'#2b2620',np.clip(-k.cav*1.4,0,.7)),.35
+    c.part('purse',pu,np.minimum(a,b)-.07,np.maximum(a,b)+.07,.004,700,pp,rigid='purse',flesh=False,dens=1.2,bump=lambda p:.0010*np.abs(np.sin((p@A([.9,2.0,.6]))*210+7*nz(p,14)))+.0010*np.abs(np.sin((p@A([-1.3,1.2,.9]))*190+7*nz(p,12,4))))
+    h=a+(b-a)*.80; M=Mesh()
+    for j,(x,y) in enumerate(((-.018,-.002),(-.006,.005),(.006,.004),(.017,-.004))): M+=tube('x',[h+[x*.8,.0,-.025],h+[x*1.1,.004+y,-.052],h+[x*1.25,-.002+y,-.066],h+[x*1.3,-.020+y,-.074],h+[x*1.25,-.028+y,-.072]],[.0062,.0060,.0062,.0048,.0020],7)
+    c.mesh('fingers',M,lambda p,n,k:(mix(tint(photo(p,n,'leather',.05),'#a98468',.9),'#2c2018',step(h[1]-.022,h[1]-.030,p[:,1])*.7+.4*np.clip(nz(p,60),0,1)),.35),rigid='purse',dens=1.6)
     for n,m,i,*_ in legs: c.cut(n,n+'a',.20,r=.8)
     for s in 'lr':
         for i in (1,2): c.cut(f'shin_{s}{i}',f'leg_{s}{i}b',.22,r=.8)

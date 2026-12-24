@@ -148,6 +148,18 @@ def view(c,pose,yaw=0,pitch=8,cell=420,hide=(),explode=0.,zoom=None,label=''):
     if label: cv2.putText(im,label,(6,16),0,.45,(255,255,255),1,cv2.LINE_AA)
     return im
 from creatures.kit import _lib as _L,_f as _f32,_p as _q
+def clay(c,yaw=0,pitch=8,zoom=None,cell=520,skip=()):
+    """quick look at the shape before build(): grey clay from the raw parts, no texture. a few seconds instead of a minute"""
+    lib=_L(); y,p=math.radians(yaw),math.radians(pitch); f=A([math.sin(y)*math.cos(p),math.sin(p),math.cos(y)*math.cos(p)]); rt=A([math.cos(y),0,-math.sin(y)]); up=np.cross(f,rt); k=unit(rt*-.55+up*.75+f*.62); g=unit(rt*.9+up*.1-f*.35); S=cell*2; G=[]
+    for q in c.parts:
+        if q['name'] in skip: continue
+        if '_clay' not in q: V,F=c._shape(q); q['_clay']=(V,F,q['N'] if 'N' in q and 'uv0' in q else split_normals(V,F,np.zeros((len(V),2)),q['crease'])) 
+        V,F,n=q['_clay']; G.append((V,n,F) if isinstance(n,np.ndarray) else (n[0],n[1],n[3]))
+    if zoom: ce=A(zoom[0],float); sc=S/2/zoom[1]; cx,cy=ce@rt,ce@up
+    else: X=np.vstack([v for v,_,_ in G]); a,b=X@rt,X@up; sc=.92*S/max(np.ptp(a),np.ptp(b)); cx,cy=(a.max()+a.min())/2,(b.max()+b.min())/2
+    zb=np.full(S*S,-1e9,np.float32); rgb=np.tile(_f32([.06,.07,.09]),S*S); t=np.ascontiguousarray(np.tile(np.uint8([150,142,132,0]),(4,4,1)))
+    for v,n,F in G: q=_f32(np.stack([S/2+(v@rt-cx)*sc,S/2-(v@up-cy)*sc,v@f],1)); lib.ras(S,S,_q(zb),_q(rgb),_q(q),_q(_f32(n)),_q(np.zeros((len(v),2),np.float32)),_q(np.ascontiguousarray(F,np.int32)),len(F),_q(t),4,_q(_f32(k)),_q(_f32(g)),_q(_f32(f)),ctypes.c_float(0))
+    im=np.clip(rgb.reshape(S,S,3)*1.15,0,1)**(1/2.2); return cv2.resize((im*255).astype(np.uint8),(cell,cell),interpolation=cv2.INTER_AREA)[...,::-1].copy()
 def sheet(c,out,cell=420):
     """row 1: front, 3/4, side, back. row 2: face close-up, pieces, then clip moments"""
     P0=Pose(c); idle=next((k['fr'][0] for k in c.clips if k['name']=='idle'),P0); r=[view(c,idle,a,8,cell,label=l) for a,l in ((0,f'{c.name} {len(c.F)} tris {c.secs:.0f}s'),(35,''),(90,''),(180,''))]; hb='head' if 'head' in c.bi else c.bones[0]['n']; hc,_=idle.world(hb)[1],0; L=np.linalg.norm(c.t(hb)-c.h(hb)); up=idle.world(hb)[0]@(c.t(hb)-c.h(hb))
