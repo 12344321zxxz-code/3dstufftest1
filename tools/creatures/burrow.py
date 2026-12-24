@@ -54,12 +54,12 @@ class Sheep:
         if s.ruff: w=smin(w,e(q,(0,-.050,-.012),A([.080,.050,.078])*(.7+.3*s.ruff)),.03)
         f1,_,_=worley(q*s.cell+.25*np.stack([noise3(q*30+o) for o in (0,9,20)],1)); return w-s.lump*(.9-f1*1.25)
     def skull(s,q):
-        z=s.Z; e=ell; d=e(q,(0,.112,-.012),(.076,.086,.096)); d=smin(d,e(q,(.044,.143,.046),(.040,.022,.044)),.02); d=smin(d,chain(q,[z(0,.132,.052),z(0,.104+s.roman,.125),z(0,.066,.196)],[.054,.042,.033]),.025); d=smin(d,e(q,z(0,.048,.203),(.040,.034,.037)),.018)
+        z=s.Z; e=ell; d=e(q,(0,.112,-.012),(.076,.086,.096)); d=smin(d,e(q,(.044,.143,.046),(.040,.022,.044)),.02); d=smin(d,chain(q,[z(0,.132,.052),z(0,.104+s.roman,.125),z(0,.066,.196)],[.054,.042,.033]),.025); d=smin(d,e(q,z(0,.048,.203),(.040,.034,.037)),.018); d=smin(d,chain(q,[z(.024,.050,.080),z(.016,.045,.140),z(.006,.046,.190)],[.034,.031,.033]),.02)
         d=smin(d,e(q,(.048,.056,.045),A([.032,.048,.064])*s.cheek),.022); d=smin(d,chain(q,[(.034,.028,.01),z(.022,-.004,.11),z(0,-.012,.180)],[.034+s.jowl,.025+s.jowl*.6,.021]),.014); d=smin(d,e(q,z(0,-.013,.198),(.028,.018,.029)),.010)
         d=smin(d,cap(q,(0,-.07,-.02),(0,.07,-.020),.056,.060),.04); d=smin(d,e(q,z(.021,.055,.226),(.0165,.0135,.0125)),.007)                                       # neck, nostril wings
         for o in (1,-1): d=smin(d,chain(q,[v+A([0,o*(s.grin+.0055),.001]) for v in s.mp],[.0075,.0078,.0075,.0065]),.008)                                                 # lips
         d=smax(d,-s.mouth(q),.004); d=smax(d,-chain(q,[z(.009,.046,.242),z(.020,.053,.241),z(.031,.064,.226)],[.0035,.0062,.0035]),.004); d=smax(d,-cap(q,z(0,.047,.243),z(0,.026,.239),.0022,.0030),.004)
-        v=q-s.E; r=np.linalg.norm(v,axis=1); x,y=v@s.ux,v@s.uy; sl=s.slant*x; ov=np.sqrt(np.clip(1-(x/(s.er*1.12))**2,0,1)); d=smax(d,-(r-s.er*1.03),.003); sh=np.abs(r-s.er*1.20)-s.er*.17; lid=np.minimum(smax(sh,-(y-s.up*ov+sl),.002),smax(sh,(y+s.low*ov+sl),.002)); d=smin(d,smax(lid,-(v@s.lk)-.004,.003),.004)
+        v=q-s.E; r=np.linalg.norm(v,axis=1); x,y=v@s.ux,v@s.uy; sl=s.slant*x; ov=np.sqrt(np.clip(1-(x/(s.er*1.12))**2,0,1)); d=smax(d,-(r-s.er*1.03),.003); sh=np.abs(r-s.er*1.22)-s.er*.20; lid=np.minimum(smax(sh,-(y-s.up*ov+sl),.002),smax(sh,(y+s.low*ov+sl),.002)); d=smin(d,smax(lid,-(v@s.lk)-.006,.004),.009)
         d=smax(d,-chain(q,[s.E+[-.012,-.014,.016],s.E+[-.020,-.040,.040],z(.030,.062,.14)],[.0035,.005,.002]),.010)                                                      # tear duct
         if s.age: d=d-s.age*.0022*np.sin(230*(q[:,1]+.35*q[:,2]))*step(.03,.0,np.abs(q[:,2]-.10))*step(.02,.035,q[:,0])
         if s.extra: d=s.extra(q,d)
@@ -125,14 +125,14 @@ def ramius():
     c=Creature('ramius','Ramius','burrow','a8',13,note='Host. Sheep head, tweed, teapot in the left hand, carving knife in the right.',weapon='carving knife',mass=92)
     c.biped(H=1.80,head=.24,neck=.085,torso=.56,sh=.190,hip=.088,arm=(.29,.255,.17),digi=.185,hunch=9,neckf=10,armdown=50,elbow=16,stance=4,toeout=12,ra=1.15)
     st=dict(pose={'spine':(2,0,0),'head':(-3,0,5),'uparm_l':(0,-8,0)},arm_l=(16,8,72),hand_l=(0,0,0),arm_r=(-6,13,30),breath=1.1,sway=1.6,look=1.4,stride=.56,step=1.12,waddle=2,bob=.016,swing=8,lean=3,runlean=16,runstep=.60,lift=.09)
-    H=Sheep(c,1.17,L=1.02,roman=.012,er=.0215,up=.0125,low=.011,slant=.10,grin=.0095,curl=.009,poll=1.,chops=1.25,ruff=1.1,age=.35); hd=H.hd
+    H=Sheep(c,1.17,L=1.02,roman=.012,er=.0215,up=.0085,low=.0105,slant=.16,grin=.0095,curl=.009,poll=1.,chops=1.25,ruff=1.1,age=.35); hd=H.hd
     J=c.h; ch=J('chest'); hy=J('hips')[1]; zc=ch[2]; ybt=hy+.17; ytop=J('neck')[1]+.02; hem=hy-.13; B=body(c,w=1.06,d=1.10,belly=.045,arm=1.22,leg=1.12,neck=.9,musc=.2,shoulders=1.12)
     wid=lambda y:np.where(y>ybt,.007+.090*np.clip((y-ybt)/(ytop-ybt),0,1)**1.15,.007+.115*np.clip((ybt-y)/(ybt-hem),0,1)**1.7)
     def lap(ax,y): w=wid(y); u=np.clip((y-ybt)/(ytop-ybt),0,1); ww=.012+.050*np.sin(np.clip(u*1.25,0,1)*np.pi*.62); on=(y>ybt+.01)&(y<ytop-.01)&(ax>w)&(ax<w+ww); return on&~((np.abs(u-.80-(ax-w)*1.2)<.028)&(ax>w+ww*.35))
     def suit(p):
         q=sym(p); y=p[:,1]; ax=q[:,0]; d=B(p)-.009; t=np.clip((hy+.13-y)/.26,0,1); cone=(np.hypot(ax/(.148+.048*t),(p[:,2]+.004)/(.122+.036*t))-1)*.12; cone=smax(cone,y-hy-.17,.05); d=smin(d,cone,.035)
         E,W=J('forearm_l'),J('hand_l'); d=smin(d,chain(q,[J('uparm_l')+[0,.004,0],E,E+(W-E)*.95],[.060,.051,.047],.01),.02); l=c.loc(q,'forearm_l'); arm=(ax>.24); d=np.where(arm,smax(d,l[:,1]-.212,.003),d); d=smax(d,hem-.012*np.cos(p[:,0]*9)+.01-y,.004)
-        nk=J('neck'); col_=smax(np.abs(np.hypot(ax/.082,(p[:,2]-nk[2]-.01)/.080)-1)*.08-.011,np.abs(y-nk[1]-.030+.35*(p[:,2]-nk[2]))-.032,.006); d=smin(d,col_,.012)
+        nk=J('neck'); col_=smax(np.abs(np.hypot(ax/.100,(p[:,2]-nk[2]-.004)/.098)-1)*.098-.010,np.abs(y-nk[1]-.012+.40*(p[:,2]-nk[2]))-.030,.006); d=smin(d,col_,.012)
         fr=step(.0,.05,p[:,2]-zc)*(~arm); w=wid(y); ins=step(.004,-.004,ax-w)*fr*(y<ytop+.02); d=d+.013*ins; d=d-.0065*lap(ax,y)*fr
         pk=fr*(np.abs(ax-.108)<.050)*(np.abs(y-hy-.035-.10*(ax-.108))<.017); d=d-.006*pk; bp=fr*(np.abs(p[:,0]-.105)<.034)*(np.abs(y-ch[1]-.070)<.007); d=d-.005*bp
         v=np.linalg.norm(q-E,axis=1); u=np.linalg.norm(q-J('uparm_l'),axis=1); d=d+.0045*np.sin(l[:,1]*150+4*noise3(q*18))*np.exp(-(v/.085)**2)+.003*np.sin((ax+y)*105+3*noise3(p*14))*step(.17,.05,np.abs(y-hy-.13))*(~arm)*(1-ins); d=d+.003*np.sin((ax-y)*95)*np.exp(-(u/.10)**2)
@@ -147,7 +147,7 @@ def ramius():
         el=np.linalg.norm(q-(J('forearm_l')-[0,0,.050]),axis=1); pt=step(.062,.058,el)*arm; t=mix(t,c_leather(p,n,'#6b4326','#2f1b0e'),pt); t=mix(t,'#c9a877',step(.0025,.0010,np.abs(el-.054))*arm*(np.sin(p[:,1]*900)>-.2)*.8)
         pk=fr&(np.abs(ax-.108)<.052)&(np.abs(y-hy-.018-.10*(ax-.108))<.003); t=mix(t,'#1c130a',pk*.8); hk=fr&(np.abs(p[:,0]-.105)<.030)&(np.abs(y-ch[1]-.082-.010*np.sin(p[:,0]*160))<.012); t=np.where(hk[:,None],mix('#e6dcc4','#7a1712',step(.0,.4,nz(p,40,9))),t)
         fx=step(.06,.45,nz(p*[1,.5,1],10,11)+.12*step(hy+.1,ybt+.1,y)-.12)*fr*step(.0,.1,y-hem); t=mix(t,'#4c0d0a',fx*.72); t=mix(t,'#c9b893',step(.35,.6,nz(p,24,13))*step(hy+.2,hy-.12,y)*.45); b2=lf[:,1]>.17; t=mix(t,'#5a0f0b',(b2&arm)*step(-.05,.4,nz(p,22,15))*(p[:,0]<0)*.85); t=mix(t,'#171009',(n[:,1]<-.8)&(y<hem+.03)); return t,.08+.5*bt*ins+.35*fx
-    c.part('suit',suit,(-.62,hem-.03,-.30),(.62,ytop+.10,.34),.0105,2000,psuit,focus=[(A([0,ybt+.14,.13]),.16,2.6)],p=5)
+    c.part('suit',suit,(-.62,hem-.03,-.30),(.62,ytop+.10,.34),.0105,1850,psuit,focus=[(A([0,ybt+.14,.13]),.16,2.6)],p=5)
     # short trousers with turn-ups
     def shorts(p):
         q=sym(p); hi,kn=J('thigh_l'),J('shin_l'); g=kn-hi; ax=unit(g); L=np.linalg.norm(g); u=(q-hi)@ax; d=chain(q,[hi-[0,.02,0],hi+g*.45,hi+g*.80],[.094,.090,.090],.02); d=smax(d,u-L*.80,.004); cu=np.linalg.norm(q-hi-ax*u[:,None],axis=1); d=smin(d,smax(np.abs(u-L*.755)-.022,cu-.098,.004),.004); d=smin(d,ell(p,J('hips')+[0,-.01,0],(.15,.09,.115)),.02); return d+.004*np.sin(u*85+5*noise3(q*12))*step(.0,.1,u)*step(L*.7,L*.6,u)
@@ -163,13 +163,13 @@ def ramius():
         def hp(p,n,k,W=W,f=f,hw=hw): t=(p-W)@f; s=c_skin(p,n,'#d59a80','#a4614e','#c4796a','#8d5f68',3); s=mix(s,'#b08c62',(noise3(p*[300,60,300])>.35)*step(.10,.05,t)*.4); s=mix(s,'#560a08',np.clip(step(.075,.115,t)*.35+step(.0,-.5,k.cav)*step(.05,.09,t)+step(.12,.5,nz(p,45,4)),0,1)*.9); w=step(.003,-.002,hw(p)-.0005); return mix(s,mix(c_wool(p,n,'#ddcfae','#7c6644'),'#6e1812',step(.2,.5,nz(p,30))*.5),w*(t<.04)),.3
         c.part('hand_'+sd+'m',hf,W-.17,W+.17,.0065,400,hp,bones=['forearm_'+sd,'hand_'+sd],dens=1.6,focus=[(W+f*.09,.06,2)])
     # head, ears, teeth, horns
-    c.part('head',H,H.at((-.13,-.12,-.17)),H.at((.13,.26,.28)),.0064,2250,H.paint(face='#dccfb4',dark='#a8947a',seed=2),bones=['neck','head','chest'],focus=[(H.at((0,.05,.17)),.11,8),(H.at((.06,.12,.06)),.05,9),(H.at((-.06,.12,.06)),.05,9)],dens=2.5,bump=H.bump,p=5); H.eyes()
+    c.part('head',H,H.at((-.13,-.12,-.17)),H.at((.13,.26,.28)),.0064,2250,H.paint(face='#dccfb4',dark='#a8947a',seed=2),bones=['neck','head','chest'],focus=[(H.at((0,.05,.17)),.11,8),(H.at((.06,.12,.06)),.045,14),(H.at((-.06,.12,.06)),.045,14)],dens=2.5,bump=H.bump,p=5); H.eyes()
     for sd in 'lr':
         up=[(.078,.128,-.020),(.140,.128,-.012),(.212,.072,.008)] if sd=='l' else [(.078,.128,-.020),(.142,.136,-.010),(.216,.096,.010)]; m=H.ear(sd,up,.034); c.mesh('earm_'+sd,m,H.ear_paint(sd,'#d2c2a2','#8a765a','#b9746a'),bones=['head','ear_'+sd],p=3,dens=2,flesh=True)
     U,D=H.teeth(8,.0086,.0150); gold=H.at((-.022,.02,.215))
     def tp(p,n,k): t=mix('#e9dfc3','#b79a5c',.25+.6*nz(p,60)); t=mix(t,'#6b4a26',step(.3,-.6,k.cav)*.6); return mix(t,'#d9a02c',step(.0062,.0055,np.abs(p[:,0]-gold[0]))*(np.abs(p[:,1]-gold[1])<.02)),.75
     c.mesh('teeth_up',U,tp,rigid='head',dens=2.5,shade=.5); c.mesh('teeth_low',D,lambda p,n,k:(mix('#dccda6','#8d6c3a',.4+.7*nz(p,60)),.7),rigid='jaw',dens=2.5,shade=.5)
-    for sd in 'lr': m,Sx=ram_horn(H,sd,r0=.0365,seed=1 if sd=='l' else 5); c.mesh('hornm_'+sd,m,horn_paint(Sx,0,seed=2),rigid='horn_'+sd,dens=1.5)
+    for sd in 'lr': m,Sx=ram_horn(H,sd,r0=.0365,seed=1 if sd=='l' else 5); c.mesh('hornm_'+sd,m,horn_paint(Sx,0,seed=2),rigid='horn_'+sd,dens=1.5,crease=66)
     # bow tie, watch chain, sprig of mint
     nk=J('neck'); o=A([0,nk[1]-.020,zc+.128]); T=Mesh()
     for m in (-1,1): T+=box('x',.050,.036,.016,center=True).map(lambda v:v*np.stack([np.ones(len(v)),.55+.75*np.abs(v[:,0]*m+.025)/.05,np.ones(len(v))],1)).move(*(o+[m*.031,0,0]))

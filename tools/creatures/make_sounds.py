@@ -139,7 +139,7 @@ def _(r, i):
 _v = None
 def tts(text, spk, length=1., nw=.7, ns=.6, take=0):
     """raw 22.05 kHz neural speech -> 32 kHz, trimmed; cached"""
-    global _v
+    global _v; spk = SPK.get(spk, spk)
     key = hashlib.md5(f'{text}|{spk}|{length:.3f}|{nw}|{ns}|{take}'.encode()).hexdigest()[:16]; p = f'{VD}/cache/{key}.npy'
     if not os.path.exists(p):
         from piper import PiperVoice, SynthesisConfig
@@ -372,3 +372,442 @@ _whip = lambda r, a=1.: M(.8, (0, swish(r, .3, 400, 2200, 1200, 1., 2.2), .5), (
 cre('black_ivy', 1., idle=pool('black_ivy_idle', L_IDLE - 2, lambda r: M(1.9, (0, _lf(r, 1.8, 130), .4), (.2, creak(r, 1.4, [18, 40, 22], .3, [0, 1, 0], f0=430), .25)), lambda r: M(1.6, (0, _lf(r, 1.5, 200) * crv(int(1.5 * SR), 0, 1, 0), .5), (.3, hiss(r, 1., (0, 1, 0), (1500, 5000)), .12))), alert=pool('black_ivy_alert', L_HIT - 2, lambda r: M(1.2, (0, _lf(r, 1.1, 420) * crv(int(1.1 * SR), .1, 1, .2), .7), (.1, creak(r, .9, [40, 130, 200], .2, [0, 1, .3], f0=430), .3))), attack=pool('black_ivy_attack', L_HIT, *[lambda r, i=i: _whip(r) for i in (0, 1, 2)]), hurt=pool('black_ivy_hurt', L_HIT - 1, lambda r: M(.7, (0, snaps(r, .3, 200, 50, 3000, 1500, .004, (1, .2)), .8), (.03, creak(r, .4, [260, 90], .2, [1, 0], f0=520), .3), (0, _lf(r, .5, 80), .3))), death=pool('black_ivy_death', L_HIT - 1, lambda r: M(2.4, (0, creak(r, 1.6, [210, 120, 50, 16], .2, [.7, 1, .5, 0], f0=360), .4), (.1, snaps(r, 1.5, 60, 14, 2600, 1100, .005, (1, .4)), .6), (.8, _lf(r, 1.4, 380) * crv(int(1.4 * SR), .3, 1, 0), .6))))
 cre('grab_root', 1., idle=pool('grab_root_idle', L_IDLE - 1, lambda r: M(1.5, (0, _gr(r, 1.3, [14, 26, 10], (0, 1, 0), 190), .6), (.4, clatter(r, .8, 6, 800, 'wood'), .4))), alert=pool('grab_root_alert', L_IDLE + 1, lambda r: M(.8, *[(.09 * k, clack(r, 700 + 90 * k, 'wood'), .7) for k in range(5)])), attack=pool('grab_root_attack', L_HIT - 1, lambda r: M(.8, (0, swish(r, .3, 250, 900, 500, 1.), .5), (.05, _gr(r, .35, [60, 160], (.3, 1, 0), 210), .5), (.3, clatter(r, .15, 7, 900, 'wood'), .8), (.31, thud(r, 95, .1), .5))), hurt=pool('grab_root_hurt', L_HIT - 1, lambda r: M(.7, (0, crack(r, 420, 3, .012, 'wood'), .8), (.02, _gr(r, .5, [170, 60], (1, .5, 0), 260), .5))), death=pool('grab_root_death', L_HIT - 1, lambda r: M(1.7, (0, _gr(r, 1.1, [140, 70, 15], (1, .7, 0), 200), .7), (.05, snaps(r, .8, 70, 15, 2000, 900, .006, (1, .3)), .6), (1., K('impactWood_medium_002', .8), .5), (1.05, grains(r, .5, 90, (700, 4500), (.002, .01), 1., lambda r, n: r.exponential(.12, n)), .3))), sig_burst=pool('grab_root_sig_burst', L_HIT, lambda r: M(1.3, (0, K('impactMining_002', .7), .7), (0, thud(r, 62, .25), .7), (0, crack(r, 380, 5, .02, 'wood'), .6), (.05, grains(r, 1.1, 320, (600, 5500), (.002, .012), 1., lambda r, n: r.exponential(.22, n)), .5), (.1, _gr(r, .5, [50, 150, 60], (0, 1, 0), 210), .4))), sig_retract=pool('grab_root_sig_retract', L_IDLE, lambda r: M(1.1, (0, _gr(r, .8, [120, 40], (.4, 1, 0), 230), .6), (.1, grains(r, .9, 170, (600, 4500), (.002, .01), 1.), .35))))
 # ---- the blue lizard men and the figment share one throat
+_lz = lambda r, d, f0, a, br=.55, v=('er', 'a', 'uh'), s=1.25: throat(r, d, f0, v, a, s, .75, br, .07, noise=(900, 6500))
+def laugh(r, n, f, size=1., rgh=.4, d=.13, gap=.06, down=.95, vow=('uh', 'a'), **k): return cat(*[throat(r, d * r.uniform(.8, 1.2), (f * down ** i * 1.12, f * down ** i * .86), vow, (.2, 1, .5, 0), size, rgh, .35, **k) * r.uniform(.7, 1) for i in range(n)], gap=gap)
+def bleat(r, f, d=.6, size=1.): return throat(r, d, (f * .9, f * 1.08, f, f * .88), ('ae', 'a', 'e'), (0, 1, .85, 0), size, .3, .22, .015, trem=(9.5, .72, .045), nasal=1)
+def horn(r, d, notes, glide=.06):
+    n = int(d * SR); g = int(glide * SR); f = np.repeat(notes, n // len(notes) + 1)[:n].astype(float); f = np.convolve(np.pad(f, g, 'edge'), np.ones(2 * g + 1) / (2 * g + 1), 'valid')[:n]; a = crv(n, 0, .8, 1, 1, .95, .7, 0) * wob(r, n, .08, .85, 1); p = 2 * np.pi * np.cumsum(f * (1 + .004 * wob(r, n, .05, -1, 1))) / SR
+    return norm(sum(np.sin(k * p) * a ** (1 + .38 * k) / k ** .55 * np.exp(-((k * f - 520) / 1500) ** 2) for k in range(1, 18)) + .05 * bp(white(r, n), 300, 3000, 1) * a)
+def sung(r, text, spk, notes, F, size=1., tempo=1.35, vib=.02, take=0, br=.12):
+    """the words on a tune: speech envelope on a pitched pulse train"""
+    x = formant(warp_t(tts(text, spk, tempo * F, take=take), F), 1.); n = len(x); st = np.linspace(0, n, len(notes) + 1).astype(int); f = np.concatenate([np.full(st[i + 1] - st[i], float(q)) for i, q in enumerate(notes)]); g = int(.035 * SR); f = np.convolve(np.pad(f, g, 'edge'), np.ones(2 * g + 1) / (2 * g + 1), 'valid')[:n] * (1 + vib * np.sin(2 * np.pi * 5.3 * np.arange(n) / SR))
+    e = np.zeros(n); e[np.flatnonzero(np.diff(np.floor(np.cumsum(f * (1 + .01 * wob(r, n, .02, -1, 1))) / SR)) > 0)] = 1; return norm(vocode(x, e + br * .06 * white(r, n)) + .12 * x)
+# tags: what is glued before / after a spoken line
+TAG = dict(b0=lambda r, x: cat(bleat(r, 210, .45, 1.15) * .8, x, gap=.05), b1=lambda r, x: cat(x, bleat(r, 230, .7, 1.1) * .85, gap=.05), e0=lambda r, x: cat(bleat(r, 330, .4, .95) * .7, x, gap=.05), e1=lambda r, x: cat(x, bleat(r, 350, .65, .95) * .8, gap=.05),
+    gig=lambda r, x: cat(x, plus(laugh(r, 7, 330, .95, .5, .07, .045, 1.02, ('i', 'e')), bub(r, .9, 60) * .3), gap=.02), sniv=lambda r, x: cat(hiss(r, .22, (0, 1, .2), (900, 4200)) * .35, bub(r, .12, 12) * .3, x, gap=.04), gurg=lambda r, x: cat(x, bub(r, .8, 90, .008) * crv(int(.8 * SR), .6, .5, .1), gap=0.), croak=lambda r, x: cat(throat(r, .45, (46, 60, 40), ('o', 'a'), (0, 1, .7, 0), 1.3, .7, .3) * .7, x, gap=.06),
+    burp=lambda r, x: cat(throat(r, .7, (88, 120, 96, 60), ('o', 'a', 'er'), (.3, 1, .9, 0), .9, .8, .15, .12), x, gap=.12), jar=lambda r, x: mix(len(x) / SR + .5, (0, x, 1), (.1, strike(r, body(r, 'glass', 1900, .2), .0004, .3), .16), (.23, strike(r, body(r, 'glass', 2350, .2), .0004, .3), .13)), hat=lambda r, x: cat(K('cloth1', 1.3) * .3, x, gap=.02), cack=lambda r, x: cat(x, laugh(r, 6, 420, .75, .5, .08, .04, 1.03, ('ae', 'i')) * .8, gap=.03),
+    clnk=lambda r, x: mix(len(x) / SR + .3, (0, x, 1), (.02, V('mcl_armor_equip_chainmail', 1.), .22)), fall=lambda r, x: mix(len(x) / SR + .7, (0, x, 1), (len(x) / SR - .05, thud(r, 70, .16), .7), (len(x) / SR - .04, K('cloth2', .9), .35)), rust=lambda r, x: mix(len(x) / SR + .2, (0, x, 1), (0, _lf(r, len(x) / SR + .15, 90), .14)), low=lambda r, x: plus(x, throat(r, len(x) / SR, (52, 60, 40), ('uh', 'o'), (.5, 1, 0), 1.9, .8, .3), .35))
+CAST = '''
+@old_gregg 800 .84 .80 trog .5 1
+idle|You're in my river. That's rent. Pay it in toes.
+idle|I got one good eye, and it don't like you.
+alert|Oi! Meat! Dry, loud meat!|croak
+attack|Hook you!
+attack|Get in the water!
+hurt|Ow! My good side!
+hurt|You bit my belly!
+death|Tell them... it was a bigger boat...|gurg
+sig_land|Landed one! Look at it flap!|low
+@nancy_fingers 80 .92 .96 trog .35 .95
+idle|Pretty face. I'd like to pick at it.
+idle|Eight, nine, ten. And yours makes twenty.
+alert|Ooh. New hands. Let me hold them.
+attack|Give me that nose!
+attack|Pick, pick, pick!
+hurt|My nails! My lovely nails!
+death|Don't... don't take my rings...|gurg
+@tomfool 272 1.10 1.0 trog .35 .95
+idle|Why did the trog eat the bishop?|gig
+idle|Smell this fish. Go on. Smell it.|gig
+alert|Ooh, an audience!|gig
+attack|Catch!|gig
+attack|Fish in your face!
+hurt|Hee! Do it again!|gig
+death|That's... not... funny...|gurg
+sig_throw|Heads up, stupid!|gig
+@pink_snivel 304 1.18 1.10 trog .3 1
+idle|He was a lovely boss. He only hit us on Tuesdays.|sniv
+alert|Are you Gregg? You look like a Gregg!|sniv
+attack|This is for the boss!
+hurt|Oh, that's just typical!|sniv
+death|Boss? Is that you?|gurg
+@pink_dribble 472 1.12 1.02 trog .45 1.05
+idle|I'm carrying his blood. It's gone a bit thick.|sniv
+alert|Don't look at me, I'm grieving!|sniv
+attack|Have some sorrow!
+hurt|You made me spill him!
+death|Pour me... in the bag...|gurg
+@pink_mope 132 1.0 .95 trog .4 1.15
+idle|This was his thigh. We were very close.|sniv
+alert|Oh good. Someone to blame.
+attack|Meet the boss!
+hurt|Fine. I deserved that.|sniv
+death|Finally.|gurg
+@ogre 380 .66 .72 ogre .4 1.05
+idle|I carved this bird. Say it's pretty.
+idle|Gnomes go in the pot. Boots go on the club.
+alert|Who's been touching my door?|low
+alert|Something small is breathing in here.
+attack|Flat!
+attack|Come here, crumb!|low
+hurt|Agh! That one was full!
+hurt|My face! My other face!
+death|Look after... my bird...|low
+@mutant_boil 792 1.05 1.0 mutant .4 1
+idle|Mmm, hot. It's all hot. Don't poke it.
+alert|No stick! No stick today!
+attack|Pop! Pop! Pop!
+hurt|Aah! It's leaking!
+death|Oh. That's better.
+sig_free|Off! The collar's off!
+@mutant_paw 400 .85 .86 mutant .5 1
+idle|Big hand hungry. Little hand sad.
+alert|Not back in the cage! Not back!
+attack|Big hand says no!
+hurt|Ow! Bad! Bad!
+death|Hold... my hand...
+sig_free|Open! Open! Now I hit everybody!
+@mutant_eyes 152 .95 .95 mutant .4 1
+idle|I can't see you with any of these.
+alert|Who's there? Who's there? Who's there?
+attack|I hear your heart!
+hurt|Not the eyes! Not any of the eyes!
+death|It's dark. It was always dark.
+sig_free|Is that the door? I smell the door!
+@mutant_snout 760 .92 .84 mutant .45 1.05
+idle|You smell like outside. Say something about outside.
+alert|Sniff, sniff! Boots! Boots!
+attack|I'll wear your ears!
+hurt|My nose! It's my best nose!
+death|Smells like... rain...
+sig_free|Loose! We're loose! Where's the big one sleep?
+@jorg 436 .82 .84 wight .3 1.15
+idle|I had a mind once. Someone left the lid open.
+idle|Stand up straight. You are about to die.
+alert|Another thief of quiet rooms.
+alert|Kneel, or be made shorter.
+attack|Yield!
+attack|To the hilt!
+hurt|A fair touch.
+hurt|That was my king's mail!
+death|At last... the White Stag... opens the gate...
+@ogbold 804 1.34 1.22 gnome .3 1
+idle|You smell that? That's me. That's breakfast.
+idle|I washed once. Didn't care for it.
+alert|Oi! Something clean's in here!
+attack|Breathe this!
+hurt|Right in the ripe bit!
+death|Bury me upwind.
+sig_hat|There's cheese under here. Look.|hat
+@grimm 232 1.18 1.10 gnome .5 1
+idle|My shield has eaten forty rats. It wants a tall one.
+idle|Night is a colour. I wear it.
+alert|To me, you rabble! Hammers up!
+attack|Kneecaps!
+attack|Down with the tall!
+hurt|A scratch! Write it down!
+death|Tell the stump... I didn't cry...
+sig_order|Get round behind it, you turnips!
+@loki 332 1.24 1.16 gnome .3 1.12
+idle|In my day we were murdered properly.
+alert|What? Who? Speak up, I'll kill you.
+attack|Mind my back!
+hurt|Oh, me hip!
+death|About time. I was tired.
+@dreblem 136 1.30 1.26 gnome .2 1.12
+idle|I'll clean it tomorrow. I'll clean you tomorrow.
+alert|Oh no. Do I have to get up?
+attack|There. Happy now?
+hurt|That was my only shirt!
+death|Leave me here. It's comfy.
+@dorobold 876 1.38 1.30 gnome .4 .95
+idle|I buried a man here. He wasn't finished.|cack
+alert|Oh, look at its little face!|cack
+attack|Whoopsie!|cack
+hurt|Tickles!|cack
+death|Best one... yet...|cack
+@migmir 788 1.32 1.14 gnome .3 1.1
+idle|This batch has a toe in it. For body.
+alert|Closed! We're closed! Unless you're an ingredient.
+attack|Last orders!
+hurt|Not the barrel arm!
+death|Somebody... turn the tap off...
+sig_drink|Ahh. Tastes like Thursday.|burp
+@fimir 500 1.28 1.24 gnome .5 .98
+idle|There's a good chop on you. Two, if you'd sit down.
+alert|Fresh delivery!
+attack|Rump!
+attack|Rib!
+hurt|That's my cutting hand!
+death|Waste... not...
+@batabsh 428 1.26 1.18 gnome .35 1.05
+idle|Every fish I ever ate is still with me. Here. Hold one.
+alert|It's got legs! Spear it before it swims!
+attack|Gut it!
+hurt|There's a bone in my bone!
+death|Throw me... back...
+@beb 668 1.16 1.20 gnome .3 1.0
+idle|You didn't see me. Good. Keep not seeing me.
+alert|Behind you. Made you look.
+attack|Boo!
+hurt|How did you see me?
+death|Nobody... saw that... right?
+@moblim 540 1.20 1.08 gnome .4 1.05
+idle|I'm not fat, I'm three meals ahead of you.
+alert|Ooh! Did somebody order lunch?
+attack|Sit on it! Sit on it!
+hurt|You've dented the pudding!
+death|Is there... any more... cake?
+@gribbl 0 1.12 1.18 gnome .45 1.08
+idle|The stump weeps, and I lick the bark. That's religion.
+idle|Shush. It's dreaming about your hair.
+alert|An offering! And it walked here by itself!
+attack|For the weeping one!
+attack|Root and rot!
+hurt|My blood is only sap!
+death|Water it... with me...
+sig_bless|Bless this knife, and all who sail on it.
+@heribotte 240 1.30 1.26 gnome .3 1.12
+idle|I've got two teeth left. They're both for you.
+alert|Hello, dearie. Mind the hole.
+attack|Come to granny!
+hurt|Cheeky!
+death|Well. That was... a long one.
+@lob 112 1.10 1.14 gnome .5 .92
+idle|This one's Nib. This one's Stabby. This one's for company.
+alert|Pick a knife! Any knife!
+attack|That's Nib!
+attack|And that's Stabby!
+hurt|You bent one!
+death|Put the sharp ones... in with me...
+@sob 224 1.14 1.24 gnome .5 1.0
+idle|My sister says I'm not here. So who's this?|cack
+alert|Mine! Mine! I found it in my head!
+attack|Stop having a face!
+hurt|I felt that yesterday!
+death|Oh. There I am.
+@meribolle 260 1.26 1.16 gnome .2 1.15
+idle|We had such lovely plagues when I was a girl.
+alert|Oh! You look like somebody we ate.
+attack|Just like old times!
+hurt|They don't stab like they used to.
+death|I remember this bit.
+@jandly 756 1.06 1.10 gnome .3 1.02
+idle|The sack's packed. I'm only saying. It's packed.
+alert|Not me! They went that way! They're all in hats!
+attack|Nothing personal!
+hurt|I was on your side! Since just now!
+death|I should've left... Tuesday...
+sig_betray|The door's open and Grimm's asleep. You didn't hear it from me.
+@krob 744 1.52 1.42 gnome .2 .95
+idle|I can do the whole alphabet. In burps.|burp
+alert|You're really tall and really ugly!
+hurt|Ow! I'm telling!
+sig_flee|Run away! Run away! Ha ha!
+sig_throw|Eat mud!
+sig_burp|Better out than in.|burp
+@grobe 872 1.45 1.40 gnome .1 1.08
+idle|I dropped my beetle down the hole.|sniv
+alert|I want to go home. This is home. I want a different one.|sniv
+hurt|That's not fair!
+sig_flee|Mum! Mum! Muuum!
+sig_throw|Leave us alone!
+@horiddle 532 1.34 1.32 gnome .4 1.1
+idle|I hold the candle. I choose who gets the dark.
+alert|I told the stump your name.
+hurt|You'll dream about me for that.
+sig_flee|It will find you. It finds everybody.
+sig_candle|Shall I blow it out?
+@sagglow 832 1.30 1.36 gnome 0 1.05
+idle|Are you lost? I've got half a biscuit.
+alert|Shh. They're all asleep. Go round the left.
+hurt|Please don't!
+sig_flee|I won't tell! I promise!
+sig_gift|Here. It's a good hat. You need it more.
+@ramius 636 .98 .90 faun .4 1.06
+idle|Do mind the rug. He was a guest.|b0
+idle|You've lovely calves. I notice calves.|b1
+alert|Ah! Visitors. And no one has buttered them.|b0
+attack|Hold still, dear boy!
+attack|Mutton dressed as man!
+hurt|My good tweed!|b1
+hurt|Baa! Barbarian!|b0
+death|The kettle... somebody... see to the kettle...|b1
+sig_carve|Breast, or leg?|b1
+@ewely 292 1.0 1.0 faun .35 1.08
+idle|There's pie. Don't ask who.|e1
+alert|Oh! You're early. We hadn't lit the oven.|e0
+attack|Out of my kitchen!
+hurt|Ramius! It hit me!|e1
+death|Oh dear. I've gone all over the floor.|e1
+@shorny 328 .96 .94 faun .35 1.02
+idle|I buried three husbands. One of them complained.|e1
+alert|Liar! You've got liar's knees!
+attack|Needle!
+attack|I knew it!|e0
+hurt|Stitch that? I'll stitch you!|e1
+death|I told him... never let them... sit down.|e1
+@huugal 288 .86 .88 whisper .5 1.2
+idle|I have counted every grain of dust. Twice.
+idle|Come closer. I have no hands to hurt you.
+alert|You are warm. I had forgotten warm.
+attack|Forget your name.
+attack|Burn cold.
+hurt|Careful. There are things in here with me.
+death|Silence. At last. No... it is worse.
+sig_know|I know what you will die of. It is funny.
+@hazrad 388 1.02 .98 plain .2 .9
+idle|Late, late, late. The moon won't wait, the newts won't wait.|jar
+idle|Was it two drops of bat, or two bats?|jar
+alert|Not now! I'm extremely unholy and extremely busy!|jar
+attack|Shoo! Shoo!
+attack|Have a jar!|jar
+hurt|My notes! You're bleeding on my notes!
+death|Of all the days... I had an appointment...|fall
+sig_jar|Catch, you oaf! Don't breathe it!|jar
+@bozurah 736 .94 .90 ghost .2 1.12
+idle|Naturally I was taller in life.
+alert|Behold! No, not there. Here. Behold me.
+hurt|You cannot stab a reputation!
+death|I am not fading. You are.
+sig_welcome|Welcome, small guest, to the house of Bozurah the Magnificent.
+sig_forbid|I forbid it! Whatever it was. Forbidden!
+@crab_spider 692 1.42 1.05 spider .4 .92
+idle|Good evening. Good evening. Good meat. Evening.
+idle|Is it Tuesday? Tuesday. Tuesday. Tuesday.
+alert|Mother! Hat! Mother! Hat!
+alert|Don't be silly, Margaret!
+attack|Butter!
+attack|Happy birthday!
+hurt|Thank you! Thank you!
+death|Is somebody... at the... door?
+sig_drop|Mind your head!
+@kezek 752 1.7 1.6 burp .5 1.0
+idle|Kezek.
+idle|Kezek! Kezek.
+alert|Kezek?
+hurt|Kez!
+death|Kezeeek.
+sig_burp|Keee zek!
+@stump 148 1.18 1.22 stump .5 1.12
+idle|Don't go. Everybody goes into the ground, and then they go.
+idle|I'm not crying. It's only what's left of them.
+alert|You came! I knew your bones by the sound.
+attack|Mine!
+attack|Hold me!
+attack|Stay in the dirt!
+hurt|Stop it! That one was my favourite!
+hurt|I'll tell! I'll tell the dark!
+death|It's cold. Put them back in. Put them back.
+@face_codger 248 .92 .88 root .4 1.12
+idle|I was a big oak's knee, once. Long story. Sit.
+idle|Got a coin? Gold rots so nicely.
+hurt|Leave my nose! It took a century!
+sig_laugh|Ha ha! Oh, my sap.|rust
+sig_take|Mmm. That's a proper old penny.|rust
+sig_fade|Off you go. I'm growing.|rust
+@face_pipsqueak 208 1.35 1.30 root .3 .95
+idle|Ask me something! Ask me! I don't know anything!
+idle|They put me lowest because I bite worms.
+hurt|Ouch! Bully!
+sig_laugh|Hee hee! He fell for it!|rust
+sig_take|Shiny! Shiny in my tummy!|rust
+sig_fade|Bye! Bye! Come back! Bye!|rust
+@face_dandy 360 1.0 .98 root .3 1.05
+idle|Moss is very in, this century.
+idle|Admire the left side. The right has beetles.
+hurt|Not the profile!
+sig_laugh|Ha! Exquisite. Do fall over again.|rust
+sig_take|For me? You have almost got taste.|rust
+sig_fade|I shall withdraw. Try to cope.|rust
+@warrior_figment 216 .98 .98 ghost .15 1.0
+idle|Hold the stairs. Just hold the stairs.
+alert|White League! Shields up!
+attack|For the stag!
+attack|Back, lizard!
+hurt|I'm still standing!
+hurt|It's only blood!
+death|Did we win? Somebody... tell me we won.|clnk
+@hunter 592 .90 .92 ghost .4 .98
+idle|The deer had my wife's voice. I shot it twice.
+idle|Run. It's no good if you don't run.
+alert|There! There! Two legs! It counts!
+attack|Bleed for the dogs!
+attack|Antlers! Show me your antlers!
+hurt|Ha! It kicks!
+hurt|I've been killed better!
+death|Call off the dogs. I'm... I'm the deer.
+sig_loose|Take it, Gnash! Take it, Howl!
+@lizardman_blue_a 740 .80 .80 lizard .4 1.15
+idle|Ossa teth. Ossa teth. Oolu.
+alert|Kasht! Kasht ur tah!
+attack|Hesh ka!
+hurt|Assk! Rraah!
+death|Oolu... oolu... teth.|gurg
+@lizardman_blue_b 700 .88 .86 lizard .4 1.2
+idle|Sess oolu, sess oolu, mah.
+alert|Irrak? Irrak tah!
+attack|Tah! Tah!
+hurt|Keth! Asha!
+death|Mah... sess...|gurg
+sig_drum|Oo! Lah! Oo! Lah!
+@lizardman_blue_c 520 .76 .74 lizard .5 1.2
+idle|Blue is the door. Blue. Is. Door.
+alert|Dry one! Dry one walks!
+attack|Skin you!
+hurt|Good. More red.
+death|Oh. The door.|gurg
+sig_incense|Breathe the grandfather. Breathe him in.
+@lizardman_blue_d 808 .84 .90 lizard .5 1.35
+idle|I was egg. I was king. Now I sway.
+alert|The young ones see a man. I see soup.
+attack|Too slow... still sharp.
+hurt|Take care. I am old as stairs.
+death|Back... in the egg...|gurg
+'''
+# extra signatures and wordless clips for those who also speak
+def ex(id, **c): cre(id, CRE.get(id, {}).get('rate', 1.), **{k: pool(f'{id}_{k}', lu, *f) for k, (lu, *f) in c.items()})
+ex('old_gregg', sig_bellow=(L_HIT, lambda r: M(2., (0, throat(r, 1.7, (60, 105, 118, 70), ('o', 'a', 'uh'), (.1, 1, .9, 0), 1.5, .8, .25), .9), (0, bub(r, 1.8, 170, .008), .35))))
+ex('nancy_fingers', sig_pick=(L_IDLE, lambda r: M(1.3, *[(.11 * i, clack(r, 2600, t60=.012), .5) for i in range(5)], (.6, squelch(r, .5, 700, 4500, 18), .5))))
+ex('tomfool', sig_giggle=(L_IDLE + 2, *[lambda r, i=i: (lambda x: plus(x, bub(r, len(x) / SR, 120, .007) * .8, .4))(cat(laugh(r, 6 + 2 * i, 330 + 40 * i, .95, .5, .07, .045, 1.02, ('i', 'e')), hiss(r, .25, (0, 1, 0), (700, 3500)) * .3, laugh(r, 8, 300, .95, .6, .075, .04, 1.03, ('e', 'uh')), gap=.05)) for i in (0, 1)]))
+ex('ogre', sig_breath=(L_HIT, lambda r: M(4., (0, hiss(r, 1.7, (0, .4, 1, .9), (180, 700), (500, 2200)), .6), (.2, bub(r, 1.5, 120, .012), .35), (1.75, throat(r, 2.1, (58, 74, 66, 40), ('a', 'uh', 'o'), (.6, 1, .9, 0), 2.3, .9, .6, noise=(200, 5000)), 1.), (1.8, bub(r, 1.7, 260, .012), .35))), sig_sleep=(L_IDLE + 2, lambda r: M(4.4, (0, throat(r, 1.7, (26, 34, 40), ('u', 'uh', 'o'), (0, .7, 1, .1), 2.4, .8, .55, .12, noise=(150, 2500)), .9), (1.8, chatter(r, .2, (14, 20), 260, 'wood'), .15), (2.2, hiss(r, 1.6, (0, 1, .5, 0), (250, 1100)), .4), (2.4, throat(r, 1.2, (54, 40), ('u',), (0, 1, 0), 2.4, .4, .4), .3))), sig_song=(L_SAY, lambda r: comp(sub(sung(r, 'Little gnome, little gnome, where are your feet? Gone in the gravy, and good with the meat.', 'ogre', [82, 82, 98, 82, 73, 98, 110, 98, 82, 73, 82, 65], .72, tempo=1.45), .5), 1.8)))
+_kt = lambda r, d: M(d, (0, V('mcl_potions_bottle_pour', .9), .6), (.7, V('mcl_potions_bottle_pour', 1.05), .5), (.0, bub(r, d - .1, int(70 * d), .005), .25), (.02, strike(r, body(r, 'ceramic', 1500, .15), .0004, .3), .2))
+ex('ramius', sig_tea=(L_SAY - 1, lambda r: M(4.6, (0, _kt(r, 1.7), .55), (1.6, FX['faun'](r, formant(warp_t(tts('One lump of sugar, or two of you?', 'ramius', 1.05), .98), .92), .4), .8), (4.0, strike(r, body(r, 'ceramic', 1750, .2), .0004, .3), .25), (4.12, strike(r, body(r, 'ceramic', 2100, .15), .0004, .3), .15))), sig_bleat=(L_HIT - 1, lambda r: bleat(r, 205, 1.1, 1.2)))
+ex('ewely', sig_bleat=(L_IDLE + 1, lambda r: bleat(r, 340, .9, .95))); ex('shorny', sig_bleat=(L_IDLE + 1, lambda r: cat(bleat(r, 290, .5, 1.), bleat(r, 270, .8, 1.), gap=.12)))
+ex('grimm', sig_shield=(L_HIT, lambda r: M(1.2, *[(.33 * i, K('impactPlank_medium_00%d' % i, 1.05), .7) for i in range(3)], *[(.33 * i, clatter(r, .15, 5, 1500), .4) for i in range(3)])))
+ex('dorobold', sig_laugh=(L_SAY, lambda r: comp(laugh(r, 11, 400, .72, .45, .085, .04, 1.03, ('ae', 'i')))))
+ex('hazrad', sig_mutter=(L_IDLE, lambda r: M(1.4, *[(.18 * i + .1, strike(r, body(r, 'glass', r.uniform(1500, 2600), .22), .0004, .3), r.uniform(.2, .5)) for i in range(6)], (0, K('handleSmallLeather', .9), .3))))
+ex('huugal', sig_flame=(L_IDLE, lambda r: far(r, M(2.4, (0, _hum(r, 2.2, 110), .35), (0, hiss(r, 2.3, (0, 1, .5, 1, 0), (300, 1500)), .45), (.4, chatter(r, .5, (5, 9), 1300), .3)), .2, 1.)))
+ex('hunter', sig_horn=(L_HIT, lambda r: far(r, horn(r, 3.4, [147, 147, 220, 218, 220, 294, 285, 290]), .4, 2.4)), sig_bow=(L_HIT - 3, lambda r: far(r, mix(1.4, (0, FILES['bow_draw'][0](r), .5), (1.0, FILES['bow_shot'][0](r), .9)), .3, 1.3)))
+ex('warrior_figment', sig_shield=(L_HIT - 1, lambda r: far(r, FILES['block_shield_1'][0](r), .3, 1.2)))
+ex('crab_spider', sig_click=(L_IDLE, lambda r: M(1.1, (0, chatter(r, .5, (24, 34, 14), 2100, 'ceramic'), .7), (.55, _st(r, .5, [120, 200], 2000), .4))), sig_skitter=(L_IDLE, lambda r: clatter(r, 1.1, 34, 2400, 'ceramic')), sig_hiss=(L_HIT - 1, lambda r: M(1., (0, hiss(r, .9, (.1, 1, .8, 0), (2000, 7000)), .6), (0, throat(r, .85, (500, 780, 640), ('i', 'ae'), (.2, 1, 0), .5, .8, .5), .6))))
+ex('stump', sig_laugh=(L_HIT, lambda r: far(r, M(3.2, (0, cat(laugh(r, 5, 380, .8, .3, .12, .07, .96, ('e', 'i')), laugh(r, 7, 330, .85, .6, .11, .05, .88, ('a', 'uh'))), .7), (.15, giggle(r, 9, 290, .95, .12, .06), .5), (1.2, _gr(r, 1.7, [30, 60, 14], (0, 1, .8, 0), 95), .5), (1.3, throat(r, 1.6, (70, 58, 32), ('a', 'o'), (0, 1, 0), 2.3, .8, .4), .45)), .2, 1.2)),
+    sig_charm=(L_SAY, lambda r: far(r, FX['stump'](r, sung(r, 'Lie down, lie down, the moss is deep. I will hold you while you sleep.', 'stump', [330, 392, 370, 330, 294, 330, 277, 294, 330, 247, 262, 220], 1.12, tempo=1.6, vib=.03), .25), .15, 1.4)),
+    sig_rage=(L_HIT, lambda r: far(r, M(2.9, (0, throat(r, 2.3, (420, 760, 820, 600, 340), ('e', 'a', 'ae'), (.1, 1, 1, .8, 0), .8, .7, .3), .7), (.1, _gr(r, 2.5, [30, 130, 170, 60], (0, 1, 1, 0), 110), .8), (.2, throat(r, 2.3, (52, 84, 92, 50), ('o', 'a', 'uh'), (0, 1, 1, 0), 2.6, .9, .45), .7), (.3, snaps(r, 2., 30, 70, 1500, 900, .007), .3)), .15, 1.)), sig_weep=(L_IDLE + 1, lambda r: far(r, M(2.8, (0, wood_voice(r, 2.4, (420, 330, 390, 300, 360, 250), ('u', 'uh', 'i', 'uh', 'u'), (0, 1, .1, .9, .15, .7, 0)), .8), (0, _gr(r, 2.6, [12, 20, 9], (0, .6, 1, 0), 85), .5)), .15, 1.)))
+for i, q in (('a', 1.), ('b', 1.12), ('c', .88), ('d', .8)): ex('lizardman_blue_' + i, sig_croak=(L_IDLE, lambda r, q=q: _lz(r, 1.1, (48 * q, 70 * q, 40 * q), (0, 1, .6, 0), s=1.3 / q ** .5)))
+for i in 'abcd': CRE['lizardman_blue_' + i].setdefault('attack', []).append('lizardman_blue_growl'); 
+pool('lizardman_blue_growl', L_HIT, lambda r: _lz(r, .6, (90, 160, 100), (.3, 1, 0)))
+_dr = lambda r, f: norm(plus(thud(r, f, .35, .3), puff(r, .06, 300, 2500, .001, .01), .3)); ex('lizardman_blue_b', sig_drumbeat=(L_IDLE + 2, lambda r: M(2.4, *[(t, _dr(r, f), g) for t, f, g in ((0, 88, 1), (.3, 118, .5), (.45, 118, .6), (.6, 88, .9), (1.2, 88, 1), (1.5, 118, .5), (1.65, 118, .6), (1.8, 80, 1))])))
+FO = lambda r, x: far(r, plus(x, bub(r, len(x) / SR, int(100 * len(x) / SR) + 3, .007), .35), .22, 1.1)
+cre('lizard_figment', 1., **{k: pool('lizard_figment_' + k, lu, *f) for k, lu, f in (('idle', L_IDLE, [lambda r: FO(r, _lz(r, 1.8, (40, 55, 34), (0, 1, .5, 0), s=1.7)), lambda r: FO(r, cat(*[_lz(r, .35, (60, 90, 50), (0, 1, 0), .7, s=1.7) for _ in range(3)], gap=.12))]), ('alert', L_HIT, [lambda r: FO(r, _lz(r, 1.7, (70, 150, 165, 80), (.1, 1, 1, 0), .4, ('uh', 'a', 'ae'), 1.6))]), ('attack', L_HIT, [lambda r: FO(r, _lz(r, .8, (90, 190, 120), (.3, 1, 0), .4, ('a', 'ae'), 1.6)), lambda r: FO(r, M(.8, (0, _lz(r, .6, (130, 170, 90), (.4, 1, 0), .4, s=1.6), .9), (.5, clack(r, 500, 'wood'), .8)))]), ('hurt', L_HIT, [lambda r: FO(r, _lz(r, .5, (220, 170, 90), (1, .9, 0), .4, ('ae', 'a'), 1.5)), lambda r: FO(r, _lz(r, .6, (170, 240, 110), (.6, 1, 0), .5, s=1.5))]), ('death', L_HIT, [lambda r: FO(r, _lz(r, 2.5, (190, 150, 80, 40, 20), (.6, 1, .8, .5, 0), .55, ('ae', 'a', 'uh', 'u'), 1.7))]), ('sig_rabid', L_HIT - 1, [lambda r: FO(r, cat(*[_lz(r, .16, (120, 230, 140), (.2, 1, 0), .4, ('ae', 'e'), 1.5) for _ in range(5)], gap=.05))]))})
+
+def cast():
+    cur = None
+    for ln in CAST.strip().splitlines():
+        if ln[0] == '@': w = ln[1:].split(); cur = w[0]; spk, P, F, fxn, d, tm = w[1], *map(float, w[2:4]), w[4], *map(float, w[5:7]); SPK[cur] = int(spk); continue
+        clip, text, *tag = ln.split('|'); c = CRE.setdefault(cur, {}); l = c.setdefault(clip, []); k = f'{cur}_{clip}_{sum(1 for q in l if q in SPEECH) + 1}' if not clip.startswith('sig_') else f'{cur}_{clip}'
+        SPEECH[k] = dict(text=text, spk=int(spk), P=P, F=F, kind=fxn, d=d, tempo=tm * TEMPO.get(clip, 1.), curve=DEF.get(clip, (1.,)), take=TAKE.get(k, 0)); l.insert(sum(1 for q in l if q in SPEECH) - 1 if 0 else len([q for q in l if q in SPEECH]), k); c.setdefault('rate', 1.); c.setdefault('lines', {})[k] = text
+        def f(r, k=k, tag=tag): y = speech(r, **SPEECH[k]); return TAG[tag[0]](r, y) if tag else y
+        FILES[k] = (f, L_SAY + (1 if clip in ('attack', 'hurt') else 0) - (1.5 if clip == 'idle' else 0))
+SPK, TAKE = {}, {}
+cast()
+LOOPS = {'heartbeat_loop'}
+
+# ================= build =================
+def encode(x, p): k = 80 if len(x) < SR * .8 else 64; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '1', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{k}k', '-compression_level', '0', '-map_metadata', '-1', '-id3v2_version', '0', '-fflags', '+bitexact', p], input=x.astype(np.float32).tobytes(), check=True)
+def render(k): f, lu = FILES[k]; r = rng('creature/' + k); return mastered(r, f(r), lu, k in LOOPS)
+def write_json():
+    C = {}
+    for id, c in CRE.items(): C[id] = {**{k: v for k, v in c.items() if k not in ('rate', 'lines')}, 'rate': c['rate'], 'lines': c.get('lines', {})}
+    json.dump(dict(creatures=C, gore=GORE), open(ROOT + '/assets/creatures/sounds.json', 'w'), indent=0, ensure_ascii=False); return C
+def main(a):
+    import time; os.makedirs(OUT, exist_ok=True); C = write_json(); t0 = time.time(); bad = []
+    for k in FILES:
+        p = f'{OUT}/{k}.mp3'
+        if a and not any(k.startswith(q) for q in a): continue
+        if not a and os.path.exists(p) and not os.environ.get('FORCE'): continue
+        try: encode(render(k), p)
+        except Exception as e: import traceback; tb = traceback.extract_tb(e.__traceback__)[-1]; bad.append((k, repr(e)[:90], tb.name, tb.lineno))
+    used = {f for c in C.values() for q, v in c.items() if isinstance(v, list) for f in v} | {f for v in GORE.values() for f in v}
+    print(len(C), 'creatures', len(FILES), 'files; unused', sorted(set(FILES) - used), 'missing', [f for f in used if not os.path.exists(f'{OUT}/{f}.mp3')][:20], '%.2f MB' % (sum(e.stat().st_size for e in os.scandir(OUT)) / 1e6), '%.0fs' % (time.time() - t0)); print('ERR', bad[:12], len(bad))
+if __name__ == '__main__': main(sys.argv[1:])

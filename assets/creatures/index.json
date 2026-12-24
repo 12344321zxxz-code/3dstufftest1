@@ -54,6 +54,36 @@
 ],
 "creatures": [
 {
+"id": "ramius",
+"name": "Ramius",
+"group": "burrow",
+"where": "Area 8, Fauns' Kitchen",
+"hp": 13,
+"weapon": "carving knife",
+"note": "Host. Sheep head, tweed, teapot in the left hand, carving knife in the right.",
+"tris": 10391,
+"kb": 711,
+"cuts": 14,
+"clips": [
+"idle",
+"walk",
+"run",
+"hit_l",
+"hit_r",
+"stagger",
+"block",
+"die_back",
+"die_fwd",
+"atk1",
+"atk2",
+"atk_tea",
+"sig_tea",
+"sig_bow",
+"talk"
+],
+"t": 0
+},
+{
 "id": "old_gregg",
 "name": "Old Gregg",
 "group": "trogs",
@@ -77,8 +107,65 @@
 "atk1",
 "sig_bellow"
 ],
-"t": null
+"t": 1
+},
+{
+"id": "nancy_fingers",
+"name": "Nancy Fingers",
+"group": "trogs",
+"where": "Area 16, Troglodytes",
+"hp": 7,
+"weapon": "fingers",
+"note": "Albino. Fingers as long as her forearm, other people's rings on them. Picks at faces and keeps the best bits.",
+"tris": 8447,
+"kb": 604,
+"cuts": 12,
+"clips": [
+"idle",
+"walk",
+"run",
+"hit_l",
+"hit_r",
+"stagger",
+"block",
+"die_back",
+"die_fwd",
+"atk1",
+"atk2",
+"sig_rings"
+],
+"t": 2
+},
+{
+"id": "crab_spider",
+"name": "Old Mother Chalk",
+"group": "beasts",
+"where": "Area 14, Serpent Arch",
+"hp": 8,
+"weapon": "",
+"note": "Giant crab spider the colour of the cave wall. Talks with her mandibles, politely, about eating you. Hangs a purse of silk under her tail.",
+"tris": 5972,
+"kb": 547,
+"cuts": 14,
+"clips": [
+"idle",
+"walk",
+"run",
+"atk1",
+"atk2",
+"sig_talk",
+"cling",
+"drop",
+"hit_l",
+"hit_r",
+"stagger",
+"die"
+],
+"t": 3
 }
 ],
-"thumbs": null
+"thumbs": {
+"cols": 12,
+"rows": 1
+}
 }

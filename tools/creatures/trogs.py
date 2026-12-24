@@ -342,4 +342,183 @@ def tomfool():
     X('atk2',2.1,rel,[(.44,{'hips@':(0,-.03,-.12),'spine':(-20,-34,0),'head':(10,30,0),'uparm_r':(-120,0,-46),'forearm_r':(-66,0,0),'hand_r':(-40,0,0),'uparm_l':(-60,0,20),'leg_l>':(0,.16,.10,-10)}),(.62,{'hips@':(0,-.05,.10),'spine':(24,26,0),'head':(-20,-20,0),'jaw':(26,0,0),'uparm_r':(-80,0,10),'forearm_r':(34,0,0),'hand_r':(20,0,0),'uparm_l':(30,0,30),'leg_l>':(0,0,.22),'leg_r>':(0,0,-.05,14)},'snap'),(.85,{'spine':(18,20,0),'head':(-14,-10,12),'jaw':(26,0,0),'uparm_r':(-50,0,10),'leg_l>':(0,0,.22),'leg_r>':(0,0,-.05,10)}),(1.32,BK),(1.46,BK),(1.75,{'uparm_r':(-90,0,-10)})],ev={'throw':rel},after=thrown)
     def lol(P,t,u): k=ease(t/.5)*(1-ease((t-2.3)/.5)); giggle(P,t,2.2*k,5.); P.rot('spine',22*k*max(0,wave(u*1.5+.1)),0,10*k*wave(u*2)); P.rot('chest',-10*k*max(0,-wave(u*1.5+.1))); P.rot('head',-18*k*max(0,-wave(u*1.5+.1)),0,12*k*wave(u*2,.2)); P.rot('uparm_l',-14*k,0,-46*k+10*k*abs(wave(t*2.5))); P.rot('forearm_l',-46*k); P.rot('uparm_r',-34*k,0,-20*k); P.rot('hand_r',30*k*wave(t*2.5)); P.move('hips',0,.02*k*abs(wave(t*2.5))-.04*k,0)
     X('sig_giggle',2.8,None,[(0,{}),(2.8,{})],ev={'voice':.3},after=lol); return c
-ALL=[old_gregg,nancy_fingers,tomfool]
+
+# ============================================================= the pink mourners: another tribe, weepers all
+def pink(id,name,hp,note,weapon,mass,bi,hk,bk,pal,hs,bones=None,tris=2900):
+    """body and wet, long-nosed crying head of the pink tribe. hk = head: w h sn(snout length) sd(droop) nr(nose) er(eye) esp jowl mo; pal = base dark blotch belly nose spot"""
+    c=Creature(id,name,'trogs','wandering',hp,note=note,weapon=weapon,mass=mass); c.biped(**bi); hd=c.h('head'); g=dict(w=1.,h=1.,sn=.12,sd=.04,nr=1.,er=.033,esp=.060,jowl=0.,mo=1.,lid=.010); g.update(hk); w,h,sn,dr,nr,er,esp,jo,mo=[g[k] for k in ('w','h','sn','sd','nr','er','esp','jowl','mo')]
+    E_=A([esp,.122,.082]); c.face(eye=E_,jaw=((0,.050,-.02),(0,-.015,.115)),mouth=(0,.030,.10),soft=.007); S=[A([0,.090,.070]),A([0,.082-.35*dr,.10+.55*sn]),A([0,.072-dr,.10+sn])]; sdv=unit(S[2]-S[1])
+    if g.get('trunk'): c.bone('snout','head',hd+S[0]*.4+S[1]*.6,hd+S[2]+sdv*.03,.045*nr)
+    if bones: bones(c,hd)
+    def mouth(a): q=sym(a); return smin(chain(q,[(0,.034,.158),(.032*w,.028,.136),(.070*w,-.006,.080)],[.011*mo,.010*mo,.004]),ell(a,(0,.022,.08),(.046*w,.012*mo,.066)),.008)
+    def head(p):
+        def fn(p):
+            a=p-hd; q=sym(a); d=ell(a,(0,.105,-.015),(.094*w,.092*h,.108)); d=smin(d,ell(q,(.056*w,.046-.030*jo,.052),(.046*w,.044+.028*jo,.056)),.03); d=smin(d,ell(a,(0,-.002,.052),(.062*w,.032,.090)),.016); d=smin(d,ell(a,(0,-.016,.112),(.030*w,.024,.026)),.014)
+            d=smin(d,chain(a,S,[.050*nr,.041*nr,.035*nr],.02),.028); d=smin(d,ell(q,S[2]+[.017*nr,.004,.004],(.028*nr,.028*nr,.024*nr)),.012)
+            d=smin(d,chain(q,[(0,.012,.150),(.032*w,.008,.130),(.066*w,-.022,.078)],[.0145,.0135,.008],.01),.007); d=smax(d,-mouth(a),.006); no=S[2]+sdv*.020*nr+[.016*nr,-.010*nr,0]; d=smax(d,-chain(q,[no+sdv*.012,no-sdv*.012],[.0100*nr,.006*nr]),.005)
+            d=smin(d,chain(q,[(.016,.182*h**.5,.080),(.052*w,.176*h**.5,.084),(.104*w,.134,.046)],[.014,.013,.008]),.014); d=smax(d,-sd_sphere(q,E_+[.002,-.002,.010],er*.99),.007); l=np.linalg.norm(q-E_,axis=1); d=smin(d,smax(np.abs(l-er*1.07)-.0038,-(q[:,1]-E_[1]-g['lid']+.55*(q[:,0]-E_[0])),.004),.006)
+            d=smin(d,smax(np.abs(l-er*1.07)-.0042,(q[:,1]-E_[1]+er*.62),.004),.006); d=smin(d,ell(q,E_+[.004,-er*1.35,-.002],(er*.95,.0125,.020)),.010)
+            t=(a-S[0])@unit(S[2]-S[0]); return d+.0022*np.sin(t*250+2*noise3(a*30))*step(.03,.07,t)*step(.05,.10,a[:,2]-.02)*step(0,.03,a[:,1]-.045+dr*step(.05,.2,t)*1.2)
+        return local(p,hd+[0,.06,.05+sn*.35],.27+sn*.55,fn)
+    c.hands={sd:hand_(c,sd,**hs[sd]) for sd in 'lr'} if hs else None; tb=trog_body(c,**bk); tr=trunk(c,bk.get('w',1),bk.get('belly',0)); sk=lambda p:smin(tb(p),head(p),.03); jt=[c.h(b+s_) for s_ in 'lr' for b in ('forearm_','shin_','foot_','hand_')]
+    def pt(p,n,k):
+        a=p-hd; hz=np.linalg.norm(a-[0,.05,.08],axis=1)<.30+sn*.6; r=c_skin(p,n,pal[0],pal[1],pal[2],seed=len(id)); r=mix(r,pal[3],step(-.05,.6,n[:,2])*step(.35,.7,p[:,1])*(~hz)*.75); 
+        if pal[5]: r=pal[5](p,n,r,hz)
+        r=mix(r,pal[4],np.clip(sum(step(.10,.02,np.linalg.norm(p-o,axis=1)) for o in jt),0,1)*.45); r=mix(r,'#8a4a78',vein(p,9,.045,3)*.35); wb=worley(p*52)[0]; r=mix(r,pal[1],step(.30,.12,wb)*.35)
+        e=np.linalg.norm(sym(a)-E_,axis=1); r=mix(r,'#b01c30',hz*step(er*1.75,er*1.05,e)*.80); q=sym(a); tear=hz*step(.013,.004,np.abs(q[:,0]-esp-.10*(E_[1]-q[:,1])*w+.005*np.sin(a[:,1]*90)))*(a[:,1]<E_[1]-er*.8)*(a[:,2]>.02)*(a[:,1]>-.05); r=mix(r,mix(pal[0],'#f4d0cc',A([.6]))[0],tear*.65)
+        nt=hz*step(.055*nr,.020*nr,np.linalg.norm(a-S[2],axis=1)); r=mix(r,pal[4],nt*.85); no=np.linalg.norm(q-(S[2]+sdv*.020*nr+[.016*nr,-.010*nr,0]),axis=1); r=mix(r,'#3a0c14',hz*step(.0115*nr,.007*nr,no)); m=mouth(a); r=mix(r,'#a8344a',hz*step(.022,.008,m)*.7); r=mix(r,'#480a16',hz*step(.004,-.001,m))
+        r=mix(r,'#5a5236',step(.30,.02,p[:,1]+.08*nz(p,9))*.7); return r,np.clip(.42+.3*nz(p,6)+.55*tear+.35*nt,0,1)
+    F=[(hd+[0,.06,.09],.17+sn*.2,11)]+([(c.at('hand_l',.6),.11,3),(c.at('hand_r',.6),.11,3)] if hs else [])
+    c.part('body',sk,(-.95,0,-.50),(.95,bi['H']+.12,.85),.0100 if bi['H']<1.8 else .0108,tris,pt,focus=F,bump=lambda p:.0014*vein(p,9,.09,3)+.0016*np.clip(.5-worley(p*52)[0],0,1))
+    look=g.get('look',(.10,.28,1)); ir=g.get('iris','#5c86a8')
+    for s_,m in (('l',1),('r',-1)): c.eye(s_,er,iris=ir,white='#e8c0b4',psize=.36,isize=.66,look=(look[0]*m,look[1],look[2]),pos=hd+E_*[m,1,1],veins=.75)
+    T=Mesh(); r=np.random.default_rng(int(hp)+len(id))
+    for u in np.linspace(-.85,.85,8): x=.056*w*u; z=.148-.055*abs(u)**1.6; y=.012-.022*abs(u)**1.7; T+=tube('x',[(x,y-.002,z-.010),(x*1.03,y+.013+.010*r.random(),z-.008)],[.0050,.0018],4)
+    c.mesh('teeth',T.move(*hd),lambda p,n,k:(mix('#d8c88c','#6a4a20',.3+.6*nz(p,60)),.6),rigid='jaw')
+    return c,hd,tb,tr,head,mouth,S,E_
+def fin_ear(c,sd,hd,at,tip,wd,cols,notch=0.):
+    m=1 if sd=='l' else -1; a,b=hd+A(at)*[m,1,1],hd+A(tip)*[m,1,1]; c.bone('ear_'+sd,'head',a,b,.03,spring=(.22,.2,.8),skin=False); L=np.linalg.norm(b-a); R=c_frame(b-a,[m*.25,.1,1.]); X=[m,1,1]
+    def f(p):
+        q=to_local(p,a,R); u=np.clip(q[:,1]/L,0,1.1); W=wd*np.sin(np.pi*np.clip(u*.78+.16,0,1))**.7*(1-.14*np.abs(np.sin(u*13))*(q[:,2]<0)); d=np.maximum(np.hypot(q[:,2]/np.maximum(W,.004),0)-1,0)*W; e=smax(np.maximum(np.abs(q[:,2])-W,np.abs(q[:,0]-.35*q[:,2]**2/wd*m)-.0065),np.maximum(-q[:,1]-.02,q[:,1]-L),.006)
+        if notch: e=smax(e,notch-np.linalg.norm(q-[0,L*.62,-wd],axis=1),.004)
+        return smin(e,cap(q,(0,-.03,0),(0,L*.55,0),.015,.006),.012)
+    c.part('ear_'+sd,f,np.minimum(a,b)-wd-.03,np.maximum(a,b)+wd+.03,.0062,210,lambda p,n,k:((lambda q:(mix(mix(cols[0],cols[1],step(.2,.9,q[:,1]/L)),cols[2],step(.5,.95,np.abs(np.sin(np.arctan2(q[:,2],q[:,1]+.05)*13)))*.6),.5))(to_local(p,a,R))),bones=['head','ear_'+sd],p=3,flesh=False,dens=1.2)
+def drip(c,name,parent,a,L,r0,colr,spring=(.12,.12,1.),z=0.):
+    a=A(a,float); c.bone(name,parent,a,a-[0,L,-z],.008,spring=spring,skin=False); c.mesh(name,tube('x',[a+[0,.012,-.006],a-[0,L*.35,-z*.3],a-[0,L*.75,-z*.7],a-[0,L*.92,-z],a-[0,L*1.04,-z]],[r0*.9,r0*.55,r0*.42,r0,r0*.15],5),lambda p,n,k:(mix(colr,'#ffffff',step(.2,.9,n[:,1]+n[:,2]-.6)*.5),1.),bones=[parent,name],p=3)
+def crepe(p,n,seed=0,base='#24202a',dust='#5a5460'): r=c_cloth(p,n,base,'#0e0c12',seed); r=mix(r,dust,step(.1,.55,nz(p*[1,.5,1],10,seed+3))*.55); return r*(1+.25*np.sin(p[:,1]*420+3*noise3(p*30)))[:,None]
+
+def pink_snivel():
+    """the smallest mourner. Carries the boss himself, carved and painted, on a pole, and hits people with him, and begs his pardon"""
+    HS=dict(s=.98,long=1.05,spread=.15); al=.135
+    c,hd,tb,tr,head,mouth,S,E_=pink('pink_snivel','Pink Snivel',7,'Smallest of the three weepers. Carries the carved likeness of their murdered boss on a pole.','processional icon',46,dict(H=1.40,head=.23,neck=.075,torso=.46,sh=.160,hip=.088,arm=(.29,.27,.165),hunch=40,neckf=20,stance=7,toeout=-6,ankle=.08,armdown=48,elbow=18,r=.85,ra=.8,rl=.8),
+        dict(w=.98,h=1.04,sn=.150,sd=.050,nr=1.22,er=.0385,esp=.061,mo=1.,lid=.016,look=(-.05,.35,1),iris='#6a9ac0'),dict(w=.76,belly=.05,ribs=.7,arm=.66,leg=.72,nk=.055,foot=1.3),('#e79a98','#b85c6c','#d87a88','#f0c4b4','#d8344a',None),dict(l=dict(curl=.35,r=.95,claw=.016,**HS),r=dict(curl=.95,r=.95,claw=.014,**HS)),tris=2600)
+    fin_ear(c,'l',hd,(.090,.090,-.030),(.180,-.055,-.045),.044,('#e08a90','#b84a62','#8a2c4a')); fin_ear(c,'r',hd,(.090,.090,-.030),(.172,-.065,-.030),.044,('#e08a90','#b84a62','#8a2c4a'),.024)
+    N_=hd+S[2]; drip(c,'snot_l','head',N_+[.019,-.030,.012],.150,.0085,'#b8c45a'); drip(c,'snot_r','head',N_+[-.019,-.030,.012],.070,.0075,'#b8c45a')
+    # widow's kerchief knotted under the chin, shawl
+    def ker(p):
+        a=p-hd; q=sym(a); d=np.abs(ell(a,(0,.098,-.028),(.114,.114,.124)))-.0065-.003*np.sin(np.arctan2(a[:,1]-.06,a[:,2]+.03)*13+3*noise3(a*12)); d=smax(d,a[:,2]-.036-.25*(a[:,1]-.1),.005); d=np.maximum(d,.030-a[:,1]-1.2*np.clip(-a[:,2]-.02,0,.2)); d=smin(d,chain(q,[(.108,.060,.005),(.082,-.005,.030),(.018,-.050,.052)],[.0135,.0125,.012]),.012); d=smin(d,ell(a,(0,-.055,.058),(.022,.016,.016)),.01)
+        d=smin(d,sd_tri(a,(-.004,-.055,.064),(.050,-.125,.075),(.022,-.150,.075))-.0045,.006); d=smin(d,sd_tri(a,(.004,-.055,.064),(-.022,-.140,.072),(-.050,-.115,.075))-.0045,.006); return smin(d,sd_tri(a,(.085,.060,-.10),(-.085,.060,-.10),(.01,-.135,-.175))-.0055,.02)
+    c.part('kerchief',ker,hd+[-.16,-.17,-.22],hd+[.16,.24,.12],.0066,620,lambda p,n,k:((lambda a:(mix(crepe(p,n,1,'#2a2430'),'#a89aa8',(np.linalg.norm((np.stack([np.arctan2(a[:,0],a[:,2]+.03)*.11,a[:,1]],1)+.5)%.034-.017,axis=1)<.0052)*(a[:,1]>.03)*.75),.15))(p-hd)),bones=['head','neck','chest'],p=4,flesh=False,dens=1.2)
+    nb=c.h('neck')
+    def shawl(p): a=c.loc(p,'chest'); ang=np.arctan2(a[:,0],a[:,2]); d=np.abs(tb(p)-.018-.006*np.sin(ang*11+3*noise3(p*9)))-.006; rr=np.linalg.norm((p-nb)*[1,1,1.1],axis=1); return smax(d,np.maximum(rr-.235-.035*noise3(np.stack([ang*7,ang*0,ang*0],1))-.05*(a[:,2]<0),.050-np.linalg.norm(p-nb-[0,.03,.04],axis=1)),.006)
+    c.part('shawl',shawl,nb+[-.32,-.34,-.30],nb+[.32,.14,.30],.0088,620,lambda p,n,k:(mix(crepe(p,n,6,'#3a2c3c','#7a6a74'),'#8a7a50',step(.012,.004,np.abs(np.linalg.norm(p-nb,axis=1)-.205))*.5),.12),bones=['chest','spine','neck','uparm_l','uparm_r'],flesh=False,p=3.5)
+    hp=c.h('hips'); c.part('rag',lambda p:skirt(p,hp[2]+.005,hp[1]+.045,hp[1]-.235,.150,.135,.16,9,.07,.006,.07,2),hp+[-.26,-.36,-.26],hp+[.26,.08,.26],.0085,460,lambda p,n,k:(mix(c_cloth(p,n,'#5a4a58','#2c2230',4,dirt='#3a3420'),'#8a7c88',(np.abs(np.sin(p[:,1]*90))>.93)*.5),.12),bones=['hips','thigh_l','thigh_r'],p=2.5,flesh=False)
+    # the icon
+    o,ax,f_=c.grip('r',s_=HS['s']); q0=o+ax*.70; R=c_frame(ax,f_); wd_=lambda p,n,k:(c_wood(p,n,'#6a4a2c','#2a1a0e',ax,2),.2); c.mesh('pole',tube('x',[o-ax*.42,o-ax*.1,o+ax*.2,o+ax*.56],[.013,.0155,.0145,.014],6),wd_,rigid='hand_r')
+    def ico(p):
+        a=to_local(p,q0,R); q=sym(a); d=smax(sd_box(a,(0,0,0),(.128,.170,.012),.004),np.where(a[:,1]>.05,np.hypot(a[:,0],a[:,1]-.05)-.150,-9),.004)-.0022*noise3(a*[60,9,60]); fr=np.maximum(np.abs(d+.012)-.0095,np.abs(a[:,2]-.012)-.009); d=np.minimum(d,np.maximum(np.abs(np.maximum(np.abs(a[:,0])-.118,np.where(a[:,1]>.05,np.hypot(a[:,0],a[:,1]-.05)-.138,np.abs(a[:,1])-.160)))-.0095,np.abs(a[:,2]-.010)-.0135))
+        d=np.minimum(d,smax(np.abs(np.hypot(a[:,0],a[:,1]-.030)-.092)-.004,np.abs(a[:,2]-.012)-.006,.002)); f=smin(ell(a,(0,.030,.008),(.062,.052,.026)),ell(a,(0,-.010,.010),(.074,.034,.030)),.015); f=smin(f,ell(q,(.036,.060,.018),(.019,.017,.019)),.008); f=smax(f,-chain(q,[(0,-.006,.044),(.040,-.004,.036),(.066,.010,.020)],[.0042,.0042,.0035]),.003); f=smin(f,ell(a,(0,-.090,.004),(.082,.052,.022)),.012)
+        f=np.minimum(f,chain(q,[(.032,-.010,.036),(.034,.014,.045)],[.0065,.0015])); 
+        for i in range(5): x=(i-2)*.019; f=np.minimum(f,cap(a,(x,.076,.010),(x*1.35,.118-.0012*abs(i-2)**2*4,.012),.0058,.0025))
+        return np.minimum(d,f)
+    def pi_(p,n,k):
+        a=to_local(p,q0,R); q=sym(a); r=c_wood(p,n,'#8a5e34','#3c2412',ax,5,40); bg=(a[:,2]>.009)&(np.abs(a[:,0])<.108); r=np.where(bg[:,None],mix('#7a2a22','#3a120e',.5+nz(p,24)),r); g=np.abs(np.hypot(a[:,0],a[:,1]-.030)-.092)<.0075; r=np.where((g&(a[:,2]>.012))[:,None],col('#d8a840'),r)
+        fc=(np.minimum(ell(a,(0,.022,.008),(.080,.068,.034)),ell(q,(.036,.060,.018),(.022,.020,.022)))<.004)&(a[:,2]>.0135); r=np.where(fc[:,None],mix('#c8707a','#8a3c50',.5+nz(p,40)),r); bo=(a[:,1]<-.044)&(np.abs(a[:,0])<.09)&(a[:,2]>.0135); r=np.where(bo[:,None],mix('#2c5a6a','#163440',.5+nz(p,40)),r); r=np.where(((np.abs(q[:,0]-.034)<.0062)&(a[:,1]>-.012)&(a[:,1]<.018)&(a[:,2]>.036))[:,None],col('#e8dcb0'),r); r=np.where(((a[:,1]>.080)&(a[:,2]>.0045)&(np.abs(a[:,0])<.06)&(a[:,1]<.122)&(n@R[:,2]<.95))[:,None],col('#d8a840'),r)
+        e=np.linalg.norm(q-[.038,.062,.036],axis=1); r=np.where((e<.0125)[:,None],np.where((e<.0055)[:,None],.03,col('#f0d850')),r); r=mix(r,'#2c0a0a',step(.0055,.003,np.abs(a[:,1]+.006-.25*np.abs(q[:,0])**1.5))*(np.abs(a[:,0])<.066)*(a[:,2]>.02)); return mix(r,'#2a1a10',step(.2,.6,nz(p,30,9))*.35),.45
+    B0=[q0+R@A(v) for v in ([-.2,-.21,-.05],[.2,.24,.07],[-.2,.24,-.05],[.2,-.21,.07],[.2,.24,-.05],[-.2,-.21,.07])]; c.part('icon',ico,np.min(B0,0),np.max(B0,0),.0056,860,pi_,rigid='hand_r',flesh=False,dens=1.6)
+    G=lambda v:q0+R@A(v); Q=Mesh(); Q+=tube('x',[G([-.145,.075,.022]),G([-.09,.120,.030]),G([-.02,.182,.024]),G([.0,.215,.0])],.020,4,cap=False,flat=.25); Q+=tube('x',[G([-.140,.080,.022]),G([-.150,.0,.028]),G([-.135,-.075,.030])],[.018,.016,.010],4,flat=.25); Q+=tube('x',[G([-.140,.080,.022]),G([-.175,.02,.018]),G([-.185,-.045,.020])],[.018,.014,.010],4,flat=.25); c.mesh('ribbon',Q,lambda p,n,k:(crepe(p,n,2,'#1a161e'),.35),rigid='hand_r')
+    K=Mesh()
+    for x,hh in ((.070,.045),(.098,.026)): K+=tube('x',[G([x,-.172+.0,.030]),G([x,-.172+hh,.030]),G([x,-.168+hh,.030])],[.0125,.0110,.004],6); K+=tube('x',[G([x,-.170+hh,.030]),G([x+.002,-.158+hh,.031])],.0016,3)
+    K+=tube('x',[G([-.10,-.176,.026]),G([.12,-.176,.026])],.010,5); c.mesh('stubs',K,lambda p,n,k:(mix('#d8cca0','#8a7448',step(.0,.4,nz(p,50))),.5),rigid='hand_r')
+    c.std_cuts(); st=dict(pose={'hips@':(0,-.05,0),'neck':(-8,0,0),'head':(-16,0,6)},arm_r=(8,14,72),arm_l=(16,8,40),breath=1.8,sway=3,twitch=.8,stride=.30,step=.66,lift=.05,waddle=6,bob=.022,swing=12,lean=8,runlean=18,runstep=.42,look=1.7); biped_clips(c,**st); X=acts(c,st)
+    def sob(P,t,a=1.): q=abs(wave(t*2.5))**.6*(.55+.45*wave(t*.5)); P.rot('chest',-3*a*q); P.rot('head',-4*a*q,0,0); P.rot('jaw',(4+9*q)*a)
+    for k in c.clips:
+        if k['name'] in ('idle','walk','run'): [sob(P,i*k['dur']/(k['n']-1),.8 if k['name']=='idle' else .5) for i,P in enumerate(k['fr'])]
+    X('atk1',1.2,.60,[(.44,{'hips@':(0,.02,-.07),'spine':(-14,-22,0),'head':(4,16,0),'jaw':(24,0,0),'uparm_r':(-104,0,-10),'forearm_r':(-34,0,0),'uparm_l':(-90,0,-24),'forearm_l':(-50,0,0)}),(.62,{'hips@':(0,-.09,.15),'spine':(30,16,0),'head':(-26,-10,0),'jaw':(30,0,0),'uparm_r':(-44,0,14),'forearm_r':(44,0,0),'hand_r':(24,0,0),'uparm_l':(-34,0,-30),'leg_l>':(0,0,.20),'leg_r>':(0,0,-.05,12)},'snap'),(.82,{'hips@':(0,-.09,.13),'spine':(34,18,0),'head':(-28,-10,10),'uparm_r':(-36,0,16),'forearm_r':(44,0,0),'hand_r':(26,0,0),'leg_l>':(0,0,.20),'leg_r>':(0,0,-.05,12)})])
+    X('atk2',1.5,.92,[(.35,{'spine':(-10,0,0),'chest':(-8,0,0),'head':(-22,0,0),'jaw':(18,0,0),'uparm_l':(-16,0,24)}),(.55,{'spine':(-14,0,0),'chest':(-12,0,0),'head':(-30,0,8),'jaw':(26,0,0),'uparm_l':(-20,0,30)}),(.78,{'hips@':(0,0,-.05),'spine':(-18,0,0),'chest':(-16,0,0),'head':(-36,0,-6),'jaw':(30,0,0),'uparm_l':(-24,0,34)}),(.90,{'hips@':(0,-.09,.13),'spine':(34,0,0),'chest':(18,0,0),'head':(4,0,0),'jaw':(6,0,0),'uparm_l':(24,0,30),'uparm_r':(20,0,-20),'leg_r>':(0,0,.16)},'snap'),(1.15,{'hips@':(0,-.09,.10),'spine':(30,0,0),'chest':(14,0,0),'head':(8,10,0),'leg_r>':(0,0,.16)})],ev={'sneeze':.86})
+    kiss={'spine':(6,-10,0),'head':(10,-22,-14),'uparm_r':(-28,0,34),'forearm_r':(-30,0,0),'hand_r':(-10,0,0),'uparm_l':(-52,0,-30),'forearm_l':(-62,0,0)}
+    X('sig_kiss',3.0,None,[(.6,kiss),(1.0,{**kiss,'head':(22,-26,-14),'jaw':(6,0,0)}),(1.4,{**kiss,'uparm_l':(-66,0,-26),'hand_l':(-20,0,0)}),(1.8,{**kiss,'head':(24,-26,-18),'uparm_l':(-46,0,-30)}),(2.3,{**kiss,'head':(-40,0,0),'jaw':(28,0,0)}),(2.6,{**kiss,'head':(-36,0,10),'jaw':(24,0,0)})],ev={'voice':2.2},after=lambda P,t,u:sob(P,t,.8)); return c
+
+def pink_dribble():
+    """fat, drooling, inconsolable. Drags all the blood of the boss after him in a bag, so that not a drop is lost, and it leaks"""
+    HS=dict(s=1.10,long=.80,spread=.16)
+    BP=A([.50,.205,-.52])
+    c,hd,tb,tr,head,mouth,S,E_=pink('pink_dribble','Pink Dribble',8,'The fat one. Drags a leather bag with the murdered boss\'s blood. Drinks from it when he thinks nobody looks.','bag of blood',142,dict(H=1.62,head=.21,neck=.045,torso=.62,sh=.225,hip=.135,arm=(.31,.29,.17),hunch=18,neckf=10,stance=15,toeout=28,ankle=.09,armdown=46,elbow=16,r=1.25,ra=1.15,rl=1.15),
+        dict(w=1.36,h=.92,sn=.070,sd=.006,nr=1.45,er=.0290,esp=.072,jowl=1.2,mo=1.75,lid=.004,look=(.12,.10,1),iris='#7a6a9a'),dict(w=1.22,belly=.33,arm=1.12,leg=1.16,nk=.115,foot=1.1),('#cf6f74','#8c3a50','#b04a68','#e8a898','#c42c48',
+        lambda p,n,r,hz:mix(mix(r,'#6a2c54',step(.35,.55,nz(p,13,4)+.25*(n[:,1]>.2))*.75),'#a8a29a',(step(1.40,1.56,p[:,1]+.05*nz(p,16))*(n[:,1]>-.2)+.7*step(.35,.55,nz(p,7,9))*(p[:,1]>1.0))*.80)),dict(l=dict(curl=.95,r=1.35,claw=.014,**HS),r=dict(curl=.42,r=1.35,claw=.016,**HS)),bones=lambda c,hd:c.bone('bag','hips',BP+[0,.16,.02],BP-[0,.18,0],.16,skin=False),tris=3000)
+    for s_ in 'lr': fin_ear(c,s_,hd,(.125,.090,-.030),(.225,.010,-.050),.030,('#cf6f74','#8c3a50','#6a1c44'),.014 if s_=='l' else 0)
+    drip(c,'drool_l','jaw',hd+[.060,-.004,.128],.20,.0085,'#c8b8a8'); drip(c,'drool_r','jaw',hd+[-.036,.000,.142],.11,.0080,'#c8b8a8'); drip(c,'snot','head',hd+S[2]+[.022,-.034,.014],.05,.009,'#b8c45a')
+    tg=[hd+v for v in ([0,.010,.07],[.010,.016,.130],[.018,.010,.168],[.022,-.022,.180],[.022,-.048,.174])]; c.mesh('tongue',tube('x',tg,[.030,.034,.032,.026,.012],7,flat=.45),lambda p,n,k:(mix('#b83a58','#6a1430',.5+nz(p,40)),1.),rigid='jaw')
+    # sackcloth bib, black armband
+    U=lambda p:np.minimum(tr(p),tb(p)); hp=c.h('hips'); ch=c.h('chest')
+    def bib(p): d=np.abs(U(p)-.012-.004*np.sin(p[:,0]*46+3*noise3(p*7)))-.0065; y=p[:,1]; d=smax(d,np.maximum(.05-p[:,2],np.maximum(y-ch[1]-.17+.9*np.abs(p[:,0])**1.3*.6,np.abs(p[:,0])-.150-.25*np.clip(ch[1]+.12-y,0,.3)+.012*noise3(p*30))),.006); return np.maximum(d,hp[1]-.10+.05*noise3(np.stack([p[:,0]*32,p[:,0]*0,p[:,0]*0],1))-y)
+    def pb(p,n,k):
+        r=c_cloth(p,n,'#a08a5e','#5e4c30',2,3.,dirt='#4c3c24'); r=mix(r,'#7a1016',step(-.02,.30,nz(p*[1,.6,1],7,3)+1.1*step(.20,.03,np.hypot(p[:,0],(p[:,1]-ch[1]-.06)*.7))-.45)*.85); r=mix(r,'#2a2430',(np.abs(p[:,0]+.095)<.036)*(np.abs(p[:,1]-ch[1]+.07)<.040)*.9); return mix(r,'#d8c890',((np.abs(np.abs(p[:,0]+.095)-.036)<.005)|(np.abs(np.abs(p[:,1]-ch[1]+.07)-.040)<.005))*(np.sin(p[:,0]*500+p[:,1]*500)>0)*(np.abs(p[:,0]+.095)<.045)*(np.abs(p[:,1]-ch[1]+.07)<.048)*.8),.14
+    c.part('bib',bib,(-.36,hp[1]-.18,.0),(.36,ch[1]+.24,.62),.0092,640,pb,bones=['hips','spine','chest'],p=3.5,flesh=False)
+    for m in (1,-1): q=onto(U,[c.pt('chest',v) for v in ((m*.085,.13,.17),(m*.10,.20,.06),(m*.07,.20,-.06),(m*-.02,.14,-.17))],.006); c.mesh(f'bibcord{m}',tube('x',spline(q,9),.0075,4,cap=False),lambda p,n,k:(mix('#7a6238','#2c2010',.5+.5*np.sin(p[:,0]*300+p[:,1]*300)),.15),bones=['chest'])
+    a,b=c.h('uparm_r'),c.h('forearm_r'); ua=unit(b-a); c.part('armband',lambda p:smax(np.abs(tb(p)-.010)-.007,np.abs((p-a)@ua-.165+.010*np.sin(p[:,1]*50))-.034,.006),a+ua*.165-.13,a+ua*.165+.13,.0078,200,lambda p,n,k:(crepe(p,n,3,'#1c1820'),.2),bones=['uparm_r'],flesh=False)
+    B2=[a+ua*.165+A([-.085,.045,.03]),a+ua*.165+A([-.14,-.02,.05]),a+ua*.165+A([-.13,-.09,.06])]; c.mesh('bandtail',tube('x',B2,[.016,.014,.008],4,flat=.25),lambda p,n,k:(crepe(p,n,3,'#1c1820'),.2),rigid='uparm_r')
+    c.part('loin',lambda p:skirt(p,hp[2]+.03,hp[1]-.02,hp[1]-.27,.205,.20,.06,7,.05,.0065,.06,5),hp+[-.32,-.38,-.28],hp+[.32,.06,.34],.0095,420,lambda p,n,k:(c_cloth(p,n,'#4a3e4c','#221a26',7,dirt='#33301c'),.12),bones=['hips','thigh_l','thigh_r'],p=2.5,flesh=False)
+    # the bag
+    def bag(p):
+        q=p-BP; d=ell(q,(0,-.035,0),(.185,.160,.215)); d=smin(d,ell(q,(.02,.02,-.03),(.15,.16,.16)),.05); d=smin(d,chain(q,[(0,.11,.01),(0,.165,.025),(0,.185,.03)],[.085,.034,.036],.02),.035); d=smin(d,smax(np.abs(np.hypot(q[:,0],q[:,2]-.04)-.050-.35*np.clip(q[:,1]-.19,0,.1))-.007+.004*np.sin(np.arctan2(q[:,0],q[:,2]-.04)*9),np.abs(q[:,1]-.215)-.030,.005),.012)
+        d=d-.008*np.sin(np.arctan2(q[:,0],q[:,2])*9+2*noise3(q*7))*step(.02,.16,q[:,1]); sm=np.abs(q[:,0]+.03*np.sin(q[:,1]*20)-.02); d=d+.006*step(.010,.0,sm)*(q[:,2]*0+1); return smax(d,-(p[:,1]-.008),.01)
+    def pbag(p,n,k):
+        q=p-BP; r=c_leather(p,n,'#7a4a34','#2e1610',5); r=mix(r,'#9a5a4a',step(.0,.4,nz(p,6,3))*.5); sm=q[:,0]+.03*np.sin(q[:,1]*20)-.02; st_=(np.abs(sm)<.024)*(np.abs((q[:,1]+q[:,2])%.030-.015)<.0045); r=mix(r,'#d0b880',st_*.9); r=mix(r,'#1a0a08',step(.007,.003,np.abs(sm))*.8); w=np.clip(step(.02,-.12,q[:,1]+.09*nz(p,8,2))+step(.035,.012,np.abs(sm)+.02*nz(p,25)+.04*step(-.05,.1,q[:,1])),0,1); r=mix(r,'#8c0a14',w*.88); return r,.25+.65*w
+    c.part('bag',bag,BP-[.25,.21,.28],BP+[.25,.28,.26],.0100,820,pbag,rigid='bag',flesh=False,dens=1.1)
+    kn=BP+A([0,.178,.028]); c.mesh('bagtie',Mesh()+ring(kn,[0,1,.1],.044,.0085,9,4)+ring(kn+[0,.012,0],[.1,1,.1],.043,.008,9,4),lambda p,n,k:(mix('#7a6238','#2c2010',.5+.5*np.sin(p[:,0]*400+p[:,2]*400)),.15),rigid='bag')
+    gl,gax,gf=c.grip('l',s_=HS['s']); M=Mesh(); M+=tube('x',[gl+gax*.075+[0,-.06,.01],gl+gax*.062,gl,gl-gax*.062],[.010,.0125,.0125,.0125],5); c.mesh('ropehold',M,lambda p,n,k:(mix('#8a7040','#3a2a14',.5+.5*np.sin(((p-gl)@gax)*420)),.15),rigid='hand_l')
+    RP=spline([gl-gax*.05,(gl*.7+kn*.3)-[0,.05,0],(gl*.35+kn*.65)-[0,.07,0],kn+[0,.0,.040]],12); c.mesh('rope',tube('x',RP,.0118,5,cap=False),lambda p,n,k:(mix('#8a7040','#3a2a14',.5+.5*np.sin(p@A([200,260,260]))),.15),bones=['hand_l','bag'],p=1.6)
+    c.std_cuts(); st=dict(pose={'hips@':(0,-.05,.02),'spine':(-3,0,0),'head':(-8,0,-8)},arm_l=(-14,26,12),arm_r=(10,24,40),breath=2.4,breaths=2,sway=5,twitch=.2,stride=.38,step=1.15,lift=.06,waddle=15,bob=.03,swing=12,lean=9,runlean=15,runstep=.62,limp=.2); biped_clips(c,**st); X=acts(c,st); R0=c.h('bag')
+    def gr(P,t=0.,am=0.): place(P,'bag',R0+[0,am*.02*abs(wave(t)),am*.05*wave(t)],R3(-5*am*wave(t),10*am*wave(t*.5),4*am*wave(t,.3)))
+    def sob(P,t,a): q=abs(wave(t*1.5)); P.rot('chest',-2.5*a*q); P.rot('jaw',(8+8*q)*a)
+    for k in c.clips:
+        for i,P in enumerate(k['fr']):
+            t=i*k['dur']/(k['n']-1); u=i/(k['n']-1); mv=k['name'] in ('walk','run'); gr(P,u*2,1. if mv else 0.)
+            if k['name'] in ('idle','walk','run'): sob(P,u*4/1.5 if 0 else u*round(k['dur']*1.5)/1.5,.8)
+    def sling(keys):
+        """bag flies on its rope: (time, direction from the hand, rope length, 0=on the ground 1=in the air)"""
+        def g(P,t,u):
+            i=0
+            while i<len(keys)-2 and t>keys[i+1][0]: i+=1
+            a,b=keys[i],keys[i+1]; f=ease((t-a[0])/(b[0]-a[0])) if b[0]-a[0]>.2 else lin((t-a[0])/(b[0]-a[0])); d=unit(A(a[1],float)*(1-f)+A(b[1],float)*f); L=a[2]+(b[2]-a[2])*f; w=a[3]+(b[3]-a[3])*f; h=P.point('hand_l',gl); pos=(h+d*L)*w+R0*(1-w); pos[1]=max(pos[1],R0[1]); y=-d; R=c_frame(y,[.2,0,1.] if abs(y[2])<.9 else [0,1,0]); Q=R*w+np.eye(3)*(1-w); U_,_,V_=np.linalg.svd(Q); place(P,'bag',pos,U_@V_)
+        return g
+    X('atk1',1.7,.80,[(.40,{'hips@':(.03,-.06,-.05),'spine':(4,34,0),'head':(-4,-20,0),'jaw':(10,0,0),'uparm_l':(10,0,16),'uparm_r':(-40,0,-30)}),(.62,{'hips@':(0,.02,-.03),'spine':(-16,10,0),'head':(-6,0,0),'jaw':(28,0,0),'uparm_l':(-150,0,20),'forearm_l':(-20,0,0),'uparm_r':(-60,0,-40)}),(.82,{'hips@':(-.02,-.12,.14),'spine':(32,-14,0),'head':(-26,6,0),'jaw':(34,0,0),'uparm_l':(-44,0,-8),'forearm_l':(-6,0,0),'uparm_r':(20,0,-40),'leg_r>':(0,0,.22),'leg_l>':(0,0,-.08,12)},'lin'),(1.05,{'hips@':(-.02,-.13,.12),'spine':(36,-14,0),'head':(-26,6,0),'jaw':(20,0,0),'uparm_l':(-36,0,-8),'uparm_r':(10,0,-40),'leg_r>':(0,0,.22),'leg_l>':(0,0,-.08,12)})],after=sling([(0,(0,-.5,-1),.50,0),(.30,(.1,-.5,-1),.50,.25),(.50,(.2,-.1,-1),.52,1),(.64,(.05,1,-.35),.54,1),(.74,(0,.6,1),.56,1),(.82,(0,-.55,1),.56,1),(1.05,(0,-.9,.5),.45,1),(1.35,(.8,-.6,-.1),.45,.5),(1.7,(0,-.5,-1),.5,0)]))
+    X('atk2',1.35,.66,[(.44,{'hips@':(0,-.02,-.12),'spine':(-20,0,0),'head':(-20,0,0),'jaw':(34,0,0),'uparm_r':(-50,0,-46),'forearm_r':(-20,0,0),'uparm_l':(-10,0,16)}),(.66,{'hips@':(0,-.10,.26),'spine':(22,0,0),'head':(-30,0,0),'jaw':(44,0,0),'uparm_r':(-70,0,14),'forearm_r':(-10,0,0),'leg_r>':(0,0,.34),'leg_l>':(0,0,.05,16)},'snap'),(.80,{'hips@':(0,-.10,.24),'spine':(26,0,0),'head':(-16,12,14),'jaw':(0,0,0),'uparm_r':(-60,0,30),'forearm_r':(-50,0,0),'leg_r>':(0,0,.34),'leg_l>':(0,0,.05,16)},'snap')],after=lambda P,t,u:gr(P))
+    dk={'spine':(-14,0,0),'head':(-34,0,0),'jaw':(40,0,0),'uparm_l':(-128,0,-14),'forearm_l':(-56,0,0),'uparm_r':(-60,0,20),'forearm_r':(-96,0,0)}
+    X('sig_drink',4.0,None,[(.5,{'spine':(8,40,0),'head':(0,30,0)}),(.9,{'spine':(8,-30,0),'head':(0,-46,0)}),(1.6,dk),(2.0,{**dk,'head':(-30,0,0)}),(2.4,{**dk,'head':(-36,0,4)}),(2.8,dk),(3.3,{'head':(14,-10,0),'uparm_r':(-70,0,34),'forearm_r':(-90,0,0),'jaw':(6,0,0)})],ev={'gulp':1.8},after=sling([(0,(0,-.5,-1),.5,0),(.9,(0,-.5,-1),.5,0),(1.6,(-.55,.22,-.10),.30,1),(2.8,(-.55,.22,-.10),.30,1),(3.4,(.4,-1,-.3),.4,.5),(4.,(0,-.5,-1),.5,0)])); return c
+
+def pink_mope():
+    """tall, sagging, slow; the boss's nephew. The club is the boss's own thigh"""
+    HS=dict(s=1.22,long=1.05,spread=.14)
+    c,hd,tb,tr,head,mouth,S,E_=pink('pink_mope','Pink Mope',8,'Tall and drooping, in an undertaker\'s hat. His club is the thighbone of the boss himself, and he talks to it.','thighbone club',96,dict(H=1.96,head=.23,neck=.13,torso=.66,sh=.205,hip=.105,arm=(.42,.40,.21),hunch=48,neckf=34,stance=6,toeout=12,ankle=.10,armdown=54,elbow=20,r=1.,ra=.95,rl=.95),
+        dict(w=.96,h=1.10,sn=.195,sd=.135,nr=1.04,er=.0330,esp=.060,jowl=1.5,mo=.9,lid=-.004,look=(.0,-.05,1),iris='#8a8a5a',trunk=1),dict(w=.98,belly=.05,ribs=.5,arm=.88,leg=.92,nk=.070,foot=1.25,hump=.03),('#b8848c','#74485c','#8c5a78','#d0a8a4','#a02a4c',
+        lambda p,n,r,hz:mix(r,'#4a2c48',step(.35,.8,np.sin(p[:,1]*42+p[:,2]*16+3.*noise3(p*7)))*step(.35,-.35,n[:,2])*.60)),dict(l=dict(curl=(.35,.42,.5,.58),r=1.05,claw=.018,**HS),r=dict(curl=.95,r=1.05,claw=.016,**HS)),bones=lambda c,hd:c.bone('crepe','head',hd+[0,.185,-.10],hd+[.03,-.16,-.21],.03,spring=(.15,.15,.8),skin=False),tris=3000)
+    for s_ in 'lr': fin_ear(c,s_,hd,(.088,.085,-.025),(.135,-.155,-.010),.036,('#b8848c','#74485c','#4a2440'),.018 if s_=='r' else 0)
+    drip(c,'snot','snout',hd+S[2]+[-.018,-.030,.012],.13,.0085,'#b0b460')
+    # hat: tall, crushed, with a crepe band that hangs behind
+    ho=hd+A([.008,.176,-.022]); HR=R3(-10,0,-9)
+    def hat(p):
+        a=to_local(p,ho,HR); y=a[:,1]; b=a-np.stack([.045*step(.05,.26,y)-.03*step(.18,.30,y),y*0,-.035*step(.04,.24,y)],1); r=np.hypot(b[:,0],b[:,2]*.94); R=.094+.020*step(.10,.28,y)-.012*np.sin(np.clip(y,0,.3)*36)*step(.05,.12,y); an=np.arctan2(a[:,0],a[:,2]); d=smax(r-R-.004*np.sin(an*5+y*30),np.maximum(-y,y-.265+.35*b[:,0]),.012); d=smax(d,-(r-R+.012)*1. if 0 else -(np.hypot(b[:,0]/.08,(y-.275)/.03)-1)*.03,.008)
+        br=np.maximum(np.abs(y+.010-.55*(np.hypot(a[:,0],a[:,2])-.09)*np.cos(an*2)*.8+.006*np.sin(an*5))-.0065,np.hypot(a[:,0]*1.05,a[:,2]*.95)-.158-.008*noise3(np.stack([an*4,an*0,an*0],1))); br=smax(br,.030-np.linalg.norm(a-[.10,-.0,.125],axis=1),.003); d=smin(d,br,.010); return smax(d,-(ell(p-hd,(0,.105,-.015),(.088,.093,.100))),.004)
+    c.part('hat',hat,ho+[-.24,-.10,-.24],ho+[.24,.34,.24],.0082,760,lambda p,n,k:((lambda a:(mix(mix(crepe(p,n,4,'#2c2a34','#6a6470'),'#0c0a0e',step(.004,.0,np.abs(a[:,1]-.042)-.026)*.85),'#8a8478',step(.25,.5,nz(p,14,8))*.5*(a[:,1]>.07)),.22))(to_local(p,ho,HR))),rigid='head',flesh=False,dens=1.2)
+    a0,a1=c.h('crepe'),c.t('crepe'); c.mesh('crepe',tube('x',spline([ho+HR@A([.0,.05,-.112]),a0+[.0,.02,-.035],a0*.5+a1*.5+[0,.01,-.03],a1,a1+[.03,-.13,.0]],10),[.022,.028,.036,.042,.046,.046,.043,.038,.028,.008],4,flat=.14),lambda p,n,k:(crepe(p,n,7,'#1a161e'),.25),bones=['head','crepe'],p=2.5)
+    c.mesh('flower',Mesh()+tube('x',[ho+HR@A([-.095,.0,.045]),ho+HR@A([-.112,.07,.055]),ho+HR@A([-.128,.115,.080]),ho+HR@A([-.120,.105,.108])],[.0035,.003,.003,.003],4)+tube('x',[ho+HR@A([-.120,.112,.102]),ho+HR@A([-.114,.088,.118]),ho+HR@A([-.110,.070,.124])],[.008,.021,.006],6),lambda p,n,k:(np.where((((p-ho)@HR)[:,2]>.098)[:,None],mix('#b8a87a','#6a4a30',.5+nz(p,60)),col('#4a5228')),.2),rigid='head')
+    # cape of a mourner over the hump
+    nb=c.h('neck'); hp=c.h('hips'); ch=c.pt('chest',(0,.10,0))
+    def cape(p):
+        a=c.loc(p,'chest'); an=np.arctan2(a[:,0],a[:,2]); d=np.abs(tb(p)-.020-.006*np.sin(an*12+3*noise3(p*8)))-.0065; d=smax(d,np.maximum(np.maximum(np.linalg.norm((p-nb)*[1,1,1],axis=1)-.34-.04*noise3(p*16),.070-np.linalg.norm(p-nb-[0,.05,.05],axis=1)),np.maximum(-.05+.0*an-a[:,1]+.10*noise3(p*18)-.25*(a[:,2]<0),(a[:,2]>0)*(.030-np.abs(a[:,0]))) ),.006)
+        s=skirt(p,ch[2]-.09,ch[1]+.05,.48,.235,.165,.42,9,.09,.0065,.16,6,gap=(0,1.45)); return smin(d,s,.02)
+    c.part('cape',cape,(-.48,.30,-.75),(.48,nb[1]+.12,.40),.0108,1050,lambda p,n,k:(mix(mix(crepe(p,n,5,'#221e2a','#5c5666'),'#6a3c4c',step(.45,.1,np.abs(np.sin(np.arctan2(p[:,0],p[:,2]-ch[2]+.09)*9)))*.18),'#5a5236',step(.95,.45,p[:,1]+.2*nz(p,7))*.75),.12),bones=['chest','spine','hips','neck','uparm_l','uparm_r'],flesh=False,p=2.5,dens=.9)
+    nk_=onto(tb,[nb+[.05,-.02,.09],nb+[-.05,-.02,.09]],.02); c.mesh('clasp',Mesh()+tube('x',[nk_[0]+[.03,.01,-.01],nk_[0],nk_.mean(0)+[0,-.02,.02],nk_[1],nk_[1]+[-.03,.01,-.01]],.0095,5),lambda p,n,k:(c_metal(p,n,'#7a6a48','#3a2a18',.4,2),.5),rigid='chest')
+    c.part('loin',lambda p:skirt(p,hp[2]+.01,hp[1]+.05,hp[1]-.36,.178,.155,.15,8,.07,.0065,.10,8),hp+[-.30,-.50,-.28],hp+[.30,.08,.30],.0098,520,lambda p,n,k:(mix(c_cloth(p,n,'#6a5c5a','#322a30',9,dirt='#3a3420'),'#1c1820',(np.abs((p[:,1]-hp[1]+.24)+.02*nz(p,8))<.022)*.9),.12),bones=['hips','thigh_l','thigh_r'],p=2.5,flesh=False)
+    # uncle's femur
+    o,ax,f_=c.grip('r',s_=HS['s']); q0=o-ax*.16; R=c_frame(ax,f_); L=.98
+    def fem(p):
+        a=to_local(p,q0,R); q=sym(a); bow=.030*np.sin(np.clip(a[:,1]/L,0,1)*np.pi); b=a-np.stack([bow*0,bow*0,bow],1); d=chain(b,[(0,.02,0),(0,.30,0),(0,.62,0),(0,.86,0)],[.026,.0215,.0255,.036],.02); d=smin(d,ell(sym(b),(.042,.915,-.012),(.046,.052,.056)),.03); d=smax(d,-cap(b,(0,.99,-.02),(0,.88,-.08),.016,.022),.012)
+        d=smin(d,sd_sphere(b,(-.052,-.015,.010),.036),.020); d=smin(d,ell(b,(.028,-.012,0),(.026,.036,.028)),.02); 
+        for y,z,r in ((.55,.034,.016),(.60,.030,.013),(.40,-.030,.012)): d=smax(d,-ell(b,(.006,y,z),(.020,.006,r)),.004)
+        return d-.0012*noise3(b*[90,14,90])
+    BX=[q0+R@A(v) for v in ([-.12,-.08,-.10],[.12,1.02,.12],[-.12,1.02,-.10],[.12,-.08,.12],[-.12,-.08,.12],[.12,1.02,-.10])]
+    c.part('femur',fem,np.min(BX,0),np.max(BX,0),.0085,620,lambda p,n,k:((lambda a:(mix(mix(mix(c_bone(p,n,4,'#d8c69a','#8a6a40'),'#7a1c1a',step(.55,.95,a[:,1]+.16*nz(p,11))*.72),'#5a1418',step(.05,-.03,a[:,1])*.7),'#3a2418',step(.002,-.004,k.cav)*.5),.35+.4*step(.7,.95,a[:,1])))(to_local(p,q0,R))),rigid='hand_r',flesh=False,dens=1.2)
+    Q=Mesh(); G=lambda v:q0+R@A(v)
+    for i in range(4): Q+=ring(G([0,.275+.017*i,.018]),ax+A([.08*(-1)**i,0,0]),.0275,.0078,8,4)
+    Q+=tube('x',[G([.02,.31,.04]),G([.05,.27,.075]),G([.06,.18,.085]),G([.055,.10,.080])],[.016,.017,.015,.006],4,flat=.25); Q+=tube('x',[G([-.02,.31,.04]),G([-.045,.25,.08]),G([-.05,.19,.09])],[.016,.016,.008],4,flat=.25); c.mesh('bow',Q,lambda p,n,k:(crepe(p,n,2,'#1a161e'),.3),rigid='hand_r')
+    c.std_cuts(); st=dict(pose={'hips@':(0,-.06,-.02),'neck':(6,0,0),'head':(4,0,-6)},arm_r=(4,14,122),arm_l=(16,4,6),breath=2.6,breaths=1,sway=5,twitch=0,stride=.58,step=1.55,lift=.07,waddle=5,bob=.03,swing=9,lean=5,runlean=16,runstep=.80,look=.6); biped_clips(c,**st); X=acts(c,st)
+    for k in c.clips:
+        if k['name'] in ('idle','walk','run'): [P.rot('snout',5*wave(i/(k['n']-1)*2),7*wave(i/(k['n']-1),.2),0) for i,P in enumerate(k['fr'])]
+    X('atk1',1.6,.74,[(.55,{'hips@':(0,.03,-.10),'spine':(-24,-18,0),'neck':(-14,0,0),'head':(-14,10,0),'jaw':(14,0,0),'snout':(-30,0,0),'uparm_r':(-138,0,-12),'forearm_r':(44,0,0),'uparm_l':(-120,0,-16),'forearm_l':(-46,0,0)}),(.76,{'hips@':(0,-.16,.20),'spine':(34,12,0),'neck':(-10,0,0),'head':(-26,-6,0),'jaw':(24,0,0),'snout':(20,0,0),'uparm_r':(-34,0,16),'forearm_r':(96,0,0),'hand_r':(10,0,0),'uparm_l':(-40,0,-26),'forearm_l':(-14,0,0),'leg_l>':(0,0,.34),'leg_r>':(0,0,-.08,12)},'snap'),(1.05,{'hips@':(0,-.16,.18),'spine':(38,12,0),'neck':(-10,0,0),'head':(-24,-6,0),'snout':(-10,0,0),'uparm_r':(-28,0,16),'forearm_r':(98,0,0),'hand_r':(12,0,0),'uparm_l':(-34,0,-20),'leg_l>':(0,0,.34),'leg_r>':(0,0,-.08,12)})])
+    X('atk2',1.35,.62,[(.44,{'hips@':(-.04,-.04,-.05),'spine':(0,-46,0),'head':(0,34,0),'uparm_r':(-30,0,-62),'forearm_r':(60,0,0),'uparm_l':(-30,0,20)}),(.64,{'hips@':(.05,-.09,.12),'spine':(14,50,0),'head':(-10,-36,0),'jaw':(16,0,0),'snout':(0,-26,0),'uparm_r':(-66,0,34),'forearm_r':(92,0,0),'uparm_l':(20,0,30),'leg_r>':(0,0,.22),'leg_l>':(0,0,-.05,8)},'snap'),(.86,{'hips@':(.05,-.09,.10),'spine':(16,60,0),'head':(-10,-36,0),'snout':(0,20,0),'uparm_r':(-56,0,46),'forearm_r':(88,0,0),'uparm_l':(16,0,30),'leg_r>':(0,0,.22),'leg_l>':(0,0,-.05,8)})])
+    mo_={'hips@':(0,-.06,0),'spine':(8,0,0),'neck':(6,0,0),'head':(14,-12,-10),'uparm_r':(-40,0,30),'forearm_r':(52,0,0),'uparm_l':(-66,0,-26),'forearm_l':(-40,0,0)}; hw={**mo_,'spine':(-14,0,0),'neck':(-24,0,0),'head':(-34,0,0),'jaw':(30,0,0),'snout':(-46,0,0)}
+    X('sig_mourn',4.2,None,[(.7,mo_),(1.2,{**mo_,'uparm_l':(-50,0,-30),'head':(16,-16,-14)}),(1.7,{**mo_,'uparm_l':(-72,0,-24)}),(2.1,hw),(2.5,{**hw,'snout':(-60,14,0),'jaw':(36,0,0)}),(2.9,{**hw,'snout':(-50,-14,0)}),(3.4,{**mo_,'uparm_l':(-64,0,20),'forearm_l':(-100,0,0),'head':(22,0,0)})],ev={'voice':2.05},after=lambda P,t,u:P.rot('chest',-3*abs(wave(t*2.2)))); return c
+ALL=[old_gregg,nancy_fingers,tomfool,pink_snivel,pink_dribble,pink_mope]

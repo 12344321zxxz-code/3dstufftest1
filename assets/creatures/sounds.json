@@ -1,0 +1,3555 @@
+{
+"creatures": {
+"ghoul_bride": {
+"idle": [
+"ghoul_dry_idle_1",
+"ghoul_dry_idle_2"
+],
+"alert": [
+"ghoul_dry_alert"
+],
+"attack": [
+"ghoul_dry_attack_1",
+"ghoul_dry_attack_2"
+],
+"hurt": [
+"ghoul_dry_hurt_1",
+"ghoul_dry_hurt_2"
+],
+"death": [
+"ghoul_dry_death"
+],
+"sig_rise": [
+"ghoul_rise"
+],
+"sig_sob": [
+"ghoul_bride_sig_sob"
+],
+"rate": 1.18,
+"lines": {}
+},
+"ghoul_ferryman": {
+"idle": [
+"ghoul_wet_idle_1",
+"ghoul_wet_idle_2"
+],
+"alert": [
+"ghoul_wet_alert"
+],
+"attack": [
+"ghoul_wet_attack_1",
+"ghoul_wet_attack_2"
+],
+"hurt": [
+"ghoul_wet_hurt_1",
+"ghoul_wet_hurt_2"
+],
+"death": [
+"ghoul_wet_death"
+],
+"sig_rise": [
+"ghoul_rise"
+],
+"sig_oar": [
+"ghoul_ferryman_sig_oar"
+],
+"rate": 0.95,
+"lines": {}
+},
+"ghoul_twins_a": {
+"idle": [
+"ghoul_dry_idle_1",
+"ghoul_dry_idle_2"
+],
+"alert": [
+"ghoul_dry_alert"
+],
+"attack": [
+"ghoul_dry_attack_1",
+"ghoul_dry_attack_2"
+],
+"hurt": [
+"ghoul_dry_hurt_1",
+"ghoul_dry_hurt_2"
+],
+"death": [
+"ghoul_dry_death"
+],
+"sig_rise": [
+"ghoul_rise"
+],
+"rate": 1.0,
+"lines": {}
+},
+"ghoul_twins_b": {
+"idle": [
+"ghoul_dry_idle_1",
+"ghoul_dry_idle_2"
+],
+"alert": [
+"ghoul_dry_alert"
+],
+"attack": [
+"ghoul_dry_attack_1",
+"ghoul_dry_attack_2"
+],
+"hurt": [
+"ghoul_dry_hurt_1",
+"ghoul_dry_hurt_2"
+],
+"death": [
+"ghoul_dry_death"
+],
+"sig_rise": [
+"ghoul_rise"
+],
+"rate": 0.89,
+"lines": {}
+},
+"ghoul_butcher": {
+"idle": [
+"ghoul_fat_idle_1",
+"ghoul_fat_idle_2"
+],
+"alert": [
+"ghoul_fat_alert"
+],
+"attack": [
+"ghoul_fat_attack_1",
+"ghoul_fat_attack_2"
+],
+"hurt": [
+"ghoul_fat_hurt_1",
+"ghoul_fat_hurt_2"
+],
+"death": [
+"ghoul_fat_death"
+],
+"sig_rise": [
+"ghoul_rise"
+],
+"sig_sniff": [
+"ghoul_butcher_sig_sniff"
+],
+"rate": 0.92,
+"lines": {}
+},
+"ghoul_monk": {
+"idle": [
+"ghoul_fat_idle_1",
+"ghoul_fat_idle_2"
+],
+"alert": [
+"ghoul_fat_alert"
+],
+"attack": [
+"ghoul_fat_attack_1",
+"ghoul_fat_attack_2"
+],
+"hurt": [
+"ghoul_fat_hurt_1",
+"ghoul_fat_hurt_2"
+],
+"death": [
+"ghoul_fat_death"
+],
+"sig_rise": [
+"ghoul_rise"
+],
+"sig_pray": [
+"ghoul_monk_sig_pray"
+],
+"rate": 1.05,
+"lines": {}
+},
+"ghoul_drowned_knight": {
+"idle": [
+"ghoul_wet_idle_1",
+"ghoul_wet_idle_2"
+],
+"alert": [
+"ghoul_wet_alert"
+],
+"attack": [
+"ghoul_wet_attack_1",
+"ghoul_wet_attack_2"
+],
+"hurt": [
+"ghoul_wet_hurt_1",
+"ghoul_wet_hurt_2"
+],
+"death": [
+"ghoul_wet_death"
+],
+"sig_rise": [
+"ghoul_rise"
+],
+"sig_mail": [
+"ghoul_drowned_knight_sig_mail"
+],
+"rate": 0.8,
+"lines": {}
+},
+"demi_ghoul": {
+"idle": [
+"ghoul_wet_idle_1",
+"ghoul_wet_idle_2"
+],
+"alert": [
+"ghoul_wet_alert"
+],
+"attack": [
+"ghoul_wet_attack_1",
+"ghoul_wet_attack_2"
+],
+"hurt": [
+"ghoul_wet_hurt_1",
+"ghoul_wet_hurt_2"
+],
+"death": [
+"ghoul_wet_death"
+],
+"sig_rise": [
+"ghoul_rise"
+],
+"sig_crawl": [
+"demi_ghoul_sig_crawl"
+],
+"rate": 1.22,
+"lines": {}
+},
+"ghoul_earth": {
+"idle": [
+"ghoul_fat_idle_1",
+"ghoul_fat_idle_2"
+],
+"alert": [
+"ghoul_fat_alert"
+],
+"attack": [
+"ghoul_fat_attack_1",
+"ghoul_fat_attack_2"
+],
+"hurt": [
+"ghoul_fat_hurt_1",
+"ghoul_fat_hurt_2"
+],
+"death": [
+"ghoul_fat_death"
+],
+"sig_rise": [
+"ghoul_rise"
+],
+"sig_unearth": [
+"ghoul_earth_sig_unearth"
+],
+"rate": 0.84,
+"lines": {}
+},
+"skel_pillar": {
+"idle": [
+"skel_light_idle_1",
+"skel_light_idle_2"
+],
+"alert": [
+"skel_light_alert"
+],
+"attack": [
+"skel_light_attack_1",
+"skel_light_attack_2"
+],
+"hurt": [
+"skel_light_hurt_1",
+"skel_light_hurt_2"
+],
+"death": [
+"skel_light_death"
+],
+"sig_wake": [
+"skel_pillar_sig_wake"
+],
+"rate": 1.12,
+"lines": {}
+},
+"skel_sand_a": {
+"idle": [
+"skel_light_idle_1",
+"skel_light_idle_2"
+],
+"alert": [
+"skel_light_alert"
+],
+"attack": [
+"skel_light_attack_1",
+"skel_light_attack_2"
+],
+"hurt": [
+"skel_light_hurt_1",
+"skel_light_hurt_2"
+],
+"death": [
+"skel_light_death"
+],
+"sig_sand": [
+"skel_sandrun"
+],
+"rate": 0.95,
+"lines": {}
+},
+"skel_sand_b": {
+"idle": [
+"skel_heavy_idle_1",
+"skel_heavy_idle_2"
+],
+"alert": [
+"skel_heavy_alert"
+],
+"attack": [
+"skel_heavy_attack_1",
+"skel_heavy_attack_2"
+],
+"hurt": [
+"skel_heavy_hurt_1",
+"skel_heavy_hurt_2"
+],
+"death": [
+"skel_heavy_death"
+],
+"sig_sand": [
+"skel_sandrun"
+],
+"rate": 1.0,
+"lines": {}
+},
+"skel_dust_a": {
+"idle": [
+"skel_light_idle_1",
+"skel_light_idle_2"
+],
+"alert": [
+"skel_light_alert"
+],
+"attack": [
+"skel_light_attack_1",
+"skel_light_attack_2"
+],
+"hurt": [
+"skel_light_hurt_1",
+"skel_light_hurt_2"
+],
+"death": [
+"skel_light_death"
+],
+"sig_crown": [
+"skel_dust_a_sig_crown"
+],
+"rate": 1.03,
+"lines": {}
+},
+"skel_dust_b": {
+"idle": [
+"skel_heavy_idle_1",
+"skel_heavy_idle_2"
+],
+"alert": [
+"skel_heavy_alert"
+],
+"attack": [
+"skel_heavy_attack_1",
+"skel_heavy_attack_2"
+],
+"hurt": [
+"skel_heavy_hurt_1",
+"skel_heavy_hurt_2"
+],
+"death": [
+"skel_heavy_death"
+],
+"sig_arms": [
+"skel_dust_b_sig_arms"
+],
+"rate": 1.14,
+"lines": {}
+},
+"skel_shrine_a": {
+"idle": [
+"skel_light_idle_1",
+"skel_light_idle_2"
+],
+"alert": [
+"skel_light_alert"
+],
+"attack": [
+"skel_light_attack_1",
+"skel_light_attack_2"
+],
+"hurt": [
+"skel_light_hurt_1",
+"skel_light_hurt_2"
+],
+"death": [
+"skel_light_death"
+],
+"sig_hiss": [
+"skel_shrine_a_sig_hiss"
+],
+"rate": 0.87,
+"lines": {}
+},
+"skel_shrine_b": {
+"idle": [
+"skel_heavy_idle_1",
+"skel_heavy_idle_2"
+],
+"alert": [
+"skel_heavy_alert"
+],
+"attack": [
+"skel_heavy_attack_1",
+"skel_heavy_attack_2"
+],
+"hurt": [
+"skel_heavy_hurt_1",
+"skel_heavy_hurt_2"
+],
+"death": [
+"skel_heavy_death"
+],
+"sig_sickles": [
+"skel_shrine_b_sig_sickles"
+],
+"rate": 0.86,
+"lines": {}
+},
+"shadow_gardener": {
+"idle": [
+"shadow_gardener_idle_1",
+"shadow_gardener_idle_2"
+],
+"alert": [
+"shadow_gardener_alert"
+],
+"attack": [
+"shadow_gardener_attack_1",
+"shadow_gardener_attack_2"
+],
+"hurt": [
+"shadow_gardener_hurt"
+],
+"death": [
+"shadow_gardener_death"
+],
+"sig_water": [
+"shadow_gardener_sig_water"
+],
+"rate": 1.0,
+"lines": {}
+},
+"tuatara_king": {
+"idle": [
+"tuatara_idle_1",
+"tuatara_idle_2"
+],
+"alert": [
+"tuatara_alert"
+],
+"attack": [
+"tuatara_attack_1",
+"tuatara_attack_2"
+],
+"hurt": [
+"tuatara_hurt_1",
+"tuatara_hurt_2"
+],
+"death": [
+"tuatara_death"
+],
+"sig_gaze": [
+"tuatara_sig_gaze"
+],
+"rate": 0.84,
+"lines": {}
+},
+"tuatara_scar": {
+"idle": [
+"tuatara_idle_1",
+"tuatara_idle_2"
+],
+"alert": [
+"tuatara_alert"
+],
+"attack": [
+"tuatara_attack_1",
+"tuatara_attack_2"
+],
+"hurt": [
+"tuatara_hurt_1",
+"tuatara_hurt_2"
+],
+"death": [
+"tuatara_death"
+],
+"sig_gaze": [
+"tuatara_sig_gaze"
+],
+"rate": 0.96,
+"lines": {}
+},
+"tuatara_gravid": {
+"idle": [
+"tuatara_idle_1",
+"tuatara_idle_2"
+],
+"alert": [
+"tuatara_alert"
+],
+"attack": [
+"tuatara_attack_1",
+"tuatara_attack_2"
+],
+"hurt": [
+"tuatara_hurt_1",
+"tuatara_hurt_2"
+],
+"death": [
+"tuatara_death"
+],
+"sig_gaze": [
+"tuatara_sig_gaze"
+],
+"rate": 0.9,
+"lines": {}
+},
+"tuatara_blind": {
+"idle": [
+"tuatara_idle_1",
+"tuatara_idle_2"
+],
+"alert": [
+"tuatara_alert"
+],
+"attack": [
+"tuatara_attack_1",
+"tuatara_attack_2"
+],
+"hurt": [
+"tuatara_hurt_1",
+"tuatara_hurt_2"
+],
+"death": [
+"tuatara_death"
+],
+"sig_gaze": [
+"tuatara_sig_gaze"
+],
+"rate": 1.08,
+"lines": {}
+},
+"hound_gnash": {
+"idle": [
+"hound_gnash_idle_1",
+"hound_gnash_idle_2"
+],
+"attack": [
+"hound_gnash_attack_1",
+"hound_gnash_attack_2"
+],
+"hurt": [
+"hound_gnash_hurt_1",
+"hound_gnash_hurt_2"
+],
+"alert": [
+"hound_gnash_alert"
+],
+"death": [
+"hound_gnash_death"
+],
+"sig_teeth": [
+"hound_gnash_sig_teeth"
+],
+"rate": 1.05,
+"lines": {}
+},
+"hound_howl": {
+"idle": [
+"hound_howl_idle_1",
+"hound_howl_idle_2"
+],
+"attack": [
+"hound_howl_attack_1",
+"hound_howl_attack_2"
+],
+"hurt": [
+"hound_howl_hurt_1",
+"hound_howl_hurt_2"
+],
+"alert": [
+"hound_howl_alert"
+],
+"sig_howl": [
+"hound_howl_sig_howl"
+],
+"death": [
+"hound_howl_death"
+],
+"rate": 0.93,
+"lines": {}
+},
+"bat_a": {
+"idle": [
+"bat_idle_1",
+"bat_idle_2"
+],
+"alert": [
+"bat_alert"
+],
+"attack": [
+"bat_attack"
+],
+"hurt": [
+"bat_hurt"
+],
+"death": [
+"bat_death"
+],
+"rate": 1.0,
+"lines": {}
+},
+"bat_b": {
+"idle": [
+"bat_idle_1",
+"bat_idle_2"
+],
+"alert": [
+"bat_alert"
+],
+"attack": [
+"bat_attack"
+],
+"hurt": [
+"bat_hurt"
+],
+"death": [
+"bat_death"
+],
+"rate": 1.1,
+"lines": {}
+},
+"bat_c": {
+"idle": [
+"bat_idle_1",
+"bat_idle_2"
+],
+"alert": [
+"bat_alert"
+],
+"attack": [
+"bat_attack"
+],
+"hurt": [
+"bat_hurt"
+],
+"death": [
+"bat_death"
+],
+"rate": 0.9,
+"lines": {}
+},
+"bat_ornery": {
+"idle": [
+"bat_ornery_idle"
+],
+"alert": [
+"bat_ornery_alert"
+],
+"attack": [
+"bat_ornery_attack_1",
+"bat_ornery_attack_2"
+],
+"hurt": [
+"bat_ornery_hurt"
+],
+"death": [
+"bat_ornery_death"
+],
+"rate": 0.97,
+"lines": {}
+},
+"beetle_ember": {
+"idle": [
+"beetle_idle_1",
+"beetle_idle_2"
+],
+"alert": [
+"beetle_alert"
+],
+"attack": [
+"beetle_attack_1",
+"beetle_attack_2"
+],
+"hurt": [
+"beetle_hurt_1",
+"beetle_hurt_2"
+],
+"death": [
+"beetle_death"
+],
+"sig_dance": [
+"beetle_sig_dance"
+],
+"rate": 1.0,
+"lines": {}
+},
+"beetle_split": {
+"idle": [
+"beetle_idle_1",
+"beetle_idle_2"
+],
+"alert": [
+"beetle_alert"
+],
+"attack": [
+"beetle_attack_1",
+"beetle_attack_2"
+],
+"hurt": [
+"beetle_hurt_1",
+"beetle_hurt_2"
+],
+"death": [
+"beetle_death"
+],
+"sig_dance": [
+"beetle_sig_dance"
+],
+"rate": 1.12,
+"lines": {}
+},
+"beetle_moss": {
+"idle": [
+"beetle_idle_1",
+"beetle_idle_2"
+],
+"alert": [
+"beetle_alert"
+],
+"attack": [
+"beetle_attack_1",
+"beetle_attack_2"
+],
+"hurt": [
+"beetle_hurt_1",
+"beetle_hurt_2"
+],
+"death": [
+"beetle_death"
+],
+"sig_dance": [
+"beetle_sig_dance"
+],
+"rate": 0.88,
+"lines": {}
+},
+"beetle_bride": {
+"idle": [
+"beetle_idle_1",
+"beetle_idle_2"
+],
+"alert": [
+"beetle_alert"
+],
+"attack": [
+"beetle_attack_1",
+"beetle_attack_2"
+],
+"hurt": [
+"beetle_hurt_1",
+"beetle_hurt_2"
+],
+"death": [
+"beetle_death"
+],
+"sig_dance": [
+"beetle_sig_dance"
+],
+"rate": 1.2,
+"lines": {}
+},
+"beetle_bully": {
+"idle": [
+"beetle_idle_1",
+"beetle_idle_2"
+],
+"alert": [
+"beetle_alert"
+],
+"attack": [
+"beetle_attack_1",
+"beetle_attack_2"
+],
+"hurt": [
+"beetle_hurt_1",
+"beetle_hurt_2"
+],
+"death": [
+"beetle_death"
+],
+"sig_dance": [
+"beetle_sig_dance"
+],
+"rate": 0.76,
+"lines": {}
+},
+"beetle_runt": {
+"idle": [
+"beetle_idle_1",
+"beetle_idle_2"
+],
+"alert": [
+"beetle_alert"
+],
+"attack": [
+"beetle_attack_1",
+"beetle_attack_2"
+],
+"hurt": [
+"beetle_hurt_1",
+"beetle_hurt_2"
+],
+"death": [
+"beetle_death"
+],
+"sig_dance": [
+"beetle_sig_dance"
+],
+"rate": 1.38,
+"lines": {}
+},
+"beetle_old": {
+"idle": [
+"beetle_idle_1",
+"beetle_idle_2"
+],
+"alert": [
+"beetle_alert"
+],
+"attack": [
+"beetle_attack_1",
+"beetle_attack_2"
+],
+"hurt": [
+"beetle_hurt_1",
+"beetle_hurt_2"
+],
+"death": [
+"beetle_death"
+],
+"sig_dance": [
+"beetle_sig_dance"
+],
+"rate": 0.82,
+"lines": {}
+},
+"frog_pilgrim": {
+"idle": [
+"frog_pilgrim_idle_1",
+"frog_pilgrim_idle_2"
+],
+"alert": [
+"frog_pilgrim_alert"
+],
+"hurt": [
+"frog_hurt"
+],
+"death": [
+"frog_death"
+],
+"sig_hop": [
+"frog_sig_hop"
+],
+"rate": 1.08,
+"lines": {}
+},
+"frog_bishop": {
+"idle": [
+"frog_bishop_idle_1",
+"frog_bishop_idle_2"
+],
+"alert": [
+"frog_bishop_alert"
+],
+"hurt": [
+"frog_hurt"
+],
+"death": [
+"frog_death"
+],
+"sig_hop": [
+"frog_sig_hop"
+],
+"rate": 0.8,
+"lines": {}
+},
+"frog_fool": {
+"idle": [
+"frog_fool_idle_1",
+"frog_fool_idle_2"
+],
+"alert": [
+"frog_fool_alert"
+],
+"hurt": [
+"frog_hurt"
+],
+"death": [
+"frog_death"
+],
+"sig_hop": [
+"frog_sig_hop"
+],
+"rate": 1.25,
+"lines": {}
+},
+"rat_duchess": {
+"idle": [
+"rat_duchess_idle_1",
+"rat_duchess_idle_2"
+],
+"alert": [
+"rat_duchess_alert"
+],
+"hurt": [
+"rat_duchess_hurt"
+],
+"death": [
+"rat_duchess_death"
+],
+"attack": [
+"rat_duchess_attack"
+],
+"sig_purr": [
+"rat_duchess_sig_purr"
+],
+"rate": 1.0,
+"lines": {}
+},
+"worm_scribe": {
+"idle": [
+"worm_scribe_idle_1",
+"worm_scribe_idle_2"
+],
+"alert": [
+"worm_scribe_alert"
+],
+"hurt": [
+"worm_scribe_hurt"
+],
+"death": [
+"worm_scribe_death"
+],
+"sig_write": [
+"worm_scribe_sig_write"
+],
+"rate": 1.0,
+"lines": {}
+},
+"silver_gnome": {
+"idle": [
+"silver_gnome_idle_1",
+"silver_gnome_idle_2"
+],
+"alert": [
+"silver_gnome_alert"
+],
+"hurt": [
+"silver_gnome_hurt"
+],
+"death": [
+"silver_gnome_death"
+],
+"sig_wave": [
+"silver_gnome_sig_wave"
+],
+"rate": 1.0,
+"lines": {}
+},
+"rock_pixie": {
+"idle": [
+"rock_pixie_idle_1",
+"rock_pixie_idle_2"
+],
+"alert": [
+"rock_pixie_alert"
+],
+"attack": [
+"rock_pixie_attack_1",
+"rock_pixie_attack_2"
+],
+"hurt": [
+"rock_pixie_hurt"
+],
+"death": [
+"rock_pixie_death"
+],
+"rate": 1.0,
+"lines": {}
+},
+"skull_barb": {
+"idle": [
+"skull_idle_1",
+"skull_idle_2"
+],
+"alert": [
+"skull_alert"
+],
+"attack": [
+"skull_attack_1",
+"skull_attack_2"
+],
+"hurt": [
+"skull_hurt"
+],
+"death": [
+"skull_death"
+],
+"rate": 1.08,
+"lines": {}
+},
+"skull_twist": {
+"idle": [
+"skull_idle_1",
+"skull_idle_2"
+],
+"alert": [
+"skull_alert"
+],
+"attack": [
+"skull_attack_1",
+"skull_attack_2"
+],
+"hurt": [
+"skull_hurt"
+],
+"death": [
+"skull_death"
+],
+"rate": 0.93,
+"lines": {}
+},
+"skull_rune": {
+"idle": [
+"skull_idle_1",
+"skull_idle_2"
+],
+"alert": [
+"skull_alert"
+],
+"attack": [
+"skull_attack_1",
+"skull_attack_2"
+],
+"hurt": [
+"skull_hurt"
+],
+"death": [
+"skull_death"
+],
+"rate": 0.82,
+"lines": {}
+},
+"skull_lamb": {
+"idle": [
+"skull_idle_1",
+"skull_idle_2"
+],
+"alert": [
+"skull_alert"
+],
+"attack": [
+"skull_attack_1",
+"skull_attack_2"
+],
+"hurt": [
+"skull_hurt"
+],
+"death": [
+"skull_death"
+],
+"rate": 1.36,
+"lines": {}
+},
+"chair_wing": {
+"idle": [
+"chair_wing_idle_1",
+"chair_wing_idle_2"
+],
+"alert": [
+"chair_wing_alert"
+],
+"attack": [
+"chair_wing_attack_1",
+"chair_wing_attack_2"
+],
+"hurt": [
+"chair_wing_hurt_1",
+"chair_wing_hurt_2"
+],
+"death": [
+"chair_wing_death"
+],
+"sig_snore": [
+"chair_wing_sig"
+],
+"rate": 1.0,
+"lines": {}
+},
+"chair_club": {
+"idle": [
+"chair_club_idle_1",
+"chair_club_idle_2"
+],
+"alert": [
+"chair_club_alert"
+],
+"attack": [
+"chair_club_attack_1",
+"chair_club_attack_2"
+],
+"hurt": [
+"chair_club_hurt_1",
+"chair_club_hurt_2"
+],
+"death": [
+"chair_club_death"
+],
+"sig_chew": [
+"chair_club_sig"
+],
+"rate": 1.0,
+"lines": {}
+},
+"baby_01": {
+"idle": [
+"baby_coo_1",
+"baby_giggle_1"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_1",
+"baby_hurt_2"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_1",
+"baby_giggle_2"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 0.82,
+"lines": {}
+},
+"baby_02": {
+"idle": [
+"baby_coo_2",
+"baby_giggle_2"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_2",
+"baby_hurt_3"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_2",
+"baby_giggle_1"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 0.97,
+"lines": {}
+},
+"baby_03": {
+"idle": [
+"baby_coo_3",
+"baby_giggle_3"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_3",
+"baby_hurt_1"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_3",
+"baby_giggle_6"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.12,
+"lines": {}
+},
+"baby_04": {
+"idle": [
+"baby_coo_1",
+"baby_giggle_4"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_1",
+"baby_hurt_2"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_4",
+"baby_giggle_5"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.28,
+"lines": {}
+},
+"baby_05": {
+"idle": [
+"baby_coo_2",
+"baby_giggle_5"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_2",
+"baby_hurt_3"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_5",
+"baby_giggle_4"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 0.91,
+"lines": {}
+},
+"baby_06": {
+"idle": [
+"baby_coo_3",
+"baby_giggle_6"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_3",
+"baby_hurt_1"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_6",
+"baby_giggle_3"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.06,
+"lines": {}
+},
+"baby_07": {
+"idle": [
+"baby_coo_1",
+"baby_giggle_1"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_1",
+"baby_hurt_2"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_1",
+"baby_giggle_3"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.21,
+"lines": {}
+},
+"baby_08": {
+"idle": [
+"baby_coo_2",
+"baby_giggle_2"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_2",
+"baby_hurt_3"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_2",
+"baby_giggle_2"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 0.84,
+"lines": {}
+},
+"baby_09": {
+"idle": [
+"baby_coo_3",
+"baby_giggle_3"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_3",
+"baby_hurt_1"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_3",
+"baby_giggle_1"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 0.99,
+"lines": {}
+},
+"baby_10": {
+"idle": [
+"baby_coo_1",
+"baby_giggle_4"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_1",
+"baby_hurt_2"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_4",
+"baby_giggle_6"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.15,
+"lines": {}
+},
+"baby_11": {
+"idle": [
+"baby_coo_2",
+"baby_giggle_5"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_2",
+"baby_hurt_3"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_5",
+"baby_giggle_5"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.3,
+"lines": {}
+},
+"baby_12": {
+"idle": [
+"baby_coo_3",
+"baby_giggle_6"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_3",
+"baby_hurt_1"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_6",
+"baby_giggle_4"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 0.93,
+"lines": {}
+},
+"baby_13": {
+"idle": [
+"baby_coo_1",
+"baby_giggle_1"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_1",
+"baby_hurt_2"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_1",
+"baby_giggle_4"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.08,
+"lines": {}
+},
+"baby_14": {
+"idle": [
+"baby_coo_2",
+"baby_giggle_2"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_2",
+"baby_hurt_3"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_2",
+"baby_giggle_3"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.23,
+"lines": {}
+},
+"baby_15": {
+"idle": [
+"baby_coo_3",
+"baby_giggle_3"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_3",
+"baby_hurt_1"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_3",
+"baby_giggle_2"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 0.86,
+"lines": {}
+},
+"baby_16": {
+"idle": [
+"baby_coo_1",
+"baby_giggle_4"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_1",
+"baby_hurt_2"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_4",
+"baby_giggle_1"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.02,
+"lines": {}
+},
+"baby_17": {
+"idle": [
+"baby_coo_2",
+"baby_giggle_5"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_2",
+"baby_hurt_3"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_5",
+"baby_giggle_6"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.17,
+"lines": {}
+},
+"baby_18": {
+"idle": [
+"baby_coo_3",
+"baby_giggle_6"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_3",
+"baby_hurt_1"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_6",
+"baby_giggle_5"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.32,
+"lines": {}
+},
+"baby_19": {
+"idle": [
+"baby_coo_1",
+"baby_giggle_1"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_1",
+"baby_hurt_2"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_1",
+"baby_giggle_5"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 0.95,
+"lines": {}
+},
+"baby_20": {
+"idle": [
+"baby_coo_2",
+"baby_giggle_2"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_2",
+"baby_hurt_3"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_2",
+"baby_giggle_4"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.1,
+"lines": {}
+},
+"baby_21": {
+"idle": [
+"baby_coo_3",
+"baby_giggle_3"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_3",
+"baby_hurt_1"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_3",
+"baby_giggle_3"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.25,
+"lines": {}
+},
+"baby_22": {
+"idle": [
+"baby_coo_1",
+"baby_giggle_4"
+],
+"alert": [
+"baby_alert_1"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_1",
+"baby_hurt_2"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_4",
+"baby_giggle_2"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 0.89,
+"lines": {}
+},
+"baby_23": {
+"idle": [
+"baby_coo_2",
+"baby_giggle_5"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_2",
+"baby_hurt_3"
+],
+"death": [
+"baby_death_1"
+],
+"sig_giggle": [
+"baby_giggle_5",
+"baby_giggle_1"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.04,
+"lines": {}
+},
+"baby_24": {
+"idle": [
+"baby_coo_3",
+"baby_giggle_6"
+],
+"alert": [
+"baby_alert_2"
+],
+"attack": [
+"baby_attack_1",
+"baby_attack_2"
+],
+"hurt": [
+"baby_hurt_3",
+"baby_hurt_1"
+],
+"death": [
+"baby_death_2"
+],
+"sig_giggle": [
+"baby_giggle_6",
+"baby_giggle_6"
+],
+"sig_bite": [
+"baby_bite_1",
+"baby_bite_2"
+],
+"rate": 1.19,
+"lines": {}
+},
+"black_ivy": {
+"idle": [
+"black_ivy_idle_1",
+"black_ivy_idle_2"
+],
+"alert": [
+"black_ivy_alert"
+],
+"attack": [
+"black_ivy_attack_1",
+"black_ivy_attack_2",
+"black_ivy_attack_3"
+],
+"hurt": [
+"black_ivy_hurt"
+],
+"death": [
+"black_ivy_death"
+],
+"rate": 1.0,
+"lines": {}
+},
+"grab_root": {
+"idle": [
+"grab_root_idle"
+],
+"alert": [
+"grab_root_alert"
+],
+"attack": [
+"grab_root_attack"
+],
+"hurt": [
+"grab_root_hurt"
+],
+"death": [
+"grab_root_death"
+],
+"sig_burst": [
+"grab_root_sig_burst"
+],
+"sig_retract": [
+"grab_root_sig_retract"
+],
+"rate": 1.0,
+"lines": {}
+},
+"old_gregg": {
+"sig_bellow": [
+"old_gregg_sig_bellow"
+],
+"idle": [
+"old_gregg_idle_1",
+"old_gregg_idle_2"
+],
+"alert": [
+"old_gregg_alert_1"
+],
+"attack": [
+"old_gregg_attack_1",
+"old_gregg_attack_2"
+],
+"hurt": [
+"old_gregg_hurt_1",
+"old_gregg_hurt_2"
+],
+"death": [
+"old_gregg_death_1"
+],
+"sig_land": [
+"old_gregg_sig_land"
+],
+"rate": 1.0,
+"lines": {
+"old_gregg_idle_1": "You're in my river. That's rent. Pay it in toes.",
+"old_gregg_idle_2": "I got one good eye, and it don't like you.",
+"old_gregg_alert_1": "Oi! Meat! Dry, loud meat!",
+"old_gregg_attack_1": "Hook you!",
+"old_gregg_attack_2": "Get in the water!",
+"old_gregg_hurt_1": "Ow! My good side!",
+"old_gregg_hurt_2": "You bit my belly!",
+"old_gregg_death_1": "Tell them... it was a bigger boat...",
+"old_gregg_sig_land": "Landed one! Look at it flap!"
+}
+},
+"nancy_fingers": {
+"sig_pick": [
+"nancy_fingers_sig_pick"
+],
+"idle": [
+"nancy_fingers_idle_1",
+"nancy_fingers_idle_2"
+],
+"alert": [
+"nancy_fingers_alert_1"
+],
+"attack": [
+"nancy_fingers_attack_1",
+"nancy_fingers_attack_2"
+],
+"hurt": [
+"nancy_fingers_hurt_1"
+],
+"death": [
+"nancy_fingers_death_1"
+],
+"rate": 1.0,
+"lines": {
+"nancy_fingers_idle_1": "Pretty face. I'd like to pick at it.",
+"nancy_fingers_idle_2": "Eight, nine, ten. And yours makes twenty.",
+"nancy_fingers_alert_1": "Ooh. New hands. Let me hold them.",
+"nancy_fingers_attack_1": "Give me that nose!",
+"nancy_fingers_attack_2": "Pick, pick, pick!",
+"nancy_fingers_hurt_1": "My nails! My lovely nails!",
+"nancy_fingers_death_1": "Don't... don't take my rings..."
+}
+},
+"tomfool": {
+"sig_giggle": [
+"tomfool_sig_giggle_1",
+"tomfool_sig_giggle_2"
+],
+"idle": [
+"tomfool_idle_1",
+"tomfool_idle_2"
+],
+"alert": [
+"tomfool_alert_1"
+],
+"attack": [
+"tomfool_attack_1",
+"tomfool_attack_2"
+],
+"hurt": [
+"tomfool_hurt_1"
+],
+"death": [
+"tomfool_death_1"
+],
+"sig_throw": [
+"tomfool_sig_throw"
+],
+"rate": 1.0,
+"lines": {
+"tomfool_idle_1": "Why did the trog eat the bishop?",
+"tomfool_idle_2": "Smell this fish. Go on. Smell it.",
+"tomfool_alert_1": "Ooh, an audience!",
+"tomfool_attack_1": "Catch!",
+"tomfool_attack_2": "Fish in your face!",
+"tomfool_hurt_1": "Hee! Do it again!",
+"tomfool_death_1": "That's... not... funny...",
+"tomfool_sig_throw": "Heads up, stupid!"
+}
+},
+"ogre": {
+"sig_breath": [
+"ogre_sig_breath"
+],
+"sig_sleep": [
+"ogre_sig_sleep"
+],
+"sig_song": [
+"ogre_sig_song"
+],
+"idle": [
+"ogre_idle_1",
+"ogre_idle_2"
+],
+"alert": [
+"ogre_alert_1",
+"ogre_alert_2"
+],
+"attack": [
+"ogre_attack_1",
+"ogre_attack_2"
+],
+"hurt": [
+"ogre_hurt_1",
+"ogre_hurt_2"
+],
+"death": [
+"ogre_death_1"
+],
+"rate": 1.0,
+"lines": {
+"ogre_idle_1": "I carved this bird. Say it's pretty.",
+"ogre_idle_2": "Gnomes go in the pot. Boots go on the club.",
+"ogre_alert_1": "Who's been touching my door?",
+"ogre_alert_2": "Something small is breathing in here.",
+"ogre_attack_1": "Flat!",
+"ogre_attack_2": "Come here, crumb!",
+"ogre_hurt_1": "Agh! That one was full!",
+"ogre_hurt_2": "My face! My other face!",
+"ogre_death_1": "Look after... my bird..."
+}
+},
+"ramius": {
+"sig_tea": [
+"ramius_sig_tea"
+],
+"sig_bleat": [
+"ramius_sig_bleat"
+],
+"idle": [
+"ramius_idle_1",
+"ramius_idle_2"
+],
+"alert": [
+"ramius_alert_1"
+],
+"attack": [
+"ramius_attack_1",
+"ramius_attack_2"
+],
+"hurt": [
+"ramius_hurt_1",
+"ramius_hurt_2"
+],
+"death": [
+"ramius_death_1"
+],
+"sig_carve": [
+"ramius_sig_carve"
+],
+"rate": 1.0,
+"lines": {
+"ramius_idle_1": "Do mind the rug. He was a guest.",
+"ramius_idle_2": "You've lovely calves. I notice calves.",
+"ramius_alert_1": "Ah! Visitors. And no one has buttered them.",
+"ramius_attack_1": "Hold still, dear boy!",
+"ramius_attack_2": "Mutton dressed as man!",
+"ramius_hurt_1": "My good tweed!",
+"ramius_hurt_2": "Baa! Barbarian!",
+"ramius_death_1": "The kettle... somebody... see to the kettle...",
+"ramius_sig_carve": "Breast, or leg?"
+}
+},
+"ewely": {
+"sig_bleat": [
+"ewely_sig_bleat"
+],
+"idle": [
+"ewely_idle_1"
+],
+"alert": [
+"ewely_alert_1"
+],
+"attack": [
+"ewely_attack_1"
+],
+"hurt": [
+"ewely_hurt_1"
+],
+"death": [
+"ewely_death_1"
+],
+"rate": 1.0,
+"lines": {
+"ewely_idle_1": "There's pie. Don't ask who.",
+"ewely_alert_1": "Oh! You're early. We hadn't lit the oven.",
+"ewely_attack_1": "Out of my kitchen!",
+"ewely_hurt_1": "Ramius! It hit me!",
+"ewely_death_1": "Oh dear. I've gone all over the floor."
+}
+},
+"shorny": {
+"sig_bleat": [
+"shorny_sig_bleat"
+],
+"idle": [
+"shorny_idle_1"
+],
+"alert": [
+"shorny_alert_1"
+],
+"attack": [
+"shorny_attack_1",
+"shorny_attack_2"
+],
+"hurt": [
+"shorny_hurt_1"
+],
+"death": [
+"shorny_death_1"
+],
+"rate": 1.0,
+"lines": {
+"shorny_idle_1": "I buried three husbands. One of them complained.",
+"shorny_alert_1": "Liar! You've got liar's knees!",
+"shorny_attack_1": "Needle!",
+"shorny_attack_2": "I knew it!",
+"shorny_hurt_1": "Stitch that? I'll stitch you!",
+"shorny_death_1": "I told him... never let them... sit down."
+}
+},
+"grimm": {
+"sig_shield": [
+"grimm_sig_shield"
+],
+"idle": [
+"grimm_idle_1",
+"grimm_idle_2"
+],
+"alert": [
+"grimm_alert_1"
+],
+"attack": [
+"grimm_attack_1",
+"grimm_attack_2"
+],
+"hurt": [
+"grimm_hurt_1"
+],
+"death": [
+"grimm_death_1"
+],
+"sig_order": [
+"grimm_sig_order"
+],
+"rate": 1.0,
+"lines": {
+"grimm_idle_1": "My shield has eaten forty rats. It wants a tall one.",
+"grimm_idle_2": "Night is a colour. I wear it.",
+"grimm_alert_1": "To me, you rabble! Hammers up!",
+"grimm_attack_1": "Kneecaps!",
+"grimm_attack_2": "Down with the tall!",
+"grimm_hurt_1": "A scratch! Write it down!",
+"grimm_death_1": "Tell the stump... I didn't cry...",
+"grimm_sig_order": "Get round behind it, you turnips!"
+}
+},
+"dorobold": {
+"sig_laugh": [
+"dorobold_sig_laugh"
+],
+"idle": [
+"dorobold_idle_1"
+],
+"alert": [
+"dorobold_alert_1"
+],
+"attack": [
+"dorobold_attack_1"
+],
+"hurt": [
+"dorobold_hurt_1"
+],
+"death": [
+"dorobold_death_1"
+],
+"rate": 1.0,
+"lines": {
+"dorobold_idle_1": "I buried a man here. He wasn't finished.",
+"dorobold_alert_1": "Oh, look at its little face!",
+"dorobold_attack_1": "Whoopsie!",
+"dorobold_hurt_1": "Tickles!",
+"dorobold_death_1": "Best one... yet..."
+}
+},
+"hazrad": {
+"sig_mutter": [
+"hazrad_sig_mutter"
+],
+"idle": [
+"hazrad_idle_1",
+"hazrad_idle_2"
+],
+"alert": [
+"hazrad_alert_1"
+],
+"attack": [
+"hazrad_attack_1",
+"hazrad_attack_2"
+],
+"hurt": [
+"hazrad_hurt_1"
+],
+"death": [
+"hazrad_death_1"
+],
+"sig_jar": [
+"hazrad_sig_jar"
+],
+"rate": 1.0,
+"lines": {
+"hazrad_idle_1": "Late, late, late. The moon won't wait, the newts won't wait.",
+"hazrad_idle_2": "Was it two drops of bat, or two bats?",
+"hazrad_alert_1": "Not now! I'm extremely unholy and extremely busy!",
+"hazrad_attack_1": "Shoo! Shoo!",
+"hazrad_attack_2": "Have a jar!",
+"hazrad_hurt_1": "My notes! You're bleeding on my notes!",
+"hazrad_death_1": "Of all the days... I had an appointment...",
+"hazrad_sig_jar": "Catch, you oaf! Don't breathe it!"
+}
+},
+"huugal": {
+"sig_flame": [
+"huugal_sig_flame"
+],
+"idle": [
+"huugal_idle_1",
+"huugal_idle_2"
+],
+"alert": [
+"huugal_alert_1"
+],
+"attack": [
+"huugal_attack_1",
+"huugal_attack_2"
+],
+"hurt": [
+"huugal_hurt_1"
+],
+"death": [
+"huugal_death_1"
+],
+"sig_know": [
+"huugal_sig_know"
+],
+"rate": 1.0,
+"lines": {
+"huugal_idle_1": "I have counted every grain of dust. Twice.",
+"huugal_idle_2": "Come closer. I have no hands to hurt you.",
+"huugal_alert_1": "You are warm. I had forgotten warm.",
+"huugal_attack_1": "Forget your name.",
+"huugal_attack_2": "Burn cold.",
+"huugal_hurt_1": "Careful. There are things in here with me.",
+"huugal_death_1": "Silence. At last. No... it is worse.",
+"huugal_sig_know": "I know what you will die of. It is funny."
+}
+},
+"hunter": {
+"sig_horn": [
+"hunter_sig_horn"
+],
+"sig_bow": [
+"hunter_sig_bow"
+],
+"idle": [
+"hunter_idle_1",
+"hunter_idle_2"
+],
+"alert": [
+"hunter_alert_1"
+],
+"attack": [
+"hunter_attack_1",
+"hunter_attack_2"
+],
+"hurt": [
+"hunter_hurt_1",
+"hunter_hurt_2"
+],
+"death": [
+"hunter_death_1"
+],
+"sig_loose": [
+"hunter_sig_loose"
+],
+"rate": 1.0,
+"lines": {
+"hunter_idle_1": "The deer had my wife's voice. I shot it twice.",
+"hunter_idle_2": "Run. It's no good if you don't run.",
+"hunter_alert_1": "There! There! Two legs! It counts!",
+"hunter_attack_1": "Bleed for the dogs!",
+"hunter_attack_2": "Antlers! Show me your antlers!",
+"hunter_hurt_1": "Ha! It kicks!",
+"hunter_hurt_2": "I've been killed better!",
+"hunter_death_1": "Call off the dogs. I'm... I'm the deer.",
+"hunter_sig_loose": "Take it, Gnash! Take it, Howl!"
+}
+},
+"warrior_figment": {
+"sig_shield": [
+"warrior_figment_sig_shield"
+],
+"idle": [
+"warrior_figment_idle_1"
+],
+"alert": [
+"warrior_figment_alert_1"
+],
+"attack": [
+"warrior_figment_attack_1",
+"warrior_figment_attack_2"
+],
+"hurt": [
+"warrior_figment_hurt_1",
+"warrior_figment_hurt_2"
+],
+"death": [
+"warrior_figment_death_1"
+],
+"rate": 1.0,
+"lines": {
+"warrior_figment_idle_1": "Hold the stairs. Just hold the stairs.",
+"warrior_figment_alert_1": "White League! Shields up!",
+"warrior_figment_attack_1": "For the stag!",
+"warrior_figment_attack_2": "Back, lizard!",
+"warrior_figment_hurt_1": "I'm still standing!",
+"warrior_figment_hurt_2": "It's only blood!",
+"warrior_figment_death_1": "Did we win? Somebody... tell me we won."
+}
+},
+"crab_spider": {
+"sig_click": [
+"crab_spider_sig_click"
+],
+"sig_skitter": [
+"crab_spider_sig_skitter"
+],
+"sig_hiss": [
+"crab_spider_sig_hiss"
+],
+"idle": [
+"crab_spider_idle_1",
+"crab_spider_idle_2"
+],
+"alert": [
+"crab_spider_alert_1",
+"crab_spider_alert_2"
+],
+"attack": [
+"crab_spider_attack_1",
+"crab_spider_attack_2"
+],
+"hurt": [
+"crab_spider_hurt_1"
+],
+"death": [
+"crab_spider_death_1"
+],
+"sig_drop": [
+"crab_spider_sig_drop"
+],
+"rate": 1.0,
+"lines": {
+"crab_spider_idle_1": "Good evening. Good evening. Good meat. Evening.",
+"crab_spider_idle_2": "Is it Tuesday? Tuesday. Tuesday. Tuesday.",
+"crab_spider_alert_1": "Mother! Hat! Mother! Hat!",
+"crab_spider_alert_2": "Don't be silly, Margaret!",
+"crab_spider_attack_1": "Butter!",
+"crab_spider_attack_2": "Happy birthday!",
+"crab_spider_hurt_1": "Thank you! Thank you!",
+"crab_spider_death_1": "Is somebody... at the... door?",
+"crab_spider_sig_drop": "Mind your head!"
+}
+},
+"stump": {
+"sig_laugh": [
+"stump_sig_laugh"
+],
+"sig_charm": [
+"stump_sig_charm"
+],
+"sig_rage": [
+"stump_sig_rage"
+],
+"sig_weep": [
+"stump_sig_weep"
+],
+"idle": [
+"stump_idle_1",
+"stump_idle_2"
+],
+"alert": [
+"stump_alert_1"
+],
+"attack": [
+"stump_attack_1",
+"stump_attack_2",
+"stump_attack_3"
+],
+"hurt": [
+"stump_hurt_1",
+"stump_hurt_2"
+],
+"death": [
+"stump_death_1"
+],
+"rate": 1.0,
+"lines": {
+"stump_idle_1": "Don't go. Everybody goes into the ground, and then they go.",
+"stump_idle_2": "I'm not crying. It's only what's left of them.",
+"stump_alert_1": "You came! I knew your bones by the sound.",
+"stump_attack_1": "Mine!",
+"stump_attack_2": "Hold me!",
+"stump_attack_3": "Stay in the dirt!",
+"stump_hurt_1": "Stop it! That one was my favourite!",
+"stump_hurt_2": "I'll tell! I'll tell the dark!",
+"stump_death_1": "It's cold. Put them back in. Put them back."
+}
+},
+"lizardman_blue_a": {
+"sig_croak": [
+"lizardman_blue_a_sig_croak"
+],
+"attack": [
+"lizardman_blue_a_attack_1",
+"lizardman_blue_growl"
+],
+"idle": [
+"lizardman_blue_a_idle_1"
+],
+"alert": [
+"lizardman_blue_a_alert_1"
+],
+"hurt": [
+"lizardman_blue_a_hurt_1"
+],
+"death": [
+"lizardman_blue_a_death_1"
+],
+"rate": 1.0,
+"lines": {
+"lizardman_blue_a_idle_1": "Ossa teth. Ossa teth. Oolu.",
+"lizardman_blue_a_alert_1": "Kasht! Kasht ur tah!",
+"lizardman_blue_a_attack_1": "Hesh ka!",
+"lizardman_blue_a_hurt_1": "Assk! Rraah!",
+"lizardman_blue_a_death_1": "Oolu... oolu... teth."
+}
+},
+"lizardman_blue_b": {
+"sig_croak": [
+"lizardman_blue_b_sig_croak"
+],
+"attack": [
+"lizardman_blue_b_attack_1",
+"lizardman_blue_growl"
+],
+"sig_drumbeat": [
+"lizardman_blue_b_sig_drumbeat"
+],
+"idle": [
+"lizardman_blue_b_idle_1"
+],
+"alert": [
+"lizardman_blue_b_alert_1"
+],
+"hurt": [
+"lizardman_blue_b_hurt_1"
+],
+"death": [
+"lizardman_blue_b_death_1"
+],
+"sig_drum": [
+"lizardman_blue_b_sig_drum"
+],
+"rate": 1.0,
+"lines": {
+"lizardman_blue_b_idle_1": "Sess oolu, sess oolu, mah.",
+"lizardman_blue_b_alert_1": "Irrak? Irrak tah!",
+"lizardman_blue_b_attack_1": "Tah! Tah!",
+"lizardman_blue_b_hurt_1": "Keth! Asha!",
+"lizardman_blue_b_death_1": "Mah... sess...",
+"lizardman_blue_b_sig_drum": "Oo! Lah! Oo! Lah!"
+}
+},
+"lizardman_blue_c": {
+"sig_croak": [
+"lizardman_blue_c_sig_croak"
+],
+"attack": [
+"lizardman_blue_c_attack_1",
+"lizardman_blue_growl"
+],
+"idle": [
+"lizardman_blue_c_idle_1"
+],
+"alert": [
+"lizardman_blue_c_alert_1"
+],
+"hurt": [
+"lizardman_blue_c_hurt_1"
+],
+"death": [
+"lizardman_blue_c_death_1"
+],
+"sig_incense": [
+"lizardman_blue_c_sig_incense"
+],
+"rate": 1.0,
+"lines": {
+"lizardman_blue_c_idle_1": "Blue is the door. Blue. Is. Door.",
+"lizardman_blue_c_alert_1": "Dry one! Dry one walks!",
+"lizardman_blue_c_attack_1": "Skin you!",
+"lizardman_blue_c_hurt_1": "Good. More red.",
+"lizardman_blue_c_death_1": "Oh. The door.",
+"lizardman_blue_c_sig_incense": "Breathe the grandfather. Breathe him in."
+}
+},
+"lizardman_blue_d": {
+"sig_croak": [
+"lizardman_blue_d_sig_croak"
+],
+"attack": [
+"lizardman_blue_d_attack_1",
+"lizardman_blue_growl"
+],
+"idle": [
+"lizardman_blue_d_idle_1"
+],
+"alert": [
+"lizardman_blue_d_alert_1"
+],
+"hurt": [
+"lizardman_blue_d_hurt_1"
+],
+"death": [
+"lizardman_blue_d_death_1"
+],
+"rate": 1.0,
+"lines": {
+"lizardman_blue_d_idle_1": "I was egg. I was king. Now I sway.",
+"lizardman_blue_d_alert_1": "The young ones see a man. I see soup.",
+"lizardman_blue_d_attack_1": "Too slow... still sharp.",
+"lizardman_blue_d_hurt_1": "Take care. I am old as stairs.",
+"lizardman_blue_d_death_1": "Back... in the egg..."
+}
+},
+"lizard_figment": {
+"idle": [
+"lizard_figment_idle_1",
+"lizard_figment_idle_2"
+],
+"alert": [
+"lizard_figment_alert"
+],
+"attack": [
+"lizard_figment_attack_1",
+"lizard_figment_attack_2"
+],
+"hurt": [
+"lizard_figment_hurt_1",
+"lizard_figment_hurt_2"
+],
+"death": [
+"lizard_figment_death"
+],
+"sig_rabid": [
+"lizard_figment_sig_rabid"
+],
+"rate": 1.0,
+"lines": {}
+},
+"pink_snivel": {
+"idle": [
+"pink_snivel_idle_1"
+],
+"alert": [
+"pink_snivel_alert_1"
+],
+"attack": [
+"pink_snivel_attack_1"
+],
+"hurt": [
+"pink_snivel_hurt_1"
+],
+"death": [
+"pink_snivel_death_1"
+],
+"rate": 1.0,
+"lines": {
+"pink_snivel_idle_1": "He was a lovely boss. He only hit us on Tuesdays.",
+"pink_snivel_alert_1": "Are you Gregg? You look like a Gregg!",
+"pink_snivel_attack_1": "This is for the boss!",
+"pink_snivel_hurt_1": "Oh, that's just typical!",
+"pink_snivel_death_1": "Boss? Is that you?"
+}
+},
+"pink_dribble": {
+"idle": [
+"pink_dribble_idle_1"
+],
+"alert": [
+"pink_dribble_alert_1"
+],
+"attack": [
+"pink_dribble_attack_1"
+],
+"hurt": [
+"pink_dribble_hurt_1"
+],
+"death": [
+"pink_dribble_death_1"
+],
+"rate": 1.0,
+"lines": {
+"pink_dribble_idle_1": "I'm carrying his blood. It's gone a bit thick.",
+"pink_dribble_alert_1": "Don't look at me, I'm grieving!",
+"pink_dribble_attack_1": "Have some sorrow!",
+"pink_dribble_hurt_1": "You made me spill him!",
+"pink_dribble_death_1": "Pour me... in the bag..."
+}
+},
+"pink_mope": {
+"idle": [
+"pink_mope_idle_1"
+],
+"alert": [
+"pink_mope_alert_1"
+],
+"attack": [
+"pink_mope_attack_1"
+],
+"hurt": [
+"pink_mope_hurt_1"
+],
+"death": [
+"pink_mope_death_1"
+],
+"rate": 1.0,
+"lines": {
+"pink_mope_idle_1": "This was his thigh. We were very close.",
+"pink_mope_alert_1": "Oh good. Someone to blame.",
+"pink_mope_attack_1": "Meet the boss!",
+"pink_mope_hurt_1": "Fine. I deserved that.",
+"pink_mope_death_1": "Finally."
+}
+},
+"mutant_boil": {
+"idle": [
+"mutant_boil_idle_1"
+],
+"alert": [
+"mutant_boil_alert_1"
+],
+"attack": [
+"mutant_boil_attack_1"
+],
+"hurt": [
+"mutant_boil_hurt_1"
+],
+"death": [
+"mutant_boil_death_1"
+],
+"sig_free": [
+"mutant_boil_sig_free"
+],
+"rate": 1.0,
+"lines": {
+"mutant_boil_idle_1": "Mmm, hot. It's all hot. Don't poke it.",
+"mutant_boil_alert_1": "No stick! No stick today!",
+"mutant_boil_attack_1": "Pop! Pop! Pop!",
+"mutant_boil_hurt_1": "Aah! It's leaking!",
+"mutant_boil_death_1": "Oh. That's better.",
+"mutant_boil_sig_free": "Off! The collar's off!"
+}
+},
+"mutant_paw": {
+"idle": [
+"mutant_paw_idle_1"
+],
+"alert": [
+"mutant_paw_alert_1"
+],
+"attack": [
+"mutant_paw_attack_1"
+],
+"hurt": [
+"mutant_paw_hurt_1"
+],
+"death": [
+"mutant_paw_death_1"
+],
+"sig_free": [
+"mutant_paw_sig_free"
+],
+"rate": 1.0,
+"lines": {
+"mutant_paw_idle_1": "Big hand hungry. Little hand sad.",
+"mutant_paw_alert_1": "Not back in the cage! Not back!",
+"mutant_paw_attack_1": "Big hand says no!",
+"mutant_paw_hurt_1": "Ow! Bad! Bad!",
+"mutant_paw_death_1": "Hold... my hand...",
+"mutant_paw_sig_free": "Open! Open! Now I hit everybody!"
+}
+},
+"mutant_eyes": {
+"idle": [
+"mutant_eyes_idle_1"
+],
+"alert": [
+"mutant_eyes_alert_1"
+],
+"attack": [
+"mutant_eyes_attack_1"
+],
+"hurt": [
+"mutant_eyes_hurt_1"
+],
+"death": [
+"mutant_eyes_death_1"
+],
+"sig_free": [
+"mutant_eyes_sig_free"
+],
+"rate": 1.0,
+"lines": {
+"mutant_eyes_idle_1": "I can't see you with any of these.",
+"mutant_eyes_alert_1": "Who's there? Who's there? Who's there?",
+"mutant_eyes_attack_1": "I hear your heart!",
+"mutant_eyes_hurt_1": "Not the eyes! Not any of the eyes!",
+"mutant_eyes_death_1": "It's dark. It was always dark.",
+"mutant_eyes_sig_free": "Is that the door? I smell the door!"
+}
+},
+"mutant_snout": {
+"idle": [
+"mutant_snout_idle_1"
+],
+"alert": [
+"mutant_snout_alert_1"
+],
+"attack": [
+"mutant_snout_attack_1"
+],
+"hurt": [
+"mutant_snout_hurt_1"
+],
+"death": [
+"mutant_snout_death_1"
+],
+"sig_free": [
+"mutant_snout_sig_free"
+],
+"rate": 1.0,
+"lines": {
+"mutant_snout_idle_1": "You smell like outside. Say something about outside.",
+"mutant_snout_alert_1": "Sniff, sniff! Boots! Boots!",
+"mutant_snout_attack_1": "I'll wear your ears!",
+"mutant_snout_hurt_1": "My nose! It's my best nose!",
+"mutant_snout_death_1": "Smells like... rain...",
+"mutant_snout_sig_free": "Loose! We're loose! Where's the big one sleep?"
+}
+},
+"jorg": {
+"idle": [
+"jorg_idle_1",
+"jorg_idle_2"
+],
+"alert": [
+"jorg_alert_1",
+"jorg_alert_2"
+],
+"attack": [
+"jorg_attack_1",
+"jorg_attack_2"
+],
+"hurt": [
+"jorg_hurt_1",
+"jorg_hurt_2"
+],
+"death": [
+"jorg_death_1"
+],
+"rate": 1.0,
+"lines": {
+"jorg_idle_1": "I had a mind once. Someone left the lid open.",
+"jorg_idle_2": "Stand up straight. You are about to die.",
+"jorg_alert_1": "Another thief of quiet rooms.",
+"jorg_alert_2": "Kneel, or be made shorter.",
+"jorg_attack_1": "Yield!",
+"jorg_attack_2": "To the hilt!",
+"jorg_hurt_1": "A fair touch.",
+"jorg_hurt_2": "That was my king's mail!",
+"jorg_death_1": "At last... the White Stag... opens the gate..."
+}
+},
+"ogbold": {
+"idle": [
+"ogbold_idle_1",
+"ogbold_idle_2"
+],
+"alert": [
+"ogbold_alert_1"
+],
+"attack": [
+"ogbold_attack_1"
+],
+"hurt": [
+"ogbold_hurt_1"
+],
+"death": [
+"ogbold_death_1"
+],
+"sig_hat": [
+"ogbold_sig_hat"
+],
+"rate": 1.0,
+"lines": {
+"ogbold_idle_1": "You smell that? That's me. That's breakfast.",
+"ogbold_idle_2": "I washed once. Didn't care for it.",
+"ogbold_alert_1": "Oi! Something clean's in here!",
+"ogbold_attack_1": "Breathe this!",
+"ogbold_hurt_1": "Right in the ripe bit!",
+"ogbold_death_1": "Bury me upwind.",
+"ogbold_sig_hat": "There's cheese under here. Look."
+}
+},
+"loki": {
+"idle": [
+"loki_idle_1"
+],
+"alert": [
+"loki_alert_1"
+],
+"attack": [
+"loki_attack_1"
+],
+"hurt": [
+"loki_hurt_1"
+],
+"death": [
+"loki_death_1"
+],
+"rate": 1.0,
+"lines": {
+"loki_idle_1": "In my day we were murdered properly.",
+"loki_alert_1": "What? Who? Speak up, I'll kill you.",
+"loki_attack_1": "Mind my back!",
+"loki_hurt_1": "Oh, me hip!",
+"loki_death_1": "About time. I was tired."
+}
+},
+"dreblem": {
+"idle": [
+"dreblem_idle_1"
+],
+"alert": [
+"dreblem_alert_1"
+],
+"attack": [
+"dreblem_attack_1"
+],
+"hurt": [
+"dreblem_hurt_1"
+],
+"death": [
+"dreblem_death_1"
+],
+"rate": 1.0,
+"lines": {
+"dreblem_idle_1": "I'll clean it tomorrow. I'll clean you tomorrow.",
+"dreblem_alert_1": "Oh no. Do I have to get up?",
+"dreblem_attack_1": "There. Happy now?",
+"dreblem_hurt_1": "That was my only shirt!",
+"dreblem_death_1": "Leave me here. It's comfy."
+}
+},
+"migmir": {
+"idle": [
+"migmir_idle_1"
+],
+"alert": [
+"migmir_alert_1"
+],
+"attack": [
+"migmir_attack_1"
+],
+"hurt": [
+"migmir_hurt_1"
+],
+"death": [
+"migmir_death_1"
+],
+"sig_drink": [
+"migmir_sig_drink"
+],
+"rate": 1.0,
+"lines": {
+"migmir_idle_1": "This batch has a toe in it. For body.",
+"migmir_alert_1": "Closed! We're closed! Unless you're an ingredient.",
+"migmir_attack_1": "Last orders!",
+"migmir_hurt_1": "Not the barrel arm!",
+"migmir_death_1": "Somebody... turn the tap off...",
+"migmir_sig_drink": "Ahh. Tastes like Thursday."
+}
+},
+"fimir": {
+"idle": [
+"fimir_idle_1"
+],
+"alert": [
+"fimir_alert_1"
+],
+"attack": [
+"fimir_attack_1",
+"fimir_attack_2"
+],
+"hurt": [
+"fimir_hurt_1"
+],
+"death": [
+"fimir_death_1"
+],
+"rate": 1.0,
+"lines": {
+"fimir_idle_1": "There's a good chop on you. Two, if you'd sit down.",
+"fimir_alert_1": "Fresh delivery!",
+"fimir_attack_1": "Rump!",
+"fimir_attack_2": "Rib!",
+"fimir_hurt_1": "That's my cutting hand!",
+"fimir_death_1": "Waste... not..."
+}
+},
+"batabsh": {
+"idle": [
+"batabsh_idle_1"
+],
+"alert": [
+"batabsh_alert_1"
+],
+"attack": [
+"batabsh_attack_1"
+],
+"hurt": [
+"batabsh_hurt_1"
+],
+"death": [
+"batabsh_death_1"
+],
+"rate": 1.0,
+"lines": {
+"batabsh_idle_1": "Every fish I ever ate is still with me. Here. Hold one.",
+"batabsh_alert_1": "It's got legs! Spear it before it swims!",
+"batabsh_attack_1": "Gut it!",
+"batabsh_hurt_1": "There's a bone in my bone!",
+"batabsh_death_1": "Throw me... back..."
+}
+},
+"beb": {
+"idle": [
+"beb_idle_1"
+],
+"alert": [
+"beb_alert_1"
+],
+"attack": [
+"beb_attack_1"
+],
+"hurt": [
+"beb_hurt_1"
+],
+"death": [
+"beb_death_1"
+],
+"rate": 1.0,
+"lines": {
+"beb_idle_1": "You didn't see me. Good. Keep not seeing me.",
+"beb_alert_1": "Behind you. Made you look.",
+"beb_attack_1": "Boo!",
+"beb_hurt_1": "How did you see me?",
+"beb_death_1": "Nobody... saw that... right?"
+}
+},
+"moblim": {
+"idle": [
+"moblim_idle_1"
+],
+"alert": [
+"moblim_alert_1"
+],
+"attack": [
+"moblim_attack_1"
+],
+"hurt": [
+"moblim_hurt_1"
+],
+"death": [
+"moblim_death_1"
+],
+"rate": 1.0,
+"lines": {
+"moblim_idle_1": "I'm not fat, I'm three meals ahead of you.",
+"moblim_alert_1": "Ooh! Did somebody order lunch?",
+"moblim_attack_1": "Sit on it! Sit on it!",
+"moblim_hurt_1": "You've dented the pudding!",
+"moblim_death_1": "Is there... any more... cake?"
+}
+},
+"gribbl": {
+"idle": [
+"gribbl_idle_1",
+"gribbl_idle_2"
+],
+"alert": [
+"gribbl_alert_1"
+],
+"attack": [
+"gribbl_attack_1",
+"gribbl_attack_2"
+],
+"hurt": [
+"gribbl_hurt_1"
+],
+"death": [
+"gribbl_death_1"
+],
+"sig_bless": [
+"gribbl_sig_bless"
+],
+"rate": 1.0,
+"lines": {
+"gribbl_idle_1": "The stump weeps, and I lick the bark. That's religion.",
+"gribbl_idle_2": "Shush. It's dreaming about your hair.",
+"gribbl_alert_1": "An offering! And it walked here by itself!",
+"gribbl_attack_1": "For the weeping one!",
+"gribbl_attack_2": "Root and rot!",
+"gribbl_hurt_1": "My blood is only sap!",
+"gribbl_death_1": "Water it... with me...",
+"gribbl_sig_bless": "Bless this knife, and all who sail on it."
+}
+},
+"heribotte": {
+"idle": [
+"heribotte_idle_1"
+],
+"alert": [
+"heribotte_alert_1"
+],
+"attack": [
+"heribotte_attack_1"
+],
+"hurt": [
+"heribotte_hurt_1"
+],
+"death": [
+"heribotte_death_1"
+],
+"rate": 1.0,
+"lines": {
+"heribotte_idle_1": "I've got two teeth left. They're both for you.",
+"heribotte_alert_1": "Hello, dearie. Mind the hole.",
+"heribotte_attack_1": "Come to granny!",
+"heribotte_hurt_1": "Cheeky!",
+"heribotte_death_1": "Well. That was... a long one."
+}
+},
+"lob": {
+"idle": [
+"lob_idle_1"
+],
+"alert": [
+"lob_alert_1"
+],
+"attack": [
+"lob_attack_1",
+"lob_attack_2"
+],
+"hurt": [
+"lob_hurt_1"
+],
+"death": [
+"lob_death_1"
+],
+"rate": 1.0,
+"lines": {
+"lob_idle_1": "This one's Nib. This one's Stabby. This one's for company.",
+"lob_alert_1": "Pick a knife! Any knife!",
+"lob_attack_1": "That's Nib!",
+"lob_attack_2": "And that's Stabby!",
+"lob_hurt_1": "You bent one!",
+"lob_death_1": "Put the sharp ones... in with me..."
+}
+},
+"sob": {
+"idle": [
+"sob_idle_1"
+],
+"alert": [
+"sob_alert_1"
+],
+"attack": [
+"sob_attack_1"
+],
+"hurt": [
+"sob_hurt_1"
+],
+"death": [
+"sob_death_1"
+],
+"rate": 1.0,
+"lines": {
+"sob_idle_1": "My sister says I'm not here. So who's this?",
+"sob_alert_1": "Mine! Mine! I found it in my head!",
+"sob_attack_1": "Stop having a face!",
+"sob_hurt_1": "I felt that yesterday!",
+"sob_death_1": "Oh. There I am."
+}
+},
+"meribolle": {
+"idle": [
+"meribolle_idle_1"
+],
+"alert": [
+"meribolle_alert_1"
+],
+"attack": [
+"meribolle_attack_1"
+],
+"hurt": [
+"meribolle_hurt_1"
+],
+"death": [
+"meribolle_death_1"
+],
+"rate": 1.0,
+"lines": {
+"meribolle_idle_1": "We had such lovely plagues when I was a girl.",
+"meribolle_alert_1": "Oh! You look like somebody we ate.",
+"meribolle_attack_1": "Just like old times!",
+"meribolle_hurt_1": "They don't stab like they used to.",
+"meribolle_death_1": "I remember this bit."
+}
+},
+"jandly": {
+"idle": [
+"jandly_idle_1"
+],
+"alert": [
+"jandly_alert_1"
+],
+"attack": [
+"jandly_attack_1"
+],
+"hurt": [
+"jandly_hurt_1"
+],
+"death": [
+"jandly_death_1"
+],
+"sig_betray": [
+"jandly_sig_betray"
+],
+"rate": 1.0,
+"lines": {
+"jandly_idle_1": "The sack's packed. I'm only saying. It's packed.",
+"jandly_alert_1": "Not me! They went that way! They're all in hats!",
+"jandly_attack_1": "Nothing personal!",
+"jandly_hurt_1": "I was on your side! Since just now!",
+"jandly_death_1": "I should've left... Tuesday...",
+"jandly_sig_betray": "The door's open and Grimm's asleep. You didn't hear it from me."
+}
+},
+"krob": {
+"idle": [
+"krob_idle_1"
+],
+"alert": [
+"krob_alert_1"
+],
+"hurt": [
+"krob_hurt_1"
+],
+"sig_flee": [
+"krob_sig_flee"
+],
+"sig_throw": [
+"krob_sig_throw"
+],
+"sig_burp": [
+"krob_sig_burp"
+],
+"rate": 1.0,
+"lines": {
+"krob_idle_1": "I can do the whole alphabet. In burps.",
+"krob_alert_1": "You're really tall and really ugly!",
+"krob_hurt_1": "Ow! I'm telling!",
+"krob_sig_flee": "Run away! Run away! Ha ha!",
+"krob_sig_throw": "Eat mud!",
+"krob_sig_burp": "Better out than in."
+}
+},
+"grobe": {
+"idle": [
+"grobe_idle_1"
+],
+"alert": [
+"grobe_alert_1"
+],
+"hurt": [
+"grobe_hurt_1"
+],
+"sig_flee": [
+"grobe_sig_flee"
+],
+"sig_throw": [
+"grobe_sig_throw"
+],
+"rate": 1.0,
+"lines": {
+"grobe_idle_1": "I dropped my beetle down the hole.",
+"grobe_alert_1": "I want to go home. This is home. I want a different one.",
+"grobe_hurt_1": "That's not fair!",
+"grobe_sig_flee": "Mum! Mum! Muuum!",
+"grobe_sig_throw": "Leave us alone!"
+}
+},
+"horiddle": {
+"idle": [
+"horiddle_idle_1"
+],
+"alert": [
+"horiddle_alert_1"
+],
+"hurt": [
+"horiddle_hurt_1"
+],
+"sig_flee": [
+"horiddle_sig_flee"
+],
+"sig_candle": [
+"horiddle_sig_candle"
+],
+"rate": 1.0,
+"lines": {
+"horiddle_idle_1": "I hold the candle. I choose who gets the dark.",
+"horiddle_alert_1": "I told the stump your name.",
+"horiddle_hurt_1": "You'll dream about me for that.",
+"horiddle_sig_flee": "It will find you. It finds everybody.",
+"horiddle_sig_candle": "Shall I blow it out?"
+}
+},
+"sagglow": {
+"idle": [
+"sagglow_idle_1"
+],
+"alert": [
+"sagglow_alert_1"
+],
+"hurt": [
+"sagglow_hurt_1"
+],
+"sig_flee": [
+"sagglow_sig_flee"
+],
+"sig_gift": [
+"sagglow_sig_gift"
+],
+"rate": 1.0,
+"lines": {
+"sagglow_idle_1": "Are you lost? I've got half a biscuit.",
+"sagglow_alert_1": "Shh. They're all asleep. Go round the left.",
+"sagglow_hurt_1": "Please don't!",
+"sagglow_sig_flee": "I won't tell! I promise!",
+"sagglow_sig_gift": "Here. It's a good hat. You need it more."
+}
+},
+"bozurah": {
+"idle": [
+"bozurah_idle_1"
+],
+"alert": [
+"bozurah_alert_1"
+],
+"hurt": [
+"bozurah_hurt_1"
+],
+"death": [
+"bozurah_death_1"
+],
+"sig_welcome": [
+"bozurah_sig_welcome"
+],
+"sig_forbid": [
+"bozurah_sig_forbid"
+],
+"rate": 1.0,
+"lines": {
+"bozurah_idle_1": "Naturally I was taller in life.",
+"bozurah_alert_1": "Behold! No, not there. Here. Behold me.",
+"bozurah_hurt_1": "You cannot stab a reputation!",
+"bozurah_death_1": "I am not fading. You are.",
+"bozurah_sig_welcome": "Welcome, small guest, to the house of Bozurah the Magnificent.",
+"bozurah_sig_forbid": "I forbid it! Whatever it was. Forbidden!"
+}
+},
+"kezek": {
+"idle": [
+"kezek_idle_1",
+"kezek_idle_2"
+],
+"alert": [
+"kezek_alert_1"
+],
+"hurt": [
+"kezek_hurt_1"
+],
+"death": [
+"kezek_death_1"
+],
+"sig_burp": [
+"kezek_sig_burp"
+],
+"rate": 1.0,
+"lines": {
+"kezek_idle_1": "Kezek.",
+"kezek_idle_2": "Kezek! Kezek.",
+"kezek_alert_1": "Kezek?",
+"kezek_hurt_1": "Kez!",
+"kezek_death_1": "Kezeeek.",
+"kezek_sig_burp": "Keee zek!"
+}
+},
+"face_codger": {
+"idle": [
+"face_codger_idle_1",
+"face_codger_idle_2"
+],
+"hurt": [
+"face_codger_hurt_1"
+],
+"sig_laugh": [
+"face_codger_sig_laugh"
+],
+"sig_take": [
+"face_codger_sig_take"
+],
+"sig_fade": [
+"face_codger_sig_fade"
+],
+"rate": 1.0,
+"lines": {
+"face_codger_idle_1": "I was a big oak's knee, once. Long story. Sit.",
+"face_codger_idle_2": "Got a coin? Gold rots so nicely.",
+"face_codger_hurt_1": "Leave my nose! It took a century!",
+"face_codger_sig_laugh": "Ha ha! Oh, my sap.",
+"face_codger_sig_take": "Mmm. That's a proper old penny.",
+"face_codger_sig_fade": "Off you go. I'm growing."
+}
+},
+"face_pipsqueak": {
+"idle": [
+"face_pipsqueak_idle_1",
+"face_pipsqueak_idle_2"
+],
+"hurt": [
+"face_pipsqueak_hurt_1"
+],
+"sig_laugh": [
+"face_pipsqueak_sig_laugh"
+],
+"sig_take": [
+"face_pipsqueak_sig_take"
+],
+"sig_fade": [
+"face_pipsqueak_sig_fade"
+],
+"rate": 1.0,
+"lines": {
+"face_pipsqueak_idle_1": "Ask me something! Ask me! I don't know anything!",
+"face_pipsqueak_idle_2": "They put me lowest because I bite worms.",
+"face_pipsqueak_hurt_1": "Ouch! Bully!",
+"face_pipsqueak_sig_laugh": "Hee hee! He fell for it!",
+"face_pipsqueak_sig_take": "Shiny! Shiny in my tummy!",
+"face_pipsqueak_sig_fade": "Bye! Bye! Come back! Bye!"
+}
+},
+"face_dandy": {
+"idle": [
+"face_dandy_idle_1",
+"face_dandy_idle_2"
+],
+"hurt": [
+"face_dandy_hurt_1"
+],
+"sig_laugh": [
+"face_dandy_sig_laugh"
+],
+"sig_take": [
+"face_dandy_sig_take"
+],
+"sig_fade": [
+"face_dandy_sig_fade"
+],
+"rate": 1.0,
+"lines": {
+"face_dandy_idle_1": "Moss is very in, this century.",
+"face_dandy_idle_2": "Admire the left side. The right has beetles.",
+"face_dandy_hurt_1": "Not the profile!",
+"face_dandy_sig_laugh": "Ha! Exquisite. Do fall over again.",
+"face_dandy_sig_take": "For me? You have almost got taste.",
+"face_dandy_sig_fade": "I shall withdraw. Try to cope."
+}
+}
+},
+"gore": {
+"blade_flesh": [
+"blade_flesh_1",
+"blade_flesh_2",
+"blade_flesh_3",
+"blade_flesh_4"
+],
+"blade_bone": [
+"blade_bone_1",
+"blade_bone_2",
+"blade_bone_3"
+],
+"blade_wood": [
+"blade_wood_1",
+"blade_wood_2"
+],
+"blade_chitin": [
+"blade_chitin_1",
+"blade_chitin_2"
+],
+"blunt_flesh": [
+"blunt_flesh_1",
+"blunt_flesh_2",
+"blunt_flesh_3"
+],
+"stab": [
+"stab_1",
+"stab_2"
+],
+"sever": [
+"sever_1",
+"sever_2",
+"sever_3"
+],
+"limb_thud": [
+"limb_thud_1",
+"limb_thud_2",
+"limb_thud_3"
+],
+"gib_splat": [
+"gib_splat_1",
+"gib_splat_2",
+"gib_splat_3",
+"gib_splat_4"
+],
+"blood_spray": [
+"blood_spray_1",
+"blood_spray_2"
+],
+"blood_drip": [
+"blood_drip_1",
+"blood_drip_2",
+"blood_drip_3"
+],
+"guts_slide": [
+"guts_slide"
+],
+"bone_snap": [
+"bone_snap_1",
+"bone_snap_2",
+"bone_snap_3"
+],
+"neck_snap": [
+"neck_snap"
+],
+"sword_swing": [
+"sword_swing_1",
+"sword_swing_2",
+"sword_swing_3"
+],
+"heavy_swing": [
+"heavy_swing_1",
+"heavy_swing_2"
+],
+"sword_clash": [
+"sword_clash_1",
+"sword_clash_2",
+"sword_clash_3"
+],
+"block_shield": [
+"block_shield_1",
+"block_shield_2"
+],
+"parry_ring": [
+"parry_ring"
+],
+"bow_draw": [
+"bow_draw"
+],
+"bow_shot": [
+"bow_shot"
+],
+"arrow_hit": [
+"arrow_hit_1",
+"arrow_hit_2"
+],
+"impale": [
+"impale"
+],
+"fire_catch": [
+"fire_catch"
+],
+"body_fall": [
+"body_fall_1",
+"body_fall_2",
+"body_fall_3"
+],
+"chain_whip": [
+"chain_whip"
+],
+"heartbeat_loop": [
+"heartbeat_loop"
+],
+"adrenaline": [
+"adrenaline"
+]
+}
+}
