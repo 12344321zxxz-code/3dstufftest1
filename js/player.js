@@ -73,7 +73,9 @@ export class Player {
       if (t >= 1) { this.mantle = null; this.mode = 'walk'; let q = 0; while (q < 2 && !this.phys.free(p.x, p.y, p.z, H[q])) q++; this.setStance(q, true); this.grounded = true; } this.sync(); this.updateCamera(dt, 0); return;
     }
     const wat = g.water?.at(p.x, p.z, p.y), depth = wat ? wat.y - p.y : 0; this.depth = depth;
-    const climb = this.noClimb <= 0 && g.triggers?.climbAt(this);
+    let climb = this.noClimb <= 0 && g.triggers?.climbAt(this);
+    // stepping into the hole from the glade means falling in, like Alice. The root ladder only grabs you once you have been at the bottom
+    if (this.grounded) { if (p.y > 5.5) this.fromTop = true; else if (p.y < 1) this.fromTop = false; } if (climb?.shaft && this.fromTop && this.mode !== 'climb') climb = null;
     if (I.jump && !this.jumpWas) this.jumpBuf = .14; this.jumpWas = I.jump; this.jumpBuf -= dt;
     // ---------------------------------------------------------------- what are we doing
     if (climb && (this.mode === 'climb' || (!this.grounded && v.y < .5) || (f > 0 && this.pitch > .2) || (f > 0 && climb.wall && this.blockT > .12))) { if (this.mode !== 'climb') { this.mode = 'climb'; if (p.y > climb.top - 1.2) this.climbDown = true; if (climb.shaft) g.ui?.hint(this.climbDown ? 'S climbs down, W climbs up, Space lets go' : 'W climbs up, S climbs down', 4); g.audio?.play(['rope_creak', 'roots_rustle', 'climb'], p, .5); } }
@@ -86,7 +88,7 @@ export class Player {
       if (f <= 0 || this.pitch > .6) this.climbDown = false; const down = this.pitch < -.45 || this.climbDown, k = f * (down ? -1 : 1); let vy = k > 0 ? 1.7 : k < 0 ? -2.2 : 0; if (this.grounded && vy < 0 && this.phys.ground(p.x, p.y + .2, p.z, .34)) { this.mode = 'walk'; this.noClimb = .5; }
       v.x += ((s * cos) * .9 - v.x) * damp(10, dt); v.z += ((-s * sin) * .9 - v.z) * damp(10, dt); v.x += (climb.x - p.x) * dt * 6; v.z += (climb.z - p.z) * dt * 6; v.y += (vy - v.y) * damp(12, dt); snap = false; this.fallV = 0;
       this.climbD = (this.climbD || 0) + Math.abs(v.y) * dt; if (this.climbD > .55) { this.climbD = 0; g.audio?.play(['climb', 'roots_rustle', 'rope_creak'], p, .35); }
-      if (vy > 0 && p.y > climb.top - .25) { const d = this.forward(); if (this.tryMantle(d.x, d.z, 1.6) || this.tryMantle(-d.x, -d.z, 1.6) || this.tryMantle(-d.z, d.x, 1.6) || this.tryMantle(d.z, -d.x, 1.6)) { this.noClimb = 1.2; return; } }
+      if (p.y > climb.top - .8) this.fromTop = false; if (vy > 0 && p.y > climb.top - .25) { const d = this.forward(); if (this.tryMantle(d.x, d.z, 1.6) || this.tryMantle(-d.x, -d.z, 1.6) || this.tryMantle(-d.z, d.x, 1.6) || this.tryMantle(d.z, -d.x, 1.6)) { this.noClimb = 1.2; return; } }
       if (this.jumpBuf > 0) { this.jumpBuf = 0; this.mode = 'walk'; this.noClimb = .9; const d = this.forward(); v.set(d.x * 1.8, 1.5, d.z * 1.8); }
     } else if (this.mode === 'swim') {
       const c = g.water.flow(p.x, p.z, wat), k = I.run ? 2.9 : 2.1, tx = fx * k + c.x, tz = fz * k + c.z; v.x += (tx - v.x) * damp(2.6, dt); v.z += (tz - v.z) * damp(2.6, dt); const target = wat.y - 1.36 + Math.sin(g.time * 1.4) * .035; v.y += ((target - p.y) * 3.2 - v.y) * damp(4, dt); snap = false; this.fallV = 0;

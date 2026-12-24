@@ -35,11 +35,20 @@ async function b64(t) {
   return out.buffer;
 }
 
+// Optional bundles (made by tools/make_site.sh): assets/pack.json = {"packs":["pack/0.json",..],"files":{"tex/x.webp":[pack,offset,length]}}
+let packP = null; const packs = [];
+export async function fileBlob(path) {
+  packP ??= fetch(ASSETS + 'pack.json' + V).then(r => r.ok ? r.json() : null).catch(() => null);
+  const idx = params.has('nopack') ? null : await packP, e = idx?.files[path], mime = /webp$/.test(path) ? 'image/webp' : /png$/.test(path) ? 'image/png' : 'audio/mpeg';
+  if (e) { const buf = await (packs[e[0]] ??= bin(ASSETS + idx.packs[e[0]])); if (buf) return new Blob([new Uint8Array(buf, e[1], e[2])], { type: mime }); }
+  const r = await fetch(ASSETS + path + V); if (!r.ok) throw new Error(path + ' ' + r.status); return r.blob();
+}
+
 let bitmapOpts = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
 /** picture -> texture, top row = v 0 (flipY off everywhere; uv decoding flips v instead) */
 export async function image(url) {
-  const r = await fetch(url + V); if (!r.ok) throw new Error(url + ' ' + r.status);
-  const blob = await r.blob();
+  let blob; if (url.startsWith(ASSETS + 'tex/')) blob = await fileBlob(url.slice(ASSETS.length));
+  else { const r = await fetch(url + V); if (!r.ok) throw new Error(url + ' ' + r.status); blob = await r.blob(); }
   if (bitmapOpts && self.createImageBitmap) { try { return await createImageBitmap(blob, bitmapOpts); } catch (e) { bitmapOpts = null; } }
   const im = new Image(); im.src = URL.createObjectURL(blob); await im.decode(); URL.revokeObjectURL(im.src); return im;
 }

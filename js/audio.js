@@ -1,5 +1,5 @@
 // WebAudio: positional loops, per-area beds, one-shots with a stone echo. Missing files get a small synthesised stand-in or silence.
-import { ASSETS } from './loader.js';
+import { fileBlob } from './loader.js';
 import { clamp, rand, damp, smooth } from './util.js';
 
 const STEP = { stone: 'step_stone', dirt: 'step_dirt', sand: 'step_sand', wood: 'step_wood', metal: 'step_metal', wet: 'step_wet', foliage: 'step_foliage', cloth: 'step_cloth', glass: 'step_glass', ceramic: 'step_glass', bone: 'step_wood' };
@@ -19,7 +19,7 @@ export class Audio {
   }
   impulse(sec) { const x = this.ctx, n = x.sampleRate * sec | 0, b = x.createBuffer(2, n, x.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n, k = .5 * Math.exp(-3.2 * t) + .02; lp += ((Math.random() * 2 - 1) - lp) * k; d[i] = lp * Math.exp(-5.2 * t) * (i < 300 ? i / 300 : 1); } for (const [ms, a] of [[17, .5], [29, .36], [43, .3], [71, .2]]) d[(ms + c * 3) * x.sampleRate / 1000 | 0] += a; } return b; }
   async load(name) {
-    if (this.buf.has(name)) return this.buf.get(name); const d = this.defs[name]; if (!d || !this.ctx) return null; const p = Promise.all((d.files || []).map(async f => { try { const r = await fetch(ASSETS + (f.includes('/') ? f : 'audio/' + f)); if (!r.ok) throw r.status; return await this.ctx.decodeAudioData(await r.arrayBuffer()); } catch { return null; } })).then(a => { a = a.filter(Boolean); this.buf.set(name, a); return a; }); this.buf.set(name, p); return p;
+    if (this.buf.has(name)) return this.buf.get(name); const d = this.defs[name]; if (!d || !this.ctx) return null; const p = Promise.all((d.files || []).map(async f => { try { const r = await fileBlob(f.includes('/') ? f : 'audio/' + f); return await this.ctx.decodeAudioData(await r.arrayBuffer()); } catch { return null; } })).then(a => { a = a.filter(Boolean); this.buf.set(name, a); return a; }); this.buf.set(name, p); return p;
   }
   setVolume(v) { this.vol = v; if (this.master) this.master.gain.value = v; }
   setMuted(m) { if (this.master) this.master.gain.setTargetAtTime(m ? this.vol * .15 : this.vol, this.ctx.currentTime, .15); }
