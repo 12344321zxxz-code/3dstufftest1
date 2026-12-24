@@ -206,6 +206,10 @@ def ribs(c,amt=.006,lo=.02,hi=.98,pitch=.030,spine=.006,belly=0.):
 def soft(p,c,size,r,amt=.6):
     """takes back part of the dark gaps between the scales of reptile_skin(size=..)"""
     sz=size*c.H/1.75; f1,f2,_=worley(p/sz+.18*np.stack([noise3(p/sz*.5+o) for o in(1,5,9)],1)); g1,g2,_=worley(p/(sz*.46)); f=(.62+.38*np.clip((f2-f1)*2.6,0,1))*(.90+.10*np.clip((g2-g1)*2.6,0,1)); return r*((1-amt+amt*f)/f*(1-.12*amt))[:,None]
+def scutes(c,p,n,r,belly,warmc,seed=0,amt=.9,rows=30,wide=.115):
+    """one broad curved plate per row down the throat, chest and belly like a snake, over the brick pattern of reptile_skin"""
+    H=c.H/1.75; q=(p-c.h('hips'))/H; x=np.abs(q[:,0]); b=step(-.10,.0,q[:,1])*step(.62,.52,q[:,1])*step(.10,.60,n[:,2]-.35*np.abs(n[:,0])+.12*nz(p,8/H,seed))*step(.178,.120,x)
+    y=(q[:,1]*rows+4.2*x*x/wide*.9+.22*nz(p,7/H,seed+7))%1; e=step(0,.10,y); lit=step(.55,1.,y); t=mix(belly,warmc,np.clip(.25+.9*nz(p,6/H,seed+8),0,1)*.6); t=t*(.90+.16*nz(p,40/H,seed+3))[:,None]*(.55+.40*e+.14*lit)[:,None]*(1-.25*step(.06,.12,x)*(.5+.5*np.sin(x*150)))[:,None]; return mix(r,t,b*amt)
 def loft(secs,n=10):
     """closed skin over sections (centre, half axis u, half axis v)"""
     M=Mesh(); a=np.linspace(0,2*np.pi,n,endpoint=False); V=[A(o)+np.outer(np.cos(a),u)+np.outer(np.sin(a),v) for o,u,v in secs]; F=[]; m=len(V)
@@ -252,7 +256,7 @@ def nancy_fingers():
     def ex(p,n,q,r,g):
         bk=step(.35,-.5,n[:,2]); r=mix(r,'#6d5f80',bk*np.clip(.5+.9*nz(p,6,41),0,1)*.55); v=np.maximum(vein(p,4.2,.045,2),.6*vein(p,10,.06,7)); r=mix(r,'#3f5a96',np.clip(v,0,1)*.60*(1-.5*bk)); r=warm(p,c,r,'#a83a48',.70); a=(p-w.at(0,.118,.07))/w.k
         for m in (1,-1): r=mix(r,'#a03444',step(2.4,1.1,np.linalg.norm(p-w.eye(m),axis=1)/(w.er*w.k))*.8)
-        r=soft(p,c,.0075,r,.35); r=mix(r,'#b85862',step(.10,.20,a[:,2])*.6); r=mix(r,'#5a4c2c',step(.28,.6,nz(p,20,4)-.5*q.cav)*.5); r=mix(r,'#4c3c26',step(.45,.0,p[:,1])*.55*np.clip(.6+nz(p,14,6),0,1)); return r,g
+        r=scutes(c,p,n,soft(p,c,.0075,r,.35),'#d8c0ae','#b88a8c',11,.65,34); r=mix(r,'#b85862',step(.10,.20,a[:,2])*.6); r=mix(r,'#5a4c2c',step(.28,.6,nz(p,20,4)-.5*q.cav)*.5); r=mix(r,'#4c3c26',step(.45,.0,p[:,1])*.55*np.clip(.6+nz(p,14,6),0,1)); return r,g
     P,Bm=reptile_skin(c,'#c9aeb0','#e2ccb6','#7a5f70','#c98a84',lip='#a03e4c',size=.0075,seed=11,wet=.40,bands=.35,extra=ex); c.parts[0].update(paint=P,bump=lambda p:Bm(p)*.55,photok=.45,shade=1.)
     fangs(c,w,44,(.008,.012),r=.0032,col_=('#e0d2a8','#6a4a28'),seed=3,big=(.02,.10,1.7)); maw(c,w,('#b84a5c','#4a1420'),r=.011,u=.9); eyes(c,w,iris='#e2455e',white='#d8a8a0',pupil='round',psize=.24,isize=.80,glow=.3,veins=1.)
     cc=('#b04a5a','#dcc0b4'); crest(c,w,[.055,.020,-.020,-.058],[.05,.12,.19,.21,.19,.15,.11,.07],cc,r=.0070,lean=(0,.05,-.55),nape=(1.0,.75,.45,.12),seed=8); armcomb(c,[.05,.09,.12,.13,.11,.08,.05],cc,r=.0046,seed=3); armcomb(c,[.03,.06,.07,.05],cc,r=.004,bone='uparm_',to='forearm_',seed=9,u=(.4,.92))
@@ -288,7 +292,7 @@ def tomfool():
     from creatures.heads import reptile_skin,fangs
     wart=lambda p:step(.42,.16,worley(p/.052+3)[0])
     def ex(p,n,q,r,g):
-        b=step(.45,-.35,n[:,2]-.25*np.abs(n[:,0])); f1,f2,i=worley(p/.105+.25*np.stack([noise3(p*9+o) for o in(2,6,8)],1)); e=f1; ro=step(.52,.44,e)*(1-step(.30,.22,e)*.65); r=soft(p,c,.0125,r,.62); r=mix(r,'#26200f',ro*np.clip(b+.25,0,1)*.80); r=mix(r,'#a86a28',step(.24,.16,e)*b*.5)
+        b=step(.45,-.35,n[:,2]-.25*np.abs(n[:,0])); f1,f2,i=worley(p/.105+.25*np.stack([noise3(p*9+o) for o in(2,6,8)],1)); e=f1; ro=step(.52,.44,e)*(1-step(.30,.22,e)*.65); r=scutes(c,p,n,soft(p,c,.0125,r,.62),'#b0a066','#7a5a2c',21); r=mix(r,'#26200f',ro*np.clip(b+.25,0,1)*.80); r=mix(r,'#a86a28',step(.24,.16,e)*b*.5)
         W_=wart(p)*step(-.25,.25,nz(p,5,2)+.25-.6*n[:,2]); r=mix(r,'#b8a050',W_*.55); r=mix(r,'#8a3a20',W_*step(.2,.05,worley(p/.052+3)[0])*.7); r=warm(p,c,r,'#8a4a28',.55); a=(p-w.at(0,.118,.07))/w.k; r=lids(p,w,r,'#1e180c'); L_=step(.016,.006,np.abs((p[:,1]-w.at(0,.044,0)[1])/w.k)+.4*np.clip(-(a[:,2]),0,1)); r=mix(r,'#7a2c30',L_*step(-.10,-.02,a[:,2])*.55)
         r=mix(r,'#3a2c18',step(.40,.0,p[:,1])*.6*np.clip(.6+nz(p,14,6),0,1)); return r,np.clip(g+.25*W_,0,.9)
     P,Bm=reptile_skin(c,'#686a34','#a89a62','#22240f','#8a5c2c',lip='#7a3030',size=.0125,seed=21,wet=.45,bands=.25,extra=ex); c.parts[0].update(paint=P,bump=Bm,photok=.3,shade=1.)
@@ -328,7 +332,7 @@ def tomfool():
 # ================================================================== the pink strangers
 def pinkskin(c,back,belly,dark,warmc,lip,size,seed,extra,wet=.45,bands=.4,gap=.45,bump=.7,photok=.4):
     from creatures.heads import reptile_skin
-    P,Bm=reptile_skin(c,back,belly,dark,warmc,lip=lip,size=size,seed=seed,wet=wet,bands=bands,extra=lambda p,n,q,r,g:extra(p,n,q,soft(p,c,size,r,gap),g)); c.parts[0].update(paint=P,bump=lambda p:Bm(p)*bump,photok=photok,shade=1.); return P
+    P,Bm=reptile_skin(c,back,belly,dark,warmc,lip=lip,size=size,seed=seed,wet=wet,bands=bands,extra=lambda p,n,q,r,g:extra(p,n,q,scutes(c,p,n,soft(p,c,size,r,gap),belly,warmc,seed),g)); c.parts[0].update(paint=P,bump=lambda p:Bm(p)*bump,photok=photok,shade=1.); return P
 def pink_snivel():
     """book: one of the snivelling pink troglodytes who look for Old Gregg because he murdered their boss. Ours: the youngest. A long soft nose that never stops running, wrapped in a dead aunt's blanket, handkerchief always in the hand; the skin comes off in sheets because it scratches"""
     c=Creature('pink_snivel','Pink Snivel','trogs','wandering',7,note='Snivelling pink troglodyte with a nose that never stops running. Wants Old Gregg dead.',weapon='claws',mass=55,tex=2048)
@@ -348,12 +352,12 @@ def pink_snivel():
         o=w.at(m*.019,.020,.232); c.bone('snot_'+'lr'[m<0],'head',o,o-[0,L_,0],.008,spring=(.25,.12,1.),skin=False); y_=np.linspace(0,1,9); c.mesh('snot_'+'lr'[m<0],tube('x',[o+A([.002*math.sin(v*9),.008-v*L_,0]) for v in y_],[.0062,.0045,.0032,.0026,.0024,.0028,.0044,.0068,.0040],7),lambda p,n,k:(mix('#c0c468','#7c8a34',.5+nz(p,60)),.8),rigid='snot_'+'lr'[m<0],dens=1.3)
     # blanket round the shoulders, cut from the body, pinned with a bone
     xs=c.h('uparm_l')[0]+.020; cy=c.t('chest')[1]; bl=lambda p,n,k:(lambda t:(mix(mix(t,'#a8a060',step(.12,.4,nz(p,11,3))*step(.0,.1,n[:,2])*.45),'#33281c',np.clip(step(.05,.5,nz(p,7,8))*.4+.7*step(cy-.30,cy-.52,p[:,1]),0,.85)),.09))(photo(p,n,'cloth_tweed',.32)*mix('#e2d0b0','#7c6a6e',(np.sin(p[:,1]*95+2*noise3(p*4))>.55)*1.))
-    dress(c,'blanket',lambda p,n,g:np.minimum(np.minimum(cy+.050-.05*step(-.02,.12,n[:,2])-p[:,1],p[:,1]-(cy-.34-.12*step(.2,-.4,n[:,2])+.05*noise3(p*[22,3,22]))),np.minimum(xs-np.abs(p[:,0]-.02)+.05*noise3(p*[3,16,16]),.02+np.abs(p[:,0])*.9-.10*step(.2,.7,n[:,2])*step(cy-.02,cy-.25,p[:,1]))),off=.024,push=lambda p,n:.030*step(cy-.05,cy-.40,p[:,1])*(1+.6*np.sin(np.arctan2(p[:,0],p[:,2]-c.h('chest')[2])*9)),paint=bl,smooth=5,sub=0)
+    dress(c,'blanket',lambda p,n,g:np.minimum(np.minimum(cy+.050-.05*step(-.02,.12,n[:,2])-p[:,1],p[:,1]-(cy-.34-.12*step(.2,-.4,n[:,2])+.05*noise3(p*[22,3,22]))),np.minimum(np.minimum((.4-g(['head','jaw']))*.2,xs-np.abs(p[:,0]-.02))+.05*noise3(p*[3,16,16]),.02+np.abs(p[:,0])*.9-.10*step(.2,.7,n[:,2])*step(cy-.02,cy-.25,p[:,1]))),off=.024,push=lambda p,n:.030*step(cy-.05,cy-.40,p[:,1])*(1+.6*np.sin(np.arctan2(p[:,0],p[:,2]-c.h('chest')[2])*9)),paint=bl,smooth=5,sub=0)
     hy=c.h('hips')[1]; dress(c,'smalls',trunks(c,lambda p:hy+.035+.01*np.sin(p[:,0]*30),lambda p:hy-.15-.05*np.sign(p[:,0])),off=.011,paint=lambda p,n,k:(mix(photo(p,n,'cloth_linen',.3)*A([.86,.80,.70]),'#4a3a20',step(.0,.5,nz(p,8,4)-.3*k.cav)*.7),.08))
-    o,ax,f=c.grip('r'); ax=ax if ax[1]>0 else -ax; s_=np.cross(ax,f); hk=lambda p,n,k:(mix(photo(p,n,'cloth_linen',.2)*A([.98,.94,.86]),'#98983c',step(-.05,.30,nz(p,26,5))*.7),.25)
+    o,ax,f=c.grip('r'); ax=ax if ax[1]>0 else -ax; s_=np.cross(ax,f); hk=lambda p,n,k:(mix(photo(p,n,'cloth_linen',.2)*A([.98,.94,.86]),'#98983c',step(.05,.40,nz(p,18,5))*.7)*1.15,.25)
     M=Mesh(); g_=np.random.default_rng(3)
     for sg in (1,-1):
-        e=[o+ax*sg*.045]+[o+ax*sg*(.10+.012*math.sin(j*2.1))+f*(j-3)*.020+s_*.012*math.sin(j*1.9) for j in range(7)]
+        e=[o+ax*sg*.045]+[o+ax*sg*(.17+.02*math.sin(j*2.1))+f*(j-3)*.034+s_*.020*math.sin(j*1.9) for j in range(7)]
         for j in range(1,7): M+=flat([e[0]+f*(j-3.5)*.004,e[j],e[j+1]])
     c.mesh('hanky',M,hk,rigid='hand_r',dens=1.6)
     c.std_cuts(waist=True,hands=True); c.cut('tail','tail1',.5)
@@ -416,8 +420,8 @@ def pink_mope():
     # black lace mourning cape and hanging skirt
     hy=c.h('hips')[1]; cy=c.t('chest')[1]; lc=lambda p,n,k:(mix(photo(p,n,'cloth_black_lace',.30)*A([1.0,.88,1.05]),'#4a4038',np.clip(step(.1,.5,nz(p,8,3))*.45,0,1)),.10)
     xs=c.h('uparm_l')[0]+.045; zv=w.at(0,0,.018)[2]; yv=w.at(0,.045,0)[1]
-    dress(c,'veil',lambda p,n,g:np.where(p[:,1]>c.t('neck')[1]-.02,np.minimum(zv-p[:,2]-.25*np.clip(yv-p[:,1],0,1),9)+.010*noise3(p*40),np.minimum(np.minimum(p[:,1]-(cy-.30-.20*step(.3,-.4,n[:,2])+.045*noise3(p*[24,3,24])+.012*np.sin(np.arctan2(p[:,0],p[:,2])*40)),xs-np.abs(p[:,0]+.05)+.02*noise3(p*[3,22,22])+.05*(p[:,0]<0)),.02+np.abs(p[:,0])*.8-.09*step(.2,.7,n[:,2])*step(cy-.0,cy-.25,p[:,1]))),off=.020,push=lambda p,n:.026*step(cy-.05,cy-.38,p[:,1])*(1+.7*np.sin(np.arctan2(p[:,0],p[:,2]-c.h('chest')[2])*11))+.012*step(yv+.02,yv-.10,p[:,1])*step(cy-.1,cy+.05,p[:,1]),paint=lc,smooth=5)
-    dress(c,'skirt',lambda p,n,g:np.minimum(hy+.05-p[:,1],p[:,1]-(hy-.60+.05*noise3(p*[30,3,30])+.10*np.sin(np.arctan2(p[:,0],p[:,2])*3))),off=.003,group='f_helper-skirt',push=lambda p,n:-.010+.014*np.sin(np.arctan2(p[:,0],p[:,2])*15)*np.clip((hy-p[:,1])*4,0,1),paint=lambda p,n,k:(mix(photo(p,n,'cloth_tweed',.35)*A([.42,.36,.42]),'#4a3a26',np.clip(step(hy-.25,hy-.60,p[:,1])*.7+.4*step(.1,.5,nz(p,8,3)),0,.85)),.07),sub=1); cord(c,'belt',c.h('hips')+[0,.05,0],.018,.17,.004,['hips','spine'],r=.009,cols=('#5a4630','#1c120a'))
+    dress(c,'veil',lambda p,n,g:np.where(p[:,1]>c.t('neck')[1]-.02,np.minimum(zv-p[:,2]-.25*np.clip(yv-p[:,1],0,1),9)+.010*noise3(p*40),np.minimum(np.minimum((.45-g(['head','jaw']))*.2,p[:,1]-(cy-.30-.20*step(.3,-.4,n[:,2])+.045*noise3(p*[24,3,24])+.012*np.sin(np.arctan2(p[:,0],p[:,2])*40)),xs-np.abs(p[:,0]+.05)+.02*noise3(p*[3,22,22])+.05*(p[:,0]<0)),.02+np.abs(p[:,0])*.8-.09*step(.2,.7,n[:,2])*step(cy-.0,cy-.25,p[:,1]))),off=.020,push=lambda p,n:.026*step(cy-.05,cy-.38,p[:,1])*(1+.7*np.sin(np.arctan2(p[:,0],p[:,2]-c.h('chest')[2])*11))+.012*step(yv+.02,yv-.10,p[:,1])*step(cy-.1,cy+.05,p[:,1]),paint=lc,smooth=5)
+    dress(c,'skirt',lambda p,n,g:np.minimum(hy+.05-p[:,1],p[:,1]-(hy-.60+.05*noise3(p*[30,3,30])+.10*np.sin(np.arctan2(p[:,0],p[:,2])*3))),off=.003,group='f_helper-skirt',push=lambda p,n:.012+.012*np.sin(np.arctan2(p[:,0],p[:,2])*15)*np.clip((hy-p[:,1])*4,0,1),paint=lambda p,n,k:(mix(photo(p,n,'cloth_tweed',.35)*A([.42,.36,.42]),'#4a3a26',np.clip(step(hy-.25,hy-.60,p[:,1])*.7+.4*step(.1,.5,nz(p,8,3)),0,.85)),.07),sub=1); cord(c,'belt',c.h('hips')+[0,.05,0],.018,.17,.004,['hips','spine'],r=.009,cols=('#5a4630','#1c120a'))
     # the relic: pole, crossbar, the boss's comb, ribbons, candle
     o,ax,f=c.grip('r'); ax=ax if ax[1]>0 else -ax; q=lambda a,b=0.,d=0.:o+ax*a+f*b+np.cross(ax,f)*d; wd=lambda p,n,k:(c_wood(p,n,'#5c452c','#20140a',ax),.15)
     c.mesh('pole',tube('x',[q(-.95),q(-.4,.004),q(0),q(.45,-.006),q(.86)],[.013,.0165,.0165,.015,.013],9),wd,rigid='hand_r'); c.mesh('bar',tube('x',[q(.70,-.0,-.17),q(.71,.012,0),q(.70,.0,.17)],[.010,.012,.010],7),wd,rigid='hand_r')

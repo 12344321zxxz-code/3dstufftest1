@@ -204,6 +204,8 @@ def warp_head(X,W,nm,JH,JT,hd,k,tg,sdf=None,eye=None,F=None,fit=.95,eye_src=None
         for _ in range(12): Z=(L@d)/dg; d[r_]=Z[r_]
         Y[r_]=Y0[r_]+d[r_]
         for c in ec: v=Y-c; r=np.linalg.norm(v,axis=1); m_=near&(dg[:,0]>1)&(r<1.05*eye[1]*k)&(v[:,2]>-.2*eye[1]*k); Y[m_]=c+v[m_]*(1.05*eye[1]*k/(r[m_]+1e-9))[:,None]
+    bell=(near*step(.03,.25,hw)*step(.97,.70,hw)*(dg[:,0]>1)*.6)[:,None]   # no helmet rim where the new skull meets the neck
+    for _ in range(16): Y=Y+bell*((L@Y)/np.maximum(dg,1)-Y)
     return Y
 @lru_cache(1)
 def _inner():

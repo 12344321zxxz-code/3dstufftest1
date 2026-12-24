@@ -81,6 +81,37 @@
 "t": 1
 },
 {
+"id": "ogre",
+"name": "The Mutagenic Ogre",
+"group": "ogre",
+"where": "Area 25, Mutagenic Ogre's Den",
+"hp": 32,
+"weapon": "tree trunk with gnome boots nailed on",
+"note": "Snores like a bull, sings about cracking bones, carves birds. Do not let him breathe on you.",
+"tris": 60542,
+"kb": 2418,
+"cuts": 14,
+"clips": [
+"idle",
+"walk",
+"run",
+"hit_l",
+"hit_r",
+"stagger",
+"block",
+"die_back",
+"die_fwd",
+"atk1",
+"atk2",
+"atk_kick",
+"sig_breath",
+"sig_sleep",
+"sig_wake",
+"sig_song"
+],
+"t": null
+},
+{
 "id": "crab_spider",
 "name": "Old Mother Chalk",
 "group": "beasts",
