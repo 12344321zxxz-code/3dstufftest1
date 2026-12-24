@@ -135,6 +135,14 @@ def c_fish(p,o,d,up,L,back,side,belly,seed=0):
     q=to_local(p,A(o,float),c_frame(A(d,float),up))/L; z=q[:,2]; r=c_scales(q,p,side,mix(side,back,A([.6]))[0],.035,seed); r=mix(r,back,step(.0,.07,z+.03*np.sin(q[:,1]*34)+.02*nz(q,9,seed))); r=mix(r,belly,step(-.03,-.09,z)); fin=(q[:,1]<-.36)|(np.abs(z)>.13); r=np.where(fin[:,None],mix(back,side,.5+.5*np.sin(np.arctan2(z,-.3-q[:,1])*30)),r)
     e=np.hypot(q[:,1]-.315,z-.035); r=np.where((e<.042)[:,None],np.where((e<.02)[:,None],.02,col('#d8cf9a')),r); r=mix(r,'#7a2020',step(.02,.0,np.abs(q[:,1]-.225+.25*z*z*8))*(np.abs(z)<.10)*.8); r=np.where(((q[:,1]>.36)&(np.abs(z+.03)<.024))[:,None],col('#4a1418'),r); return mix(r,'#5c5a2a',step(.1,.5,nz(q,5,seed+2))*.5)
 def keep_feet(d): return {'leg_l>':(0,0,0),'leg_r>':(0,0,0),**d}
+def eul(M): x=math.asin(max(-1,min(1,-M[1,2]))); return tuple(math.degrees(v) for v in (x,math.atan2(M[0,2],M[2,2]),math.atan2(M[1,0],M[1,1])))
+def aim(c,st,sd,ax,to):
+    """turn the resting hand so that what it holds (axis ax) points towards to in the standing pose"""
+    P=Pose(c); q=dict(st); q['hand_'+sd]=(0,0,0); stand(P,q); Rw,_=P.world('hand_'+sd); b=unit(Rw.T@unit(to)); a=unit(ax); k=np.cross(a,b); st['hand_'+sd]=eul(axrot(k,math.degrees(math.atan2(np.linalg.norm(k),a@b)))); return st
+def hold(P,sd,pos,Rw,k):
+    """hand to pos with world rotation Rw, k 0..1 of the way"""
+    if k<=0: return
+    h='hand_'+sd; R0,p0=P.world(h); P.ik('arm_'+sd,p0*(1-k)+A(pos,float)*k,keep=False); up=P.world(P.c.B(h)['p'])[0]; U_,_,V=np.linalg.svd(R0*(1-k)+Rw*k); P.R[h]=up.T@(U_@V)
 def acts(c,st):
     """make a clip of key poses in one line: A_(name,dur,hit,[(t,{..},ease),...]); feet stay planted unless a key says otherwise"""
     def A_(name,dur,hit,keys,loop=False,ev=None,after=None):
@@ -238,16 +246,16 @@ def nancy_fingers():
 def tomfool():
     """the clan's fool, a fire-bellied toad who has been laughing since something hit him on the head"""
     c=Creature('tomfool','Tomfool','trogs','a16',8,note='Never stops giggling. Cap of three fishes, bells of fish spine, a creel of ammunition that was fresh last month.',weapon='rotten fish',mass=84)
-    c.biped(H=1.60,head=.21,neck=.05,torso=.60,sh=.205,hip=.120,arm=(.33,.31,.18),hunch=26,neckf=16,stance=16,toeout=38,ankle=.09,armdown=46,elbow=20,r=1.1,ra=.95,rl=1.); hd=c.h('head'); W=1.10; B_=.20
+    c.biped(H=1.60,head=.21,neck=.09,torso=.565,sh=.205,hip=.120,arm=(.33,.31,.18),hunch=26,neckf=16,stance=16,toeout=38,ankle=.09,armdown=46,elbow=20,r=.95,ra=.95,rl=1.); hd=c.h('head'); W=1.10; B_=.20
     c.face(eye=(.085,.150,.052),jaw=((0,.050,-.03),(0,-.030,.155)),mouth=(0,.040,.12),soft=.008); HS=dict(s=1.12,long=.95,spread=.17,fingers=4)
     CP={'cap_l':([.055,.215,-.035],[.27,.215,-.05]),'cap_r':([-.055,.215,-.035],[-.255,.245,-.02]),'cap_c':([0,.225,-.060],[.04,.37,-.24])}
     for n,(a,b) in CP.items(): c.bone(n,'head',hd+a,hd+b,.045,spring=(.30,.22,.55),skin=False)
     c.bone('tongue','jaw',hd+[.030,.030,.14],hd+[.066,-.10,.190],.02,spring=(.25,.2,.8),skin=False)
-    def mouth(a): q=sym(a); return smin(chain(q,[(0,.012,.200),(.060,.022,.180),(.115,.048,.118),(.142,.082,.045)],[.017,.016,.012,.006]),ell(a,(0,.020,.09),(.110,.016,.110)),.012)
+    def mouth(a): q=sym(a); return smin(chain(q,[(0,.008,.202),(.060,.020,.180),(.116,.060,.116),(.146,.112,.040)],[.024,.023,.016,.007]),ell(a,(0,.018,.09),(.112,.024,.112)),.012)
     def head(p):
         def fn(p):
             a=p-hd; q=sym(a); d=ell(a,(0,.085,-.01),(.140,.095,.130)); d=smin(d,ell(a,(0,.062,.085),(.128,.052,.098)),.04); d=smin(d,ell(a,(0,-.008,.055),(.132,.044,.132)),.012); d=smin(d,ell(q,(.085,.140,.036),(.054,.052,.050)),.022); d=smin(d,ell(q,(.128,.070,.050),(.030,.034,.036)),.02)
-            d=smin(d,chain(q,[(0,.036,.196),(.062,.045,.176),(.120,.070,.112),(.146,.098,.040)],[.0125,.012,.010,.006],.01),.008); d=smin(d,chain(q,[(0,-.012,.192),(.062,-.004,.172),(.116,.026,.110)],[.0150,.014,.010],.01),.008); d=smax(d,-mouth(a),.007)
+            d=smin(d,chain(q,[(0,.040,.196),(.062,.051,.176),(.122,.088,.110),(.150,.130,.036)],[.0125,.012,.010,.006],.01),.008); d=smin(d,chain(q,[(0,-.022,.192),(.062,-.012,.172),(.118,.030,.110)],[.0150,.014,.010],.01),.008); d=smax(d,-mouth(a),.007)
             d=smax(d,-sd_sphere(q,(.020,.082,.176),.0075),.006); e=A([.085,.150,.052]); d=smax(d,-sd_sphere(q,e+[.002,.006,.010],.040),.008); l=np.linalg.norm(q-e,axis=1); lh=np.where(a[:,0]>0,.024,.002); d=smin(d,smax(np.abs(l-.0425)-.0042,-(q[:,1]-e[1]-lh+.22*(q[:,0]-e[0])),.004),.006)
             d=smin(d,smax(np.abs(l-.0425)-.0038,(q[:,1]-e[1]+.026),.004),.006); w=worley(a*30)[0]; return d-.0055*np.clip(.5-w,0,1)*step(-.02,.10,a[:,1])
         return local(p,hd+[0,.06,.03],.32,fn)
@@ -255,14 +263,14 @@ def tomfool():
     tb=trog_body(c,w=W,belly=B_,arm=.86,leg=.98,nk=.10,foot=1.25); tr=trunk(c,W,B_); sk=lambda p:smin(tb(p),head(p),.035)
     def pt(p,n,k):
         a=p-hd; hz=np.linalg.norm(a-[0,.06,.03],axis=1)<.30; wt=worley(p*24+.4*noise3(p*9)[:,None]); r=mix(c_skin(p,n,'#9a8f36','#565a22',seed=2),'#cdb552',step(.32,.10,wt[0])*.75); r=mix(r,'#1f2114',step(.14,.24,nz(p,8,6))*.85)
-        bl=step(.05,.55,n[:,2]+.25*(tr(p)<.03)-.35*hz)*step(.30,.42,p[:,1])*(np.minimum(tr(p),head(p))<.05); bl=np.maximum(bl,hz*step(.012,-.02,a[:,1])*step(-.3,.1,n[:,2]-n[:,1])); o=mix('#e0641c','#b8300f',.5+nz(p,7,3)); o=mix(o,'#17140f',step(.02,.10,nz(p,9.5,11))); r=mix(r,o,bl)
+        bl=step(.05,.55,n[:,2]+.25*(tr(p)<.03)-.35*hz)*step(.30,.42,p[:,1])*(np.minimum(tr(p),head(p))<.05); bl=np.maximum(bl,hz*step(.012,-.02,a[:,1])*step(-.3,.1,n[:,2]-n[:,1])); o=mix(mix('#c25a20','#8e2a12',.5+nz(p,7,3)),'#6a5a2a',step(.1,.5,nz(p,5,17))*.6); o=mix(o,'#17140f',step(.02,.10,nz(p,9.5,11))); r=mix(r,o,bl)
         m=mouth(a); r=mix(r,'#7a4a34',hz*step(.020,.008,m)*.7); r=mix(r,'#5a0e18',hz*step(.004,-.001,m)*(a[:,2]>-.02)); e=np.linalg.norm(sym(a)-[.085,.150,.052],axis=1); r=mix(r,'#c08a30',hz*step(.054,.044,e)*.6); r=mix(r,'#4c5226',step(.30,.03,p[:,1])*.5); d_=step(.35,.8,noise3(p*[50,3.4,50]+4)); return r*(1-.25*d_)[:,None],.45+.4*d_
-    c.part('body',sk,(-.85,0,-.45),(.85,1.66,.70),.0105,3000,pt,focus=[(hd+[0,.06,.07],.21,9),(c.at('hand_l',.6),.12,3),(c.at('hand_r',.6),.12,3)],bump=lambda p:.0035*np.clip(.55-worley(p*24+.4*noise3(p*9)[:,None])[0],0,1)*1.6)
+    c.part('body',sk,(-.85,0,-.45),(.85,1.66,.70),.0105,2500,pt,focus=[(hd+[0,.06,.07],.21,9),(c.at('hand_l',.6),.12,3),(c.at('hand_r',.6),.12,3)],bump=lambda p:.0035*np.clip(.55-worley(p*24+.4*noise3(p*9)[:,None])[0],0,1)*1.6)
     c.eye('l',.0405,iris='#e8a018',white='#d6c492',pupil='goat',psize=.22,isize=.60,glow=.06,look=(.62,.28,1),pos=hd+[.085,.150,.052]); c.eye('r',.0405,iris='#e8a018',white='#d6c492',pupil='goat',psize=.44,isize=.72,glow=.06,look=(.28,-.30,1),pos=hd+[-.085,.150,.052])
     T=Mesh()
-    for x,h,w in ((-.090,.030,.012),(-.045,.026,.013),(.012,.034,.014),(.078,.022,.011)): z=.186-7.*x*x; T+=tube('x',[(x,.042+2.2*x*x,z-.010),(x*1.02,.042+2.2*x*x-h*.6,z-.004),(x*1.03,.042+2.2*x*x-h,z-.008)],[w*.62,w*.72,w*.45],5)
+    for x,h,w in ((-.090,.030,.012),(-.045,.026,.013),(.012,.034,.014),(.078,.022,.011)): z=.186-7.*x*x; T+=tube('x',[(x,.040+2.6*x*x,z-.004),(x*1.02,.034+2.6*x*x-h*.6,z+.004),(x*1.03,.034+2.6*x*x-h,z+.002)],[w*.62,w*.74,w*.45],5)
     c.mesh('teeth_up',T.move(*hd),lambda p,n,k:(mix('#c8a850','#4a3010',step(.0,.4,nz(p,50))),.6),rigid='head'); T=Mesh()
-    for x,h,w in ((-.066,.030,.012),(-.020,.020,.012),(.098,.026,.010)): z=.180-6.*x*x; T+=tube('x',[(x,-.006+2.4*x*x,z-.012),(x*1.03,-.006+2.4*x*x+h,z-.008)],[w*.7,w*.42],5)
+    for x,h,w in ((-.066,.030,.012),(-.020,.020,.012),(.098,.026,.010)): z=.180-6.*x*x; T+=tube('x',[(x,-.016+2.8*x*x,z-.004),(x*1.03,-.012+2.8*x*x+h,z+.002)],[w*.75,w*.45],5)
     c.mesh('teeth_low',T.move(*hd),lambda p,n,k:(mix('#c8a850','#4a3010',step(.0,.4,nz(p,50,3))),.6),rigid='jaw')
     tg=spline([hd+[.006,.012,.08],hd+[.022,.018,.150],hd+[.036,.010,.202],hd+[.050,-.030,.218],hd+[.060,-.085,.206],hd+[.064,-.118,.196]],10)
     c.mesh('tongue',tube('x',tg,[.016,.022,.025,.026,.026,.026,.026,.024,.018,.006],7,flat=.45),lambda p,n,k:(mix(mix('#c8485a','#7a1a34',.5+nz(p,30)),'#e8a09a',step(.45,.2,worley(p*140)[0])*.6),.95),bones=['jaw','tongue'],p=3,dens=1.3)
@@ -280,7 +288,7 @@ def tomfool():
         for j,s_ in enumerate(COLS):
             b,s2,w=COLS[s_]; x=PT[s_]; al=(p-x[0])@unit(x[-1]-x[0]); q=c_scales(p,n,s2,mix(s2,b,A([.65]))[0],.013,j); q=mix(q,b,step(-.2,.5,n[:,1]+.5*np.sin(al*95+4*nz(p,16)))*.85); q=mix(q,w,step(-.2,-.7,n[:,1])); r=np.where((i==j)[:,None],q,r)
         g=np.sort(D,1); sm=np.abs(g[:,1]-g[:,0]); r=mix(r,'#1c140c',step(.0045,.002,sm)); r=mix(r,'#e0d2a0',(sm<.013)*(np.abs((p[:,0]+p[:,2]+p[:,1])%.022-.011)<.0028)*.9); a=p-cc; bd=np.abs(a[:,1]-.022-.30*a[:,2])<.017; r=np.where((bd&(D.min(1)>.050))[:,None],c_leather(p,n,'#7a3a26','#2a120c',2),r); return mix(r,'#55502a',step(.05,.5,nz(p,9,4))*.45),.62
-    c.part('cap',cap_,hd+[-.32,.06,-.32],hd+[.34,.45,.12],.0078,1050,pc,bones=['head','cap_l','cap_r','cap_c'],p=5,flesh=False,dens=1.35,focus=[(cc+[0,.09,.05],.1,2)])
+    c.part('cap',cap_,hd+[-.32,.06,-.32],hd+[.34,.45,.12],.0078,820,pc,bones=['head','cap_l','cap_r','cap_c'],p=5,flesh=False,dens=1.35,focus=[(cc+[0,.09,.05],.1,2)])
     V=Mesh(); bc=lambda p,n,k:(c_bone(p,n,3,'#e0d6b4','#7a6238'),.35)
     for s_ in COLS:
         V=Mesh(); e=PT[s_][-1]; d=unit(PT[s_][-1]-PT[s_][-2]+[0,-.030,0]); d=unit(d*.4+[0,-1,.1]); L=.125; V+=tube('x',[e-d*.01,e+d*L*.55,e+d*L],[.0045,.0042,.003],4); sd=unit(np.cross(d,[.3,0,1]))
@@ -291,7 +299,7 @@ def tomfool():
     # fish heads round the neck
     U=lambda p:np.minimum(tr(p),tb(p)); cs=onto(U,[c.pt('chest',(.175*math.sin(q),.185-.13*max(0,math.cos(q)),.03+.16*math.cos(q))) for q in np.linspace(-2.7,2.7,31)],.012); c.mesh('cord',tube('x',np.vstack([cs,cs[:1]]),.0050,4,cap=False),lambda p,n,k:(mix('#6a5430','#2c2010',.5+.5*np.sin(p[:,0]*300+p[:,1]*260)),.2),rigid='chest')
     HD=[]
-    for j,i in enumerate((8,11,14,17,20,23)): g=unit(cs[i]-c.pt('chest',(0,.05,-.06))); HD.append((cs[i]+g*.014-[0,.040,0],unit([.35*(-1)**j*.6,-1,.42*g[2]+.15]),unit(np.cross([0,1,0.],g)+g*.25*(-1)**j),(.25,.29,.24,.31,.26,.24)[j],j))
+    for j,i in enumerate((8,11,14,17,20,23)): g=unit(cs[i]-c.pt('chest',(0,.05,-.06))); HD.append((onto(U,[cs[i]-[0,.055,0]],.040)[0],unit([.35*(-1)**j*.6,-1,.42*g[2]+.15]),unit(np.cross([0,1,0.],g)+g*.25*(-1)**j),(.30,.34,.29,.36,.31,.28)[j],j))
     def heads(p):
         d=np.full(len(p),9.)
         for o,dr,up,L,j in HD: f=fish(p,o-dr*L*.18,dr,up,L,1.8); d=np.minimum(d,smax(f,-((p-o)@dr)-.004+.008*noise3(p*70),.003))
@@ -301,19 +309,19 @@ def tomfool():
         D=np.stack([fish(p,o-dr*L*.18,dr,up,L,1.8) for o,dr,up,L,j in HD],1).argmin(1); r=np.zeros((len(p),3)); 
         for i,(o,dr,up,L,j) in enumerate(HD): q=c_fish(p,o-dr*L*.18,dr,up,L,*FC[j%3],j); q=mix(q,'#8c1a1a',step(.016,.004,(p-o)@dr)); r=np.where((D==i)[:,None],q,r)
         return r,.7
-    lo=A([o for o,*_ in HD]); c.part('fishheads',heads,lo.min(0)-.12,lo.max(0)+.12,.0062,760,phd,rigid='chest',flesh=False,dens=1.5)
+    lo=A([o for o,*_ in HD]); c.part('fishheads',heads,lo.min(0)-.14,lo.max(0)+.14,.0070,620,phd,rigid='chest',flesh=False,dens=1.5)
     # creel on the back
     co=c.pt('chest',(0,.0,-.245)); CR=c.frame('chest')[1]@R3(-22,0,8); 
     def creel(p):
         q=to_local(p,co,CR); a=np.arctan2(q[:,0],q[:,2]); r=np.hypot(q[:,0]/1.15,q[:,2]/.82); R_=.115+.10*np.clip(q[:,1]+.17,0,.4)-.05*np.clip(q[:,1]-.08,0,1); w=.004*np.sin(a*14)*np.sign(np.sin(q[:,1]*150)); d=smax(smax(r-R_-w,np.abs(q[:,1])-.18,.008),-smax(r-R_+.014,-(q[:,1]+.11),.004),.004); return smin(d,np.maximum(np.abs(r-R_-.002)-.010,np.abs(q[:,1]-.178)-.010),.004)
-    c.part('creel',creel,co-.30,co+.30,.0088,560,lambda p,n,k:((lambda q:(mix(mix('#a07a40','#3a2612',step(-.3,.6,np.sin(np.arctan2(q[:,0],q[:,2])*28)*np.sign(np.sin(q[:,1]*150))*.6+.5*np.cos(q[:,1]*300))),'#3c4420',step(-.02,-.16,q[:,1]+.06*nz(p,14))*.6),.2))(to_local(p,co,CR))),rigid='chest',flesh=False,dens=.9)
+    c.part('creel',creel,co-.30,co+.30,.0088,420,lambda p,n,k:((lambda q:(mix(mix('#a07a40','#3a2612',step(-.3,.6,np.sin(np.arctan2(q[:,0],q[:,2])*28)*np.sign(np.sin(q[:,1]*150))*.6+.5*np.cos(q[:,1]*300))),'#3c4420',step(-.02,-.16,q[:,1]+.06*nz(p,14))*.6),.2))(to_local(p,co,CR))),rigid='chest',flesh=False,dens=.9)
     FB=[(co+CR@A(o),CR@unit(A(d)),CR@unit(A(u)),L,j) for o,d,u,L,j in (([.05,.13,.01],[.22,-1,.1],[1,0,.5],.42,0),([-.055,.15,.02],[-.34,-1,-.1],[.3,0,1],.46,2),([.0,.16,-.045],[.05,-1,-.25],[1,.1,-.6],.40,1),([-.02,.20,.03],[.5,.9,.3],[-.6,1,.2],.34,1))]
     def fb(p): return np.min([fish(p,*q[:4]) for q in FB],0)
     def pfb(p,n,k):
         D=np.stack([fish(p,*q[:4]) for q in FB],1).argmin(1); r=np.zeros((len(p),3))
         for i,q in enumerate(FB): r=np.where((D==i)[:,None],c_fish(p,*q[:4],*FC[q[4]],i+20),r)
         return r,.7
-    c.part('fish_in_creel',lambda p:smax(fb(p),-(to_local(p,co,CR)[:,1]+.02),.003),co-.32,co+[.36,.52,.36],.0078,520,pfb,rigid='chest',flesh=False,dens=1.2)
+    c.part('fish_in_creel',lambda p:smax(fb(p),-(to_local(p,co,CR)[:,1]+.02),.003),co-.32,co+[.36,.52,.36],.0078,420,pfb,rigid='chest',flesh=False,dens=1.2)
     st_=[onto(U,[c.pt('chest',v) for v in ((m*.12,-.10,-.16),(m*.15,.05,-.15),(m*.150,.19,-.06),(m*.135,.17,.08),(m*.150,.02,.12),(m*.215,-.09,.03),(m*.15,-.14,-.12))],.007) for m in (1,-1)]
     for i,q in enumerate(st_): c.mesh(f'strap{i}',tube('x',spline(q,14),.017,4,cap=False,flat=.35),lambda p,n,k:(c_leather(p,n,'#5a3a22','#1e120a',4),.35),bones=['chest','spine'],p=4)
     # the fish he fights with, held by the tail
@@ -323,11 +331,11 @@ def tomfool():
     # one stolen striped stocking, short breeches of net
     kn,an=c.h('shin_l'),c.h('foot_l'); u=unit(an-kn)
     def stock(p): t=(p-kn)@u; Ln=np.linalg.norm(an-kn); d=chain(p,[kn+u*.05,kn+(an-kn)*.35-[0,0,.022],an+[0,.012,0]],[.066,.071,.048],.02)-.003*np.sin(t*70+3*noise3(p*14)); return smax(d,np.maximum(.05+.02*noise3(p*18)-t,t-Ln+.015),.006)
-    c.part('stocking',stock,np.minimum(kn,an)-.11,np.maximum(kn,an)+.11,.0085,300,lambda p,n,k:(mix(mix(np.where((np.sin(((p-kn)@u)*115+.6*nz(p,8))>0)[:,None],col('#a82a26'),col('#d8c89c')),'#4a4426',step(.0,.5,nz(p,8,2)+.35*step(.25,.40,(p-kn)@u))*.8),'#2a1a14',k.cav*0+.15*(nz(p,120)>.2)),.12),bones=['shin_l','thigh_l','foot_l'],flesh=False)
+    c.part('stocking',stock,np.minimum(kn,an)-.11,np.maximum(kn,an)+.11,.0085,300,lambda p,n,k:(mix(mix(np.where((np.sin(((p-kn)@u)*115+.6*nz(p,8))>0)[:,None],col('#8c2a26'),col('#bcae86')),'#3c3620',step(-.15,.5,nz(p,8,2)+.35*step(.25,.40,(p-kn)@u))*.8),'#2a1a14',k.cav*0+.15*(nz(p,120)>.2)),.12),bones=['shin_l','thigh_l','foot_l'],flesh=False)
     hip=c.h('hips'); U2=lambda p:smin(tr(p),np.minimum(*[chain(p,[c.h('thigh_'+s_),c.at('thigh_'+s_,.45),c.h('shin_'+s_)],[.108,.100,.066],.02) for s_ in 'lr']),.05)
     def br(p): y=p[:,1]-hip[1]; h=.035-.55*np.clip(p[:,2]-hip[2],0,.2); d=np.abs(U2(p)-.012)-.007-.004*np.sin(np.arctan2(p[:,0],p[:,2])*16+4*noise3(p*8)); th=(p-c.h('thigh_l'))@unit(c.h('shin_l')-c.h('thigh_l')); return smax(d,np.maximum(y-h,-(y+.21+.045*noise3(np.stack([p[:,0]*26,p[:,1]*0,p[:,2]*26],1)))),.006)
-    c.part('breeches',br,hip+[-.34,-.36,-.30],hip+[.34,.10,.36],.009,640,lambda p,n,k:(mix(mix(np.where((p[:,0]>.0)[:,None],col('#5a3c6a'),col('#a88a2c')),'#1e1810',.6*np.clip(nz(p,9,3)+.35,0,1)),'#d8c48a',(np.abs(p[:,0])<.004)*(np.sin(p[:,1]*400)>0)*.9)*(1+.12*nz(p,120))[:,None],.12),bones=['hips','spine','thigh_l','thigh_r'],flesh=False,p=4)
-    c.std_cuts(); st=dict(pose={'hips@':(0,-.07,-.01),'neck':(-6,0,0),'head':(-20,0,-10)},arm_l=(12,26,54),arm_r=(22,16,58),breath=.6,sway=6,twitch=.6,stride=.46,step=.80,lift=.17,waddle=13,bob=.05,swing=30,lean=-2,runlean=8,runstep=.46,look=1.5,limp=.1); biped_clips(c,**st); X=acts(c,st)
+    c.part('breeches',br,hip+[-.34,-.36,-.30],hip+[.34,.10,.36],.009,640,lambda p,n,k:(mix(mix(np.where((p[:,0]>.0)[:,None],col('#46324e'),col('#8a7430')),'#1e1810',.6*np.clip(nz(p,9,3)+.35,0,1)),'#d8c48a',(np.abs(p[:,0])<.004)*(np.sin(p[:,1]*400)>0)*.9)*(1+.12*nz(p,120))[:,None],.12),bones=['hips','spine','thigh_l','thigh_r'],flesh=False,p=4)
+    c.std_cuts(); st=dict(pose={'hips@':(0,-.07,-.01),'neck':(-6,0,0),'head':(-20,0,-10),'jaw':(7,0,0)},arm_l=(12,26,54),arm_r=(22,16,58),breath=.6,sway=6,twitch=.6,stride=.46,step=.80,lift=.17,waddle=13,bob=.05,swing=30,lean=-2,runlean=8,runstep=.46,look=1.5,limp=.1); biped_clips(c,**st); X=acts(c,st)
     def giggle(P,t,a=1.,f=4.):  P.rot('chest',4*a*abs(wave(t*f*.5))); P.rot('head',-3*a*abs(wave(t*f*.5,.1)),0,5*a*wave(t*.7)); P.rot('jaw',(4+7*abs(wave(t*f*.5)))*a); P.rot('uparm_l',0,0,3*a*abs(wave(t*f*.5))); P.rot('uparm_r',0,0,-3*a*abs(wave(t*f*.5)))
     for k in c.clips:
         if k['name'] in ('idle','walk','run','block'):
@@ -356,8 +364,8 @@ def pink(id,name,hp,note,weapon,mass,bi,hk,bk,pal,hs,bones=None,tris=2900):
             a=p-hd; q=sym(a); d=ell(a,(0,.105,-.015),(.094*w,.092*h,.108)); d=smin(d,ell(q,(.056*w,.046-.030*jo,.052),(.046*w,.044+.028*jo,.056)),.03); d=smin(d,ell(a,(0,-.002,.052),(.062*w,.032,.090)),.016); d=smin(d,ell(a,(0,-.016,.112),(.030*w,.024,.026)),.014)
             d=smin(d,chain(a,S,[.050*nr,.041*nr,.035*nr],.02),.028); d=smin(d,ell(q,S[2]+[.017*nr,.004,.004],(.028*nr,.028*nr,.024*nr)),.012)
             d=smin(d,chain(q,[(0,.012,.150),(.032*w,.008,.130),(.066*w,-.022,.078)],[.0145,.0135,.008],.01),.007); d=smax(d,-mouth(a),.006); no=S[2]+sdv*.020*nr+[.016*nr,-.010*nr,0]; d=smax(d,-chain(q,[no+sdv*.012,no-sdv*.012],[.0100*nr,.006*nr]),.005)
-            d=smin(d,chain(q,[(.016,.182*h**.5,.080),(.052*w,.176*h**.5,.084),(.104*w,.134,.046)],[.014,.013,.008]),.014); d=smax(d,-sd_sphere(q,E_+[.002,-.002,.010],er*.99),.007); l=np.linalg.norm(q-E_,axis=1); d=smin(d,smax(np.abs(l-er*1.07)-.0038,-(q[:,1]-E_[1]-g['lid']+.55*(q[:,0]-E_[0])),.004),.006)
-            d=smin(d,smax(np.abs(l-er*1.07)-.0042,(q[:,1]-E_[1]+er*.62),.004),.006); d=smin(d,ell(q,E_+[.004,-er*1.35,-.002],(er*.95,.0125,.020)),.010)
+            d=smin(d,chain(q,[(.014,.178*h**.5,.076),(.048*w,.170*h**.5,.076),(.082*w,.138,.050)],[.013,.012,.007]),.022); d=smax(d,-sd_sphere(q,E_+[.002,-.002,.010],er*.99),.007); l=np.linalg.norm(q-E_,axis=1); d=smin(d,smax(np.abs(l-er*1.10)-.0068,-(q[:,1]-E_[1]-g['lid']+.40*(q[:,0]-E_[0])),.006),.010)
+            d=smin(d,smax(np.abs(l-er*1.08)-.0062,(q[:,1]-E_[1]+er*.62),.006),.010); d=smin(d,ell(q,E_+[.004,-er*1.35,-.002],(er*.95,.0125,.020)),.010)
             t=(a-S[0])@unit(S[2]-S[0]); return d+.0022*np.sin(t*250+2*noise3(a*30))*step(.03,.07,t)*step(.05,.10,a[:,2]-.02)*step(0,.03,a[:,1]-.045+dr*step(.05,.2,t)*1.2)
         return local(p,hd+[0,.06,.05+sn*.35],.27+sn*.55,fn)
     c.hands={sd:hand_(c,sd,**hs[sd]) for sd in 'lr'} if hs else None; tb=trog_body(c,**bk); tr=trunk(c,bk.get('w',1),bk.get('belly',0)); sk=lambda p:smin(tb(p),head(p),.03); jt=[c.h(b+s_) for s_ in 'lr' for b in ('forearm_','shin_','foot_','hand_')]
@@ -365,10 +373,12 @@ def pink(id,name,hp,note,weapon,mass,bi,hk,bk,pal,hs,bones=None,tris=2900):
         a=p-hd; hz=np.linalg.norm(a-[0,.05,.08],axis=1)<.30+sn*.6; r=c_skin(p,n,pal[0],pal[1],pal[2],seed=len(id)); r=mix(r,pal[3],step(-.05,.6,n[:,2])*step(.35,.7,p[:,1])*(~hz)*.75); 
         if pal[5]: r=pal[5](p,n,r,hz)
         r=mix(r,pal[4],np.clip(sum(step(.10,.02,np.linalg.norm(p-o,axis=1)) for o in jt),0,1)*.45); r=mix(r,'#8a4a78',vein(p,9,.045,3)*.35); wb=worley(p*52)[0]; r=mix(r,pal[1],step(.30,.12,wb)*.35)
-        e=np.linalg.norm(sym(a)-E_,axis=1); r=mix(r,'#b01c30',hz*step(er*1.75,er*1.05,e)*.80); q=sym(a); tear=hz*step(.013,.004,np.abs(q[:,0]-esp-.10*(E_[1]-q[:,1])*w+.005*np.sin(a[:,1]*90)))*(a[:,1]<E_[1]-er*.8)*(a[:,2]>.02)*(a[:,1]>-.05); r=mix(r,mix(pal[0],'#f4d0cc',A([.6]))[0],tear*.65)
+        e=np.linalg.norm(sym(a)-E_,axis=1); r=mix(r,'#b01c30',hz*step(er*1.6,er*1.02,e)*.62); q=sym(a); tear=hz*step(.013,.004,np.abs(q[:,0]-esp-.10*(E_[1]-q[:,1])*w+.005*np.sin(a[:,1]*90)))*(a[:,1]<E_[1]-er*.8)*(a[:,2]>.02)*(a[:,1]>-.05); r=mix(r,mix(pal[0],'#f4d0cc',A([.6]))[0],tear*.65)
         nt=hz*step(.055*nr,.020*nr,np.linalg.norm(a-S[2],axis=1)); r=mix(r,pal[4],nt*.85); no=np.linalg.norm(q-(S[2]+sdv*.020*nr+[.016*nr,-.010*nr,0]),axis=1); r=mix(r,'#3a0c14',hz*step(.0115*nr,.007*nr,no)); m=mouth(a); r=mix(r,'#a8344a',hz*step(.022,.008,m)*.7); r=mix(r,'#480a16',hz*step(.004,-.001,m))
         r=mix(r,'#5a5236',step(.30,.02,p[:,1]+.08*nz(p,9))*.7); return r,np.clip(.42+.3*nz(p,6)+.55*tear+.35*nt,0,1)
     F=[(hd+[0,.06,.09],.17+sn*.2,11)]+([(c.at('hand_l',.6),.11,3),(c.at('hand_r',.6),.11,3)] if hs else [])
+    lk=unit(S[2]-S[1]); reg_=lambda p:(lambda a:np.maximum(chain(a,[S[0]*.35+S[1]*.65,S[1],S[2]+lk*.03],[.058*nr,.052*nr,.056*nr],.02),np.where(a[:,2]<.176,.033-a[:,1],-1.)))(p-hd); full=sk; sk=lambda p:np.maximum(full(p),-(reg_(p)+.004))
+    c.part('nose',lambda p:np.maximum(head(p),reg_(p)-.004),hd+np.min(S,0)-.09,hd+np.max(S,0)+.09,.0078,460,lambda p,n,k:pt(p,n,k),bones=['head']+(['snout'] if g.get('trunk') else []),jaw=False,dens=1.3)
     c.part('body',sk,(-.95,0,-.50),(.95,bi['H']+.12,.85),.0100 if bi['H']<1.8 else .0108,tris,pt,focus=F,bump=lambda p:.0014*vein(p,9,.09,3)+.0016*np.clip(.5-worley(p*52)[0],0,1))
     look=g.get('look',(.10,.28,1)); ir=g.get('iris','#5c86a8')
     for s_,m in (('l',1),('r',-1)): c.eye(s_,er,iris=ir,white='#e8c0b4',psize=.36,isize=.66,look=(look[0]*m,look[1],look[2]),pos=hd+E_*[m,1,1],veins=.75)
@@ -391,7 +401,7 @@ def pink_snivel():
     """the smallest mourner. Carries the boss himself, carved and painted, on a pole, and hits people with him, and begs his pardon"""
     HS=dict(s=.98,long=1.05,spread=.15); al=.135
     c,hd,tb,tr,head,mouth,S,E_=pink('pink_snivel','Pink Snivel',7,'Smallest of the three weepers. Carries the carved likeness of their murdered boss on a pole.','processional icon',46,dict(H=1.40,head=.23,neck=.075,torso=.46,sh=.160,hip=.088,arm=(.29,.27,.165),hunch=40,neckf=20,stance=7,toeout=-6,ankle=.08,armdown=48,elbow=18,r=.85,ra=.8,rl=.8),
-        dict(w=.98,h=1.04,sn=.150,sd=.050,nr=1.22,er=.0385,esp=.061,mo=1.,lid=.016,look=(-.05,.35,1),iris='#6a9ac0'),dict(w=.76,belly=.05,ribs=.7,arm=.66,leg=.72,nk=.055,foot=1.3),('#e79a98','#b85c6c','#d87a88','#f0c4b4','#d8344a',None),dict(l=dict(curl=.35,r=.95,claw=.016,**HS),r=dict(curl=.95,r=.95,claw=.014,**HS)),tris=2600)
+        dict(w=.98,h=1.04,sn=.150,sd=.050,nr=1.22,er=.0385,esp=.061,mo=1.,lid=.016,look=(-.05,.35,1),iris='#6a9ac0'),dict(w=.76,belly=.05,ribs=.7,arm=.66,leg=.72,nk=.055,foot=1.3),('#dc9490','#a85464','#c06a7a','#e6bcaa','#c42c44',None),dict(l=dict(curl=.35,r=.95,claw=.016,**HS),r=dict(curl=.95,r=.95,claw=.014,**HS)),tris=2600)
     fin_ear(c,'l',hd,(.090,.090,-.030),(.180,-.055,-.045),.044,('#e08a90','#b84a62','#8a2c4a')); fin_ear(c,'r',hd,(.090,.090,-.030),(.172,-.065,-.030),.044,('#e08a90','#b84a62','#8a2c4a'),.024)
     N_=hd+S[2]; drip(c,'snot_l','head',N_+[.019,-.030,.012],.150,.0085,'#b8c45a'); drip(c,'snot_r','head',N_+[-.019,-.030,.012],.070,.0075,'#b8c45a')
     # widow's kerchief knotted under the chin, shawl
@@ -420,21 +430,21 @@ def pink_snivel():
     K=Mesh()
     for x,hh in ((.070,.045),(.098,.026)): K+=tube('x',[G([x,-.172+.0,.030]),G([x,-.172+hh,.030]),G([x,-.168+hh,.030])],[.0125,.0110,.004],6); K+=tube('x',[G([x,-.170+hh,.030]),G([x+.002,-.158+hh,.031])],.0016,3)
     K+=tube('x',[G([-.10,-.176,.026]),G([.12,-.176,.026])],.010,5); c.mesh('stubs',K,lambda p,n,k:(mix('#d8cca0','#8a7448',step(.0,.4,nz(p,50))),.5),rigid='hand_r')
-    c.std_cuts(); st=dict(pose={'hips@':(0,-.05,0),'neck':(-8,0,0),'head':(-16,0,6)},arm_r=(8,14,72),arm_l=(16,8,40),breath=1.8,sway=3,twitch=.8,stride=.30,step=.66,lift=.05,waddle=6,bob=.022,swing=12,lean=8,runlean=18,runstep=.42,look=1.7); biped_clips(c,**st); X=acts(c,st)
+    c.std_cuts(); st=dict(pose={'hips@':(0,-.05,0),'neck':(-8,0,0),'head':(-16,0,6)},arm_r=(8,14,72),arm_l=(16,8,40),breath=1.8,sway=3,twitch=.8,stride=.30,step=.66,lift=.05,waddle=6,bob=.022,swing=12,lean=8,runlean=18,runstep=.42,look=1.7); aim(c,st,'r',ax,[.10,1,.16]); biped_clips(c,**st); X=acts(c,st)
     def sob(P,t,a=1.): q=abs(wave(t*2.5))**.6*(.55+.45*wave(t*.5)); P.rot('chest',-3*a*q); P.rot('head',-4*a*q,0,0); P.rot('jaw',(4+9*q)*a)
     for k in c.clips:
         if k['name'] in ('idle','walk','run'): [sob(P,i*k['dur']/(k['n']-1),.8 if k['name']=='idle' else .5) for i,P in enumerate(k['fr'])]
     X('atk1',1.2,.60,[(.44,{'hips@':(0,.02,-.07),'spine':(-14,-22,0),'head':(4,16,0),'jaw':(24,0,0),'uparm_r':(-104,0,-10),'forearm_r':(-34,0,0),'uparm_l':(-90,0,-24),'forearm_l':(-50,0,0)}),(.62,{'hips@':(0,-.09,.15),'spine':(30,16,0),'head':(-26,-10,0),'jaw':(30,0,0),'uparm_r':(-44,0,14),'forearm_r':(44,0,0),'hand_r':(24,0,0),'uparm_l':(-34,0,-30),'leg_l>':(0,0,.20),'leg_r>':(0,0,-.05,12)},'snap'),(.82,{'hips@':(0,-.09,.13),'spine':(34,18,0),'head':(-28,-10,10),'uparm_r':(-36,0,16),'forearm_r':(44,0,0),'hand_r':(26,0,0),'leg_l>':(0,0,.20),'leg_r>':(0,0,-.05,12)})])
     X('atk2',1.5,.92,[(.35,{'spine':(-10,0,0),'chest':(-8,0,0),'head':(-22,0,0),'jaw':(18,0,0),'uparm_l':(-16,0,24)}),(.55,{'spine':(-14,0,0),'chest':(-12,0,0),'head':(-30,0,8),'jaw':(26,0,0),'uparm_l':(-20,0,30)}),(.78,{'hips@':(0,0,-.05),'spine':(-18,0,0),'chest':(-16,0,0),'head':(-36,0,-6),'jaw':(30,0,0),'uparm_l':(-24,0,34)}),(.90,{'hips@':(0,-.09,.13),'spine':(34,0,0),'chest':(18,0,0),'head':(4,0,0),'jaw':(6,0,0),'uparm_l':(24,0,30),'uparm_r':(20,0,-20),'leg_r>':(0,0,.16)},'snap'),(1.15,{'hips@':(0,-.09,.10),'spine':(30,0,0),'chest':(14,0,0),'head':(8,10,0),'leg_r>':(0,0,.16)})],ev={'sneeze':.86})
-    kiss={'spine':(6,-10,0),'head':(10,-22,-14),'uparm_r':(-28,0,34),'forearm_r':(-30,0,0),'hand_r':(-10,0,0),'uparm_l':(-52,0,-30),'forearm_l':(-62,0,0)}
-    X('sig_kiss',3.0,None,[(.6,kiss),(1.0,{**kiss,'head':(22,-26,-14),'jaw':(6,0,0)}),(1.4,{**kiss,'uparm_l':(-66,0,-26),'hand_l':(-20,0,0)}),(1.8,{**kiss,'head':(24,-26,-18),'uparm_l':(-46,0,-30)}),(2.3,{**kiss,'head':(-40,0,0),'jaw':(28,0,0)}),(2.6,{**kiss,'head':(-36,0,10),'jaw':(24,0,0)})],ev={'voice':2.2},after=lambda P,t,u:sob(P,t,.8)); return c
+    kiss={'spine':(6,-10,0),'head':(10,-22,-14),'uparm_r':(-28,0,34),'forearm_r':(-30,0,0),'hand_r':(-10,0,0),'uparm_l':(-46,0,-26),'forearm_l':(-40,0,0)}
+    X('sig_kiss',3.0,None,[(.6,kiss),(1.0,{**kiss,'head':(22,-26,-14),'jaw':(6,0,0)}),(1.4,{**kiss,'uparm_l':(-66,0,-26),'hand_l':(-20,0,0)}),(1.8,{**kiss,'head':(24,-26,-18),'uparm_l':(-46,0,-30)}),(2.3,{**kiss,'head':(-40,0,0),'jaw':(28,0,0)}),(2.6,{**kiss,'head':(-36,0,10),'jaw':(24,0,0)})],ev={'voice':2.2},after=lambda P,t,u:(sob(P,t,.8),hold(P,'r',(-.045,.50+.03*wave(t*.8),.42),c_frame([0,1,-.12],[.12,0,-1.])@c_frame(ax,f_).T,ease(t/.6)*(1-ease((t-2.5)/.5))))); return c
 
 def pink_dribble():
     """fat, drooling, inconsolable. Drags all the blood of the boss after him in a bag, so that not a drop is lost, and it leaks"""
     HS=dict(s=1.10,long=.80,spread=.16)
     BP=A([.50,.205,-.52])
-    c,hd,tb,tr,head,mouth,S,E_=pink('pink_dribble','Pink Dribble',8,'The fat one. Drags a leather bag with the murdered boss\'s blood. Drinks from it when he thinks nobody looks.','bag of blood',142,dict(H=1.62,head=.21,neck=.045,torso=.62,sh=.225,hip=.135,arm=(.31,.29,.17),hunch=18,neckf=10,stance=15,toeout=28,ankle=.09,armdown=46,elbow=16,r=1.25,ra=1.15,rl=1.15),
-        dict(w=1.36,h=.92,sn=.070,sd=.006,nr=1.45,er=.0290,esp=.072,jowl=1.2,mo=1.75,lid=.004,look=(.12,.10,1),iris='#7a6a9a'),dict(w=1.22,belly=.33,arm=1.12,leg=1.16,nk=.115,foot=1.1),('#cf6f74','#8c3a50','#b04a68','#e8a898','#c42c48',
+    c,hd,tb,tr,head,mouth,S,E_=pink('pink_dribble','Pink Dribble',8,'The fat one. Drags a leather bag with the murdered boss\'s blood. Drinks from it when he thinks nobody looks.','bag of blood',142,dict(H=1.62,head=.21,neck=.095,torso=.575,sh=.225,hip=.135,arm=(.31,.29,.17),hunch=18,neckf=10,stance=15,toeout=28,ankle=.09,armdown=46,elbow=16,r=1.0,ra=1.1,rl=1.1),
+        dict(w=1.36,h=.92,sn=.070,sd=.006,nr=1.45,er=.0345,esp=.076,jowl=1.2,mo=1.75,lid=.006,look=(.12,.10,1),iris='#7a6a9a'),dict(w=1.22,belly=.33,arm=1.12,leg=1.16,nk=.115,foot=1.1),('#cf6f74','#8c3a50','#b04a68','#e8a898','#c42c48',
         lambda p,n,r,hz:mix(mix(r,'#6a2c54',step(.35,.55,nz(p,13,4)+.25*(n[:,1]>.2))*.75),'#a8a29a',(step(1.40,1.56,p[:,1]+.05*nz(p,16))*(n[:,1]>-.2)+.7*step(.35,.55,nz(p,7,9))*(p[:,1]>1.0))*.80)),dict(l=dict(curl=.95,r=1.35,claw=.014,**HS),r=dict(curl=.42,r=1.35,claw=.016,**HS)),bones=lambda c,hd:c.bone('bag','hips',BP+[0,.16,.02],BP-[0,.18,0],.16,skin=False),tris=3000)
     for s_ in 'lr': fin_ear(c,s_,hd,(.125,.090,-.030),(.225,.010,-.050),.030,('#cf6f74','#8c3a50','#6a1c44'),.014 if s_=='l' else 0)
     drip(c,'drool_l','jaw',hd+[.060,-.004,.128],.20,.0085,'#c8b8a8'); drip(c,'drool_r','jaw',hd+[-.036,.000,.142],.11,.0080,'#c8b8a8'); drip(c,'snot','head',hd+S[2]+[.022,-.034,.014],.05,.009,'#b8c45a')
@@ -443,7 +453,7 @@ def pink_dribble():
     U=lambda p:np.minimum(tr(p),tb(p)); hp=c.h('hips'); ch=c.h('chest')
     def bib(p): d=np.abs(U(p)-.012-.004*np.sin(p[:,0]*46+3*noise3(p*7)))-.0065; y=p[:,1]; d=smax(d,np.maximum(.05-p[:,2],np.maximum(y-ch[1]-.17+.9*np.abs(p[:,0])**1.3*.6,np.abs(p[:,0])-.150-.25*np.clip(ch[1]+.12-y,0,.3)+.012*noise3(p*30))),.006); return np.maximum(d,hp[1]-.10+.05*noise3(np.stack([p[:,0]*32,p[:,0]*0,p[:,0]*0],1))-y)
     def pb(p,n,k):
-        r=c_cloth(p,n,'#a08a5e','#5e4c30',2,3.,dirt='#4c3c24'); r=mix(r,'#7a1016',step(-.02,.30,nz(p*[1,.6,1],7,3)+1.1*step(.20,.03,np.hypot(p[:,0],(p[:,1]-ch[1]-.06)*.7))-.45)*.85); r=mix(r,'#2a2430',(np.abs(p[:,0]+.095)<.036)*(np.abs(p[:,1]-ch[1]+.07)<.040)*.9); return mix(r,'#d8c890',((np.abs(np.abs(p[:,0]+.095)-.036)<.005)|(np.abs(np.abs(p[:,1]-ch[1]+.07)-.040)<.005))*(np.sin(p[:,0]*500+p[:,1]*500)>0)*(np.abs(p[:,0]+.095)<.045)*(np.abs(p[:,1]-ch[1]+.07)<.048)*.8),.14
+        r=c_cloth(p,n,'#a08a5e','#5e4c30',2,3.,dirt='#4c3c24'); r=mix(r,'#560e10',step(-.02,.38,nz(p*[2.2,.5,1],8,3)+1.0*step(.26,.03,np.hypot(p[:,0]*1.2,(p[:,1]-ch[1]-.06)*.6))-.52)*.85); r=mix(r,'#2a2430',(np.abs(p[:,0]+.095)<.036)*(np.abs(p[:,1]-ch[1]+.07)<.040)*.9); return mix(r,'#d8c890',((np.abs(np.abs(p[:,0]+.095)-.036)<.005)|(np.abs(np.abs(p[:,1]-ch[1]+.07)-.040)<.005))*(np.sin(p[:,0]*500+p[:,1]*500)>0)*(np.abs(p[:,0]+.095)<.045)*(np.abs(p[:,1]-ch[1]+.07)<.048)*.8),.14
     c.part('bib',bib,(-.36,hp[1]-.18,.0),(.36,ch[1]+.24,.62),.0092,640,pb,bones=['hips','spine','chest'],p=3.5,flesh=False)
     for m in (1,-1): q=onto(U,[c.pt('chest',v) for v in ((m*.085,.13,.17),(m*.10,.20,.06),(m*.07,.20,-.06),(m*-.02,.14,-.17))],.006); c.mesh(f'bibcord{m}',tube('x',spline(q,9),.0075,4,cap=False),lambda p,n,k:(mix('#7a6238','#2c2010',.5+.5*np.sin(p[:,0]*300+p[:,1]*300)),.15),bones=['chest'])
     a,b=c.h('uparm_r'),c.h('forearm_r'); ua=unit(b-a); c.part('armband',lambda p:smax(np.abs(tb(p)-.010)-.007,np.abs((p-a)@ua-.165+.010*np.sin(p[:,1]*50))-.034,.006),a+ua*.165-.13,a+ua*.165+.13,.0078,200,lambda p,n,k:(crepe(p,n,3,'#1c1820'),.2),bones=['uparm_r'],flesh=False)
@@ -454,7 +464,7 @@ def pink_dribble():
         q=p-BP; d=ell(q,(0,-.035,0),(.185,.160,.215)); d=smin(d,ell(q,(.02,.02,-.03),(.15,.16,.16)),.05); d=smin(d,chain(q,[(0,.11,.01),(0,.165,.025),(0,.185,.03)],[.085,.034,.036],.02),.035); d=smin(d,smax(np.abs(np.hypot(q[:,0],q[:,2]-.04)-.050-.35*np.clip(q[:,1]-.19,0,.1))-.007+.004*np.sin(np.arctan2(q[:,0],q[:,2]-.04)*9),np.abs(q[:,1]-.215)-.030,.005),.012)
         d=d-.008*np.sin(np.arctan2(q[:,0],q[:,2])*9+2*noise3(q*7))*step(.02,.16,q[:,1]); sm=np.abs(q[:,0]+.03*np.sin(q[:,1]*20)-.02); d=d+.006*step(.010,.0,sm)*(q[:,2]*0+1); return smax(d,-(p[:,1]-.008),.01)
     def pbag(p,n,k):
-        q=p-BP; r=c_leather(p,n,'#7a4a34','#2e1610',5); r=mix(r,'#9a5a4a',step(.0,.4,nz(p,6,3))*.5); sm=q[:,0]+.03*np.sin(q[:,1]*20)-.02; st_=(np.abs(sm)<.024)*(np.abs((q[:,1]+q[:,2])%.030-.015)<.0045); r=mix(r,'#d0b880',st_*.9); r=mix(r,'#1a0a08',step(.007,.003,np.abs(sm))*.8); w=np.clip(step(.02,-.12,q[:,1]+.09*nz(p,8,2))+step(.035,.012,np.abs(sm)+.02*nz(p,25)+.04*step(-.05,.1,q[:,1])),0,1); r=mix(r,'#8c0a14',w*.88); return r,.25+.65*w
+        q=p-BP; r=c_leather(p,n,'#7a4a34','#2e1610',5); r=mix(r,'#9a5a4a',step(.0,.4,nz(p,6,3))*.5); sm=q[:,0]+.03*np.sin(q[:,1]*20)-.02; st_=(np.abs(sm)<.024)*(np.abs((q[:,1]+q[:,2])%.030-.015)<.0045); r=mix(r,'#d0b880',st_*.9); r=mix(r,'#1a0a08',step(.007,.003,np.abs(sm))*.8); w=np.clip(step(.02,-.12,q[:,1]+.09*nz(p,8,2))+step(.035,.012,np.abs(sm)+.02*nz(p,25)+.04*step(-.05,.1,q[:,1])),0,1); r=mix(r,mix('#6a0a12','#2e0608',.5+nz(p,7,4)),w*.90); return r,.25+.65*w
     c.part('bag',bag,BP-[.25,.21,.28],BP+[.25,.28,.26],.0100,820,pbag,rigid='bag',flesh=False,dens=1.1)
     kn=BP+A([0,.178,.028]); c.mesh('bagtie',Mesh()+ring(kn,[0,1,.1],.044,.0085,9,4)+ring(kn+[0,.012,0],[.1,1,.1],.043,.008,9,4),lambda p,n,k:(mix('#7a6238','#2c2010',.5+.5*np.sin(p[:,0]*400+p[:,2]*400)),.15),rigid='bag')
     gl,gax,gf=c.grip('l',s_=HS['s']); M=Mesh(); M+=tube('x',[gl+gax*.075+[0,-.06,.01],gl+gax*.062,gl,gl-gax*.062],[.010,.0125,.0125,.0125],5); c.mesh('ropehold',M,lambda p,n,k:(mix('#8a7040','#3a2a14',.5+.5*np.sin(((p-gl)@gax)*420)),.15),rigid='hand_l')

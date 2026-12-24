@@ -114,6 +114,23 @@ def human_head(c,s=1.,y=.10,z=.0,sq=(1,1,1),**k):
     f=lambda v:v+A([0,y*s*sq[1],z]); c.face(eye=tuple(f(A([.0305,-.001,.0625])*q)),jaw=(tuple(f(A([0,-.030,-.004])*q)),tuple(f(A([0,-.105,.060])*q))),mouth=tuple(f(A([0,-.0690,.0765])*q)),soft=.005*s); m=min(q)
     return (lambda p:local(p,o+A([0,-.005,0])*q,.17*max(q),lambda u:head_sdf((u-o)/q,**k)*m)),at
 # ===================================================================== colour
+@lru_cache(None)
+def _photo(name):
+    im=cv2.imread(name if os.path.isabs(name) else os.path.join(ROOT,'assets/tex',name+'.webp'),cv2.IMREAD_UNCHANGED)
+    if im is None: raise KeyError('no texture '+name)
+    return np.ascontiguousarray(im[...,2::-1].astype(np.float32)/255)
+def samp(im,u,v,wrap=True):
+    n=len(u); h,w=im.shape[:2]
+    if not n: return np.zeros((0,3))
+    W=4096; m=-(-n//W)*W; x=np.zeros(m,np.float32); y=np.zeros(m,np.float32); x[:n]=(u%1. if wrap else np.clip(u,0,1))*w-.5; y[:n]=(v%1. if wrap else np.clip(v,0,1))*h-.5
+    return cv2.remap(im,x.reshape(-1,W),y.reshape(-1,W),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP if wrap else cv2.BORDER_REPLICATE).reshape(m,-1)[:n].astype(float)
+def photo(p,n,name,size=.4,turn=None):
+    """real material photo from assets/tex projected on the model (3 directions blended). size = metres one picture covers. returns rgb"""
+    q=p if turn is None else p@R3(*turn); m=n if turn is None else n@R3(*turn); w=np.abs(m)**5+1e-6; w/=w.sum(1)[:,None]; q=q/size; im=_photo(name); return samp(im,q[:,2],-q[:,1])*w[:,:1]+samp(im,q[:,0],-q[:,2])*w[:,1:2]+samp(im,q[:,0],-q[:,1])*w[:,2:]
+def tint(rgb,c,k=1.):
+    """recolour a photo: keeps its light and dark, takes the hue of c"""
+    l=rgb@A([.3,.59,.11]); return mix(rgb,np.clip((l/(l.mean()+1e-6))[:,None]*col(c) if np.ndim(col(c))==1 else (l/(l.mean()+1e-6))[:,None]*c,0,1),k)
+def lum(rgb): return rgb@A([.3,.59,.11])
 def hexc(h): h=h.lstrip('#'); return A([int(h[i:i+2],16)/255 for i in (0,2,4)])
 def col(c): return hexc(c) if isinstance(c,str) else A(c,float)
 def mix(a,b,t):
@@ -127,7 +144,7 @@ def c_skin(p,n,base,dark,blotch=None,vein=None,seed=0,s=1.):
     c=mix(base,dark,.5+.9*nz(p,9/s,seed)); 
     if blotch is not None: c=mix(c,blotch,step(.12,.5,nz(p,14/s,seed+3))*.75)
     if vein is not None: v=1-np.abs(nz(p*[1,.55,1],11/s,seed+9,3))*9; c=mix(c,vein,np.clip(v,0,1)*step(-.1,.35,nz(p,5/s,seed+5))*.6)
-    return c*(1+.10*nz(p,160/s,seed,2))[:,None]
+    h=lum(photo(p,n,'leather',.22*s)); return c*(.55+.9*np.clip(h/(h.mean()+1e-6)*.5,.2,.9))[:,None]
 def c_wool(p,n,base,dark,s=1.,seed=0):
     f1,f2,i=worley(p*62/s+.35*np.stack([noise3(p*40/s+o) for o in (0,9,20)],1)); return mix(dark,base,np.clip(1.15-f1*1.05+.25*(i-.5),0,1))*(1+.12*nz(p,8/s,seed))[:,None]
 def b_wool(p,s=1.): f1,_,_=worley(p*62/s+.35*np.stack([noise3(p*40/s+o) for o in (0,9,20)],1)); return .006*s*(1-f1)
@@ -144,13 +161,16 @@ def c_cloth(p,n,base,dark,seed=0,weave=1.,dirt=None,worn=None):
     if worn is not None: c=mix(c,worn,step(.25,.5,nz(p,17,seed+6))*.6)
     return c
 def c_metal(p,n,base,rust=None,amt=.4,seed=0):
-    c=mix(col(base)*.62,base,.5+.8*nz(p*[1,6,1],30,seed)); 
-    if rust is not None: k=step(.45-amt,.75-amt,nz(p,16,seed+1)+.35*nz(p,70,seed)); c=mix(c,mix(rust,col(rust)*.45,.5+nz(p,120,seed)),k)
+    h=lum(photo(p,n,'steel',.35)); c=mix(col(base)*.62,base,.5+.8*nz(p*[1,6,1],30,seed))*np.clip(h/(h.mean()+1e-6),.5,1.5)[:,None]
+    if rust is not None: k=step(.45-amt,.75-amt,nz(p,16,seed+1)+.35*nz(p,70,seed)); c=mix(c,tint(photo(p,n,'iron_rust',.22),rust,.65),k)
     return c
-def c_leather(p,n,base,dark,seed=0): f1,f2,_=worley(p*150); return mix(dark,base,.35+.5*np.clip((f2-f1)*3,0,1)+.45*nz(p,9,seed))
+def b_folds(p,h=.011,f=9.,stretch=(1,.4,1),seed=0):
+    """soft creases for cloth (goes into bump=). f = folds per metre, stretch = which way they run (default hanging)"""
+    q=p*A(stretch)*f; q=q+.45*np.stack([noise3(p*f*.6+seed+o) for o in(3,17,31)],1); r=np.clip(1-np.abs(fbm(q+seed*3.1,2))*2.6,0,1)**1.7; r2=np.clip(1-np.abs(fbm(q*2.3+seed+9,2))*2.8,0,1)**2; return h*(r+.35*r2)
+def c_leather(p,n,base,dark,seed=0): h=lum(photo(p,n,'leather_old',.30)); return mix(dark,base,.55+.6*nz(p,9,seed))*np.clip(h/(h.mean()+1e-6),.35,1.7)[:,None]
 def c_wood(p,n,base,dark,axis=(0,1,0),seed=0,rings=70):
-    d=unit(axis); q=p-(p@d)[:,None]*d*.93; g=np.sin(np.linalg.norm(q,axis=1)*rings*6+5*noise3(q*14+seed)+3*noise3(p*5+seed)); return mix(dark,base,.5+.35*g+.35*noise3(q*160))
-def c_bone(p,n,seed=0,base='#cbbd96',dark='#5b4630'): return mix(base,dark,step(-.15,.6,nz(p,13,seed)+.35*nz(p,60,seed))*.75)
+    d=unit(axis); u=unit(np.cross(d,[.3,.2,1.])); v=np.cross(d,u); R=np.stack([d,u,v],1); h=lum(photo(p@R,n@R,'wood_rough',.35)); return mix(dark,base,.55+.5*nz(p,7,seed))*np.clip(h/(h.mean()+1e-6),.35,1.8)[:,None]
+def c_bone(p,n,seed=0,base='#cbbd96',dark='#5b4630'): h=lum(photo(p,n,'bone_old',.25)); return mix(base,dark,step(-.15,.6,nz(p,13,seed)+.35*nz(p,60,seed))*.75)*np.clip(h/(h.mean()+1e-6),.4,1.5)[:,None]
 # ===================================================================== C ambient occlusion on the finished mesh
 _AO=r'''
 #include <math.h>
@@ -179,6 +199,13 @@ def _lib():
     d=os.path.join(ROOT,'build'); os.makedirs(d,exist_ok=True); import hashlib; so=os.path.join(d,'crt_'+hashlib.md5(_AO.encode()).hexdigest()[:8]+'.so')
     if not os.path.exists(so): c=so+'.%d.c'%os.getpid(); open(c,'w').write(_AO); subprocess.check_call(['gcc','-O3','-march=native','-ffast-math','-fopenmp','-shared','-fPIC','-o',c+'.so',c,'-lm']); os.replace(c+'.so',so)
     return ctypes.CDLL(so)
+def _vn(X,F):
+    n=np.zeros_like(X,float); T=X[F]; fn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])
+    for k in range(3): np.add.at(n,F[:,k],fn)
+    return n/(np.linalg.norm(n,axis=1)[:,None]+1e-12)
+@lru_cache(None)
+def _pores(f):
+    im=lum(_photo(f)).astype(np.float32); h=cv2.GaussianBlur(im,(0,0),.7)-cv2.GaussianBlur(im,(0,0),5.); return np.dstack([cv2.Sobel(h,cv2.CV_32F,1,0,ksize=3),cv2.Sobel(h,cv2.CV_32F,0,1,ksize=3)])
 def _f(a): return np.ascontiguousarray(a,np.float32)
 def _p(a): return a.ctypes.data_as(ctypes.c_void_p)
 # ===================================================================== the creature
@@ -206,6 +233,7 @@ class Creature:
         m=1 if sd=='l' else -1; k.setdefault('s',s.H/1.75*1.1); W,f=s.h('hand_'+sd),s.t('hand_'+sd)-s.h('hand_'+sd); n=(-m*.8,-.35,.45) if palm is None else palm; return lambda p:hand_sdf(p,W,f,n,m,**k)
     def grip(s,sd,palm=None,s_=None):
         """(centre, axis, forward) of what a closed hand (curl about .85-1) holds; the axis runs out of the thumb side"""
+        if sd in getattr(s,'_grips',{}) and palm is None: return s._grips[sd]
         m=1 if sd=='l' else -1; z=s_ or s.H/1.75*1.1; f=unit(s.t('hand_'+sd)-s.h('hand_'+sd)); n=A((-m*.8,-.35,.45) if palm is None else palm,float); n=unit(n-f*(n@f)); return s.h('hand_'+sd)+f*.098*z+n*.030*z,unit(np.cross(f,n))*m*-1,f
     def limb(s,name,upper,lower,end=None): s.limbs[name]=(upper,lower,end); return s
     def sub(s,n):
@@ -280,6 +308,7 @@ class Creature:
         w=np.where(w<.03,0,w); w/=w.sum(1)[:,None]; return ix,w,W
     # ------------------------------------------------------------- build
     def _shape(s,q):
+        if 'V' in q: return q['V'],q['F']
         if 'mesh' in q:
             V=np.vstack([v for v,_,_ in q['mesh'].parts.values()]); o=0; F=[]
             for v,f,_ in q['mesh'].parts.values(): F.append(f+o); o+=len(v)
@@ -293,23 +322,42 @@ class Creature:
             return w
         m=carve('x',q['sdf'],q['lo'],q['hi'],q['res'],q['tris'],uv=False,weight=wt); V,F,_=list(m.parts.values())[0]; t=f+'.%d.npz'%os.getpid(); np.savez(t,V=V,F=F); os.replace(t,f); return V,F
     def build(s,quick=False):
-        import xatlas; t0=time.time(); S=s.tex; at=xatlas.Atlas(); SH=[]
-        for q in s.parts: V,F=s._shape(q); SH.append((V,F)); at.add_mesh((V*q['dens']).astype(np.float32),F.astype(np.uint32))
-        area=sum(np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1).sum()/2*q['dens']**2 for (V,F),q in zip(SH,s.parts)); co=xatlas.ChartOptions(); co.max_cost=3.; co.max_iterations=1; tpu=S*.80/math.sqrt(area)
-        for _ in range(9):                                 # largest texel density that still fits one page
-            po=xatlas.PackOptions(); po.padding=2; po.resolution=S; po.texels_per_unit=tpu; po.bilinear=True; po.rotate_charts=True; at.generate(co,po)
-            if at.atlas_count<=1: break
-            tpu*=.94
-        P,N,U,F,PI=[],[],[],[],[]; o=0
-        for i,((V,Fc),q) in enumerate(zip(SH,s.parts)):
-            vm,fi,uv=at[i]; p,n,u,f=split_normals(V[vm],fi.astype(int),np.asarray(uv,float),q['crease']); P.append(p);N.append(n);U.append(u);F.append(f+o);PI.append(np.full(len(f),i)); o+=len(p)
+        import xatlas; t0=time.time(); S=s.tex; hum=next((q for q in s.parts if 'uv0' in q),None); share=getattr(s,'uvshare',.75) if hum else 0; at=xatlas.Atlas(); G=[]
+        for i,q in enumerate(s.parts):
+            V,F=s._shape(q)
+            if 'uv0' in q: G.append([i,V,q['N'],F,q['uv0'],None,q['WW']]); continue
+            if 'WW' in q: P0,N0=V,_vn(V,F); F0=F; W0=q['WW']
+            else: P0,N0,_,F0=split_normals(V,F,np.zeros((len(V),2)),q['crease']); W0=None
+            c0=P0[F0].mean(1); hot=np.zeros(len(F0),bool)
+            for c,R,k in q['focus']:
+                if k>=5: hot|=np.linalg.norm(c0-A(c,float),axis=1)<R*1.05
+            for d,m in ((1.,~hot),(2.1,hot)):
+                if not m.any(): continue
+                u,inv=np.unique(F0[m],return_inverse=True); f=inv.reshape(-1,3); at.add_mesh((P0[u]*q['dens']*d).astype(np.float32),f.astype(np.uint32),N0[u].astype(np.float32)); G.append([i,P0[u],N0[u],f,None,at.mesh_count-1 if hasattr(at,'mesh_count') else None,None if W0 is None else W0[u]]); G[-1].append(q['dens']*d)
+        k_=[g for g in G if g[4] is None]; page=[(0,0,1.)] if not hum else {.75:[(.75,0,.25),(.75,.25,.25),(.75,.5,.25),(.75,.75,.25),(0,.75,.25),(.25,.75,.25),(.5,.75,.25)],.5:[(.5,0,.5),(.5,.5,.5),(0,.5,.5)]}[share]
+        if k_:
+            area=sum(np.linalg.norm(np.cross(g[1][g[3][:,1]]-g[1][g[3][:,0]],g[1][g[3][:,2]]-g[1][g[3][:,0]]),axis=1).sum()/2*g[7]**2 for g in k_); co=xatlas.ChartOptions(); co.max_cost=3.; co.max_iterations=1; sz=int(S*page[0][2]); tpu=min(S*2.,sz*math.sqrt(len(page))*.84/math.sqrt(area))
+            for _ in range(14):
+                po=xatlas.PackOptions(); po.padding=2 if S<1500 else 3; po.resolution=sz; po.texels_per_unit=tpu; po.bilinear=True; po.rotate_charts=True; at.generate(co,po)
+                if at.atlas_count<=len(page): break
+                tpu*=.93
+        P,N,U,F,PI,WG=[],[],[],[],[],[]; o=0; n_=0
+        for g in G:
+            i=g[0]
+            if g[4] is not None: p,n,u,f=g[1],g[2],g[4]*share,g[3]; w=g[6]
+            else:
+                vm,fi,uv=at[n_]; pg=at.get_mesh_vertex_assignment(n_)[0] if len(page)>1 else np.zeros(len(vm),int); n_+=1; B=A(page); pg=np.clip(np.asarray(pg,int),0,len(page)-1); p,n,f=g[1][vm],g[2][vm],fi.astype(int); u=np.asarray(uv,float)*B[pg][:,2:]+B[pg][:,:2]; w=None if g[6] is None else g[6][vm]
+            P.append(p);N.append(n);U.append(u);F.append(f+o);PI.append(np.full(len(f),i)); WG.append((o,len(p),i,w)); o+=len(p)
         P,N,U,F,PI=np.vstack(P),np.vstack(N),np.vstack(U),np.vstack(F),np.concatenate(PI)
         IX=np.zeros((len(P),4),int); WT=np.zeros((len(P),4)); WF=np.zeros((len(P),len(s.bones)))
-        for i,q in enumerate(s.parts): k=np.unique(F[PI==i]); IX[k],WT[k],WF[k]=s.weights(P[k],q)
+        for o,n,i,w in WG:
+            if w is None: WF[o:o+n]=s.weights(P[o:o+n],s.parts[i])[2]
+            else: WF[o:o+n,:w.shape[1]]=w/(w.sum(1)[:,None]+1e-9)
+        s.share=share
         s._paint(P,N,U,F,PI,S); s._slice(P,N,U,F,PI,IX,WT,WF); s.secs=time.time()-t0; return s
     def _paint(s,P,N,U,F,PI,S):
         tri=np.full(S*S,-1,np.int32); bc=np.zeros((S*S,3),np.float32); L=_lib(); L.rst(_p(_f(U)),_p(np.ascontiguousarray(F,np.int32)),len(F),S,_p(tri),_p(bc)); k=np.where(tri>=0)[0]; f=F[tri[k]]; b=bc[k].astype(float); p=np.einsum('ij,ijk->ik',b,P[f]); n=np.einsum('ij,ijk->ik',b,N[f]); n/=np.linalg.norm(n,axis=1)[:,None]+1e-9
-        T=P[F].reshape(-1,9); ao=np.empty(len(p),np.float32); L.ao(_p(_f(T)),len(T),_p(_f(p)),_p(_f(n)),len(p),40,ctypes.c_float(.16*s.H),ctypes.c_float(.0035*max(s.H,.5)),_p(ao)); im=np.ones(S*S,np.float32); im[k]=ao; ms=(tri>=0).astype(np.float32).reshape(S,S); g=cv2.GaussianBlur(im.reshape(S,S)*ms,(0,0),1.1)/(cv2.GaussianBlur(ms,(0,0),1.1)+1e-6); ao=g.ravel()[k].astype(float)
+        T=P[F].reshape(-1,9); st=2 if S>=1500 else 1; sel=((k%S)%st==0)&((k//S)%st==0); ps,ns=p[sel],n[sel]; ao=np.empty(len(ps),np.float32); L.ao(_p(_f(T)),len(T),_p(_f(ps)),_p(_f(ns)),len(ps),28,ctypes.c_float(.16*s.H),ctypes.c_float(.0035*max(s.H,.5)),_p(ao)); im=np.zeros(S*S,np.float32); im[k[sel]]=ao; ms=np.zeros(S*S,np.float32); ms[k[sel]]=1; bl=lambda q:cv2.GaussianBlur(q.reshape(S,S),(0,0),1.1*st); w=bl(ms); g=np.where(w>1e-4,bl(im)/(w+1e-9),1.); ao=g.ravel()[k].astype(float)
         e1,e2=P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]; d1,d2=U[F[:,1]]-U[F[:,0]],U[F[:,2]]-U[F[:,0]]; det=d1[:,0]*d2[:,1]-d2[:,0]*d1[:,1]; det=np.where(np.abs(det)<1e-14,1e-14,det)[:,None]; Tu=(e1*d2[:,1:]-e2*d1[:,1:])/det; Tv=(e2*d1[:,:1]-e1*d2[:,:1])/det
         px=PI[tri[k]]; rgb=np.zeros((len(k),3)); gl=np.full(len(k),.15); em=np.zeros(len(k)); nt=np.zeros((len(k),2)); up=unit((.15,.8,.55)); C=type('C',(),{})()
         for i,q in enumerate(s.parts):
@@ -324,6 +372,9 @@ class Creature:
                 bp=q['bump']; g=0
                 for v in D: g=g+v*bp(a+v*e)[:,None]
                 g=g/(4*e); g-=m*(g*m).sum(1)[:,None]; nh=m-g; nh/=np.linalg.norm(nh,axis=1)[:,None]
+            if 'uv0' in q:
+                uv=np.einsum('ij,ijk->ik',b[j],U[f[j]])/s.share; ph=_photo(q['photo']); C.skin=samp(ph,uv[:,0],uv[:,1],False); g=samp(_pores(q['photo']),uv[:,0],uv[:,1],False)*(5.*q['photok'])
+                tu,tv=Tu[tri[k[j]]],Tv[tri[k[j]]]; tu=tu-m*(tu*m).sum(1)[:,None]; tv=tv-m*(tv*m).sum(1)[:,None]; nh=nh-(tu/(np.linalg.norm(tu,axis=1)[:,None]+1e-12))*g[:,:1]-(tv/(np.linalg.norm(tv,axis=1)[:,None]+1e-12))*g[:,1:]; nh/=np.linalg.norm(nh,axis=1)[:,None]
             C.ao,C.cav,C.up=ao[j],cav,nh[:,1]; r=q['paint'](a,nh,C) if q['paint'] else np.full((len(j),3),.5)
             if isinstance(r,tuple):
                 gl[j]=r[1]; 
@@ -345,7 +396,9 @@ class Creature:
             for j,c2 in enumerate(s.cuts):
                 if c2 is c: break
                 if c['bone'] in s.sub(c2['bone']): c['parent']=j+1
-            W=at[:,8:]; ws=W[:,si].sum(1); d=(at[:,:3]-c['p'])@c['n']; dn=[s.bi[x] for x in sub-{c['bone']}]; far=(W[:,dn].sum(1)[F].mean(1)>.5) if dn else np.zeros(len(F),bool); ok=(seg==c['parent'])&(ws[F].mean(1)>.30); sd=d[F]>0; full=ok&(sd.all(1)|far); mixd=ok&~far&sd.any(1)&~sd.all(1); names.append(c['name']); si_=len(names)-1; seg[full]=si_; nf,ns,np_=[],[],[]; add=[]; o=len(at); segm=[]; memo={}
+            W=at[:,8:]; ws=W[:,si].sum(1); d=(at[:,:3]-c['p'])@c['n']; dn=[s.bi[x] for x in sub-{c['bone']}]; far=(W[:,dn].sum(1)[F].mean(1)>.5) if dn else np.zeros(len(F),bool); ok=(seg==c['parent'])&(ws[F].mean(1)>.30); sd=d[F]>0
+            if not (ok&~far&sd.any(1)&~sd.all(1)).any(): far=(W[:,dn].sum(1)[F].mean(1)>.97)&(d[F].min(1)>-.02*s.H) if dn else far; ok=(seg==c['parent'])&(ws[F].mean(1)>.12)
+             full=ok&(sd.all(1)|far); mixd=ok&~far&sd.any(1)&~sd.all(1); names.append(c['name']); si_=len(names)-1; seg[full]=si_; nf,ns,np_=[],[],[]; add=[]; o=len(at); segm=[]; memo={}
             for fi in np.where(mixd)[0]:
                 f=F[fi]; g=d[f]>0; 
                 k=[j for j in range(3) if g[j]!=g[(j+1)%3] and g[j]!=g[(j+2)%3]][0]; a,b,e=f[k],f[(k+1)%3],f[(k+2)%3]; q=[]

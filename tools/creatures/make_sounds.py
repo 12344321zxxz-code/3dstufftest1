@@ -206,8 +206,8 @@ def x_root(r, x, d):
     n = len(x); c = creak(r, n / SR + .1, [115, 150, 105, 140], .10, f0=420, t60=.02); w = vocode(x, c); g = norm(creak(r, n / SR, [22, 40, 26], .4, [.4, 1, .5], f0=260))[:n]; return comp(eq(plus(norm(x) * .75 + (.35 + .3 * d) * w, g * (.3 + .7 * follow(x, 6)[:len(g)]), .09), 480, 3), 1.6)
 @fx
 def x_stump(r, x, d):
-    n = len(x); c = creak(r, n / SR + .1, [230, 300, 210, 260], .07, f0=520, t60=.02); w = vocode(x, c); y = norm(x) * .6 + (.35 + .3 * d) * w; lo = norm(warp_t(x, 1.))  # the child
-    deep = norm(creak(r, n / SR + .3, [16, 26, 12, 20], .4, [.5, 1, .6, .3], f0=95, t60=.22, tilt=.9)); s = sub(lo, 1.2) - lo; return far(r, comp(plus(plus(y, norm(s), .4), deep, .28), 1.6), .12, .8)
+    n = len(x); c = creak(r, n / SR + .1, [230, 300, 210, 260], .07, f0=520, t60=.02); w = vocode(x, c); y = norm(x) * .8 + (.25 + .25 * d) * w; lo = norm(warp_t(x, 1.))  # the child
+    deep = norm(creak(r, n / SR + .3, [16, 26, 12, 20], .4, [.5, 1, .6, .3], f0=95, t60=.22, tilt=.9)); s = sub(lo, 1.2) - lo; return far(r, comp(plus(plus(y, norm(s), .3), deep, .17), 1.4), .07, .7)
 @fx
 def x_spider(r, x, d):
     n = len(x); y = ringm(rough(r, x, .35, 60), 95, .3 + .15 * d); c = vocode(x, snaps(r, n / SR + .1, 180, 220, 4000, 4000, .002)); return comp(hp(y + .3 * c[:n], 320), 2.4)
@@ -219,7 +219,9 @@ def x_burp(r, x, d):
 
 DEF = {'death': (1.08, 1.0, .92, .74), 'hurt': (1.14, 1.06, 1.), 'alert': (1., 1.03, 1.05), 'attack': (1.05, 1.08, 1.04)}; TEMPO = {'attack': .9, 'hurt': .9, 'death': 1.12}
 def speech(r, text, spk, P, F, kind, d=.5, tempo=1., curve=(1.,), take=0, dry=False):
-    c = np.array(curve, float); x = tts(text, spk, round(tempo * P * float(c.mean()), 3), take=take); x = formant(warp_t(x, c * P), F / P); return (norm(x), FX[kind](r, norm(x), d)) if dry else FX[kind](r, norm(x), d)
+    c = np.array(curve, float); m = P * float(c.mean()); L = round(tempo * m, 3); x = tts(text, spk, L, take=take); cps = sum(q.isalpha() for q in text) * m / (len(x) / SR)
+    if cps > 18: x = tts(text, spk, round(L * cps / 16.5, 3), take=take)          # never gabble
+    x = formant(warp_t(x, c * P), F / P); return (norm(x), FX[kind](r, norm(x), d)) if dry else FX[kind](r, norm(x), d)
 SPEECH = {}           # file -> args (for the checks)
 
 # ================= throats without words =================
@@ -253,7 +255,7 @@ def chatter(r, d, hz, f=1500, kind='bone'):
 def mastered(r, x, lu, loop=False):
     if loop: x = norm(hp(x, 28), db(-3))
     else: x = finish(r, x, -3)
-    g = min(lu - lufs(x), 7.); y = x * db(g); c = db(-2.2); y = np.where(np.abs(y) > .55 * c, np.sign(y) * c * (.55 + .45 * np.tanh((np.abs(y) / c - .55) / .45)), y); return y if loop else fade(y, .0015, .012)
+    g = min(lu - lufs(x), 7.); y = x * db(g); c = db(-2.2); y = np.where(np.abs(y) > .55 * c, np.sign(y) * c * (.55 + .45 * np.tanh((np.abs(y) / c - .55) / .45)), y); return y if loop else np.pad(fade(y, .001, .012), (160, 96))          # 5 ms of air: no codec smear on the first sample
 
 # recipe name -> fn(r, variation) ; a pool = files several creatures use, each at its own playback rate
 def pool(name, lu, *fns):
@@ -349,7 +351,7 @@ for i, q in (('barb', 1.08), ('twist', .93), ('rune', .82), ('lamb', 1.36)): cre
 _sp = lambda r, f, d=.7: (lambda t: norm(sum(np.sin(2 * np.pi * np.cumsum(f * k * (1 + .22 * np.exp(-t / .1) * np.sin(2 * np.pi * 17 * t))) / SR) * np.exp(-t * (4 + 2 * k)) / k ** .7 for k in (1, 2.76, 5.4, 8.1)) * np.minimum(1, t / .002)))(T(d)); _gr = lambda r, d, f, a=(0, 1, .6, 0), b=150: norm(creak(r, d, f, .22, a, .5, f0=b, t60=.09, tilt=.7))
 def chair(nm, z, sig):
     return {**{k: pool(f'{nm}_{k}', lu, *f) for k, lu, f in (('idle', L_IDLE - 2, [lambda r: M(1.5, (0, _gr(r, 1.1, [18 * z, 30 * z, 14 * z]), .6), (.9, _sp(r, 210 * z), .2)), lambda r: M(1.1, (0, K('handleSmallLeather2' if z < 1 else 'cloth3', .8), .4), (.3, _sp(r, 260 * z), .35))]), ('alert', L_HIT - 2, [lambda r: M(1.5, (0, _gr(r, .8, [20 * z, 70 * z], (.3, 1, 0)), .7), (.55, K('cloth1', .7), .3), (.6, _sp(r, 180 * z), .5), (.72, _sp(r, 240 * z), .5), (.85, tear(r, .3, 2000, 1000), .25), (.8, _bell(r, .6, (55 * z, 80 * z, 45 * z), (0, 1, 0)), .5))]),
-        ('attack', L_HIT - 1, [lambda r, i=i: M(1., (0, _bell(r, .6, (60 * z, 110 * z, 70 * z), (.2, 1, 0)), .6), (.1, _gr(r, .3, [60 * z, 110 * z]), .4), (.4, clack(r, 300 * z, 'wood', .07), .9), (.4, thud(r, 80, .12), .6), (.42, _sp(r, (230 + 50 * i) * z), .5)) for i in (0, 1)]), ('hurt', L_HIT - 1, [lambda r: M(.8, (0, K('impactPlank_medium_002', .9 * z), .6), (0, _sp(r, 330 * z), .5), (.03, _gr(r, .4, [120 * z, 40 * z], (1, .5, 0)), .5)), lambda r: M(.7, (0, tear(r, .25, 2600, 1300), .6), (.05, _sp(r, 280 * z), .5), (0, K('cloth2', .9), .4))]),
+        ('attack', L_HIT - 1, [lambda r, i=i: M(1., (0, _bell(r, .6, (60 * z, 110 * z, 70 * z), (.2, 1, 0)), 1.), (.1, _gr(r, .3, [60 * z, 110 * z]), .5), (.4, clack(r, 300 * z, 'wood', .07), .6), (.4, thud(r, 80, .12), .5), (.42, _sp(r, (230 + 50 * i) * z), .5)) for i in (0, 1)]), ('hurt', L_HIT - 1, [lambda r: M(.8, (0, K('impactPlank_medium_002', .9 * z), .6), (0, _sp(r, 330 * z), .5), (.03, _gr(r, .4, [120 * z, 40 * z], (1, .5, 0)), .5)), lambda r: M(.7, (0, tear(r, .25, 2600, 1300), .6), (.05, _sp(r, 280 * z), .5), (0, K('cloth2', .9), .4))]),
         ('death', L_HIT, [lambda r: M(2.3, (0, _bell(r, 1., (90 * z, 60 * z, 25 * z), (.6, 1, 0)), .6), (.1, _gr(r, 1.2, [90 * z, 50 * z, 15 * z], (1, .8, .4, 0)), .6), (1., K('impactPlank_medium_004', .7), .7), (1.02, thud(r, 62, .25), .8), *[(1.05 + .16 * k, _sp(r, (190 + 55 * k) * z), .4 / (k + 1) ** .5) for k in range(4)], (1.1, K('cloth4', .7), .3))]))}, 'sig_chew' if z > 1 else 'sig_snore': pool(f'{nm}_sig', L_IDLE, sig)}
 cre('chair_wing', 1., **chair('chair_wing', .85, lambda r: M(3., (0, _bell(r, 1.2, (28, 40, 34), (0, 1, 0), .4), .8), (1.4, hiss(r, 1.1, (0, 1, 0), (400, 1800)), .35), (1.5, _gr(r, 1., [12, 22, 12]), .3), (2.5, _sp(r, 200), .15))))
 cre('chair_club', 1., **chair('chair_club', 1.25, lambda r: M(1.6, *[(t, _sp(r, 260 + 40 * i, .35), .4) for i, t in enumerate((0, .4, .8))], *[(t + .1, K('handleSmallLeather', .9), .4) for t in (0, .4, .8)], (1.2, _bell(r, .35, (70, 110, 50), (0, 1, 0), .1), .6))))

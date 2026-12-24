@@ -1,6 +1,8 @@
 """Poses and clips. Bones have NO rest rotation: rot(x,y,z) turns around the creature's own axes as they are in the rest pose (carried along by the parent).
 x+ = nod forward/down for a spine, swing BACK for a hanging arm or leg (so -x swings a limb forward/up); y+ = turn to its left; z+ = tilt to its right (top goes to -x)."""
 from creatures.kit import *
+from creatures.human import *
+from creatures import human as _H
 class Pose:
     def __init__(s,c): s.c=c; s.R={}; s.T={}; s.base={b['n']:(b['h']-(c.B(b['p'])['h'] if b['p'] else 0)) for b in c.bones}
     def rot(s,b,x=0,y=0,z=0):
