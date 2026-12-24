@@ -46,9 +46,15 @@ def near(z,m=10):
         if n=='forest' and z['name']!='roots' or z['name']=='forest' and n!='roots': continue
         if (l2[[0,2]]-m<hi[[0,2]]).all() and (h2[[0,2]]+m>lo[[0,2]]).all(): r.append(o)
     return r
-def wjson(path,buf):
-    import base64
-    with open(path,'w') as f: f.write('{"b64":"'+base64.b64encode(bytes(buf)).decode()+'"}')
+def wjson(path,buf,blocks=()):
+    """buffer -> JSON. blocks [offset, count, comps, bytes per value]: values are stored as differences to the previous row, split into byte planes, then deflated (documented in docs/CONTRACT.md)"""
+    import base64,zlib
+    o=bytearray(buf); bl=[]
+    for off,n,c,w in blocks:
+        if n<2: continue
+        a=np.frombuffer(bytes(buf[off:off+n*c*w]),{1:np.uint8,2:np.uint16,4:np.uint32}[w]).reshape(n,c); d=a.copy(); d[1:]=a[1:]-a[:-1]; o[off:off+n*c*w]=np.frombuffer(d.T.tobytes(),np.uint8).reshape(c,n,w).transpose(0,2,1).tobytes(); bl.append([int(off),int(n),int(c),int(w)])
+    z=zlib.compress(bytes(o),9)
+    with open(path,'w') as f: json.dump(dict(enc='delta-planes-deflate',size=len(buf),blocks=bl,b64=base64.b64encode(z).decode()),f,separators=(',',':'))
 def cat(groups,skip=()):
     """merge {(area,mat)} into arrays with normals. returns V,N,U,F,MI,mats,ranges"""
     Vs=[];Ns=[];Us=[];Fs=[];MI=[];ml=[];rg=[];o=0;fo=0
@@ -98,51 +104,71 @@ def denoise(img,mask):
     except Exception as e:
         s=np.sqrt(g); s=cv2.bilateralFilter(s,5,.12,1.6); s=cv2.bilateralFilter(s,5,.08,1.6); g=s*s
     return g[idx[0],idx[1]]
-def bake(name,spp=64,texel=12):
-    import bpy,cv2,holelib.render as R; t0=time.time(); z=load(name); sh,st=mesh_groups(z); bp=json.load(open(os.path.join(ROOT,'assets','materials.json')))
-    s=R.reset(spp,2); amb=dict(forest=((.30,.42,.62),.16)).get(name,((.25,.38,.5),.0)); R.ambient(*amb); s.cycles.use_adaptive_sampling=False
-    scene(z,R); W=H=0; shc=cat(sh); so=None
-    if shc:
-        V,N,U,F,MI,ml,rg=shc; vm,F2,uv2,W,H,tx=xunwrap(V,F,N,texel); print('atlas',W,H,'texel %.1f'%tx,'verts',len(vm),round(time.time()-t0),flush=True)
-        V,N,U=V[vm],N[vm],U[vm]; img=bpy.data.images.new('lm',W,H,float_buffer=True,alpha=True); uvb=uv2.copy(); uvb[:,1]=1-uvb[:,1]; so=R.raw_object('shell',V,F2,N,U,MI,ml,uv2=uvb,bake_tex=img)
-    # movable props as shadow casters at rest
-    pm=Mesh(); load_props()
+def tex_table(ml):
+    """per material: mode (0 solid, 1 cutout, 2 ignored), 64x64 linear rgba, emissive (-1 = sky)"""
+    import cv2; M=json.load(open(os.path.join(ROOT,'assets','materials.json'))); mo=[];tx=[];em=[]
+    for m in ml:
+        d=M.get(m,{}); im=cv2.imread(os.path.join(ROOT,'assets','tex',d.get('tex','?')),-1); im=np.full((4,4,3),110,np.uint8) if im is None else im
+        im=cv2.cvtColor(im,cv2.COLOR_GRAY2BGR) if im.ndim==2 else im; im=np.dstack([im,np.full(im.shape[:2],255,np.uint8)]) if im.shape[2]==3 else im
+        q=cv2.resize(im,(64,64),interpolation=cv2.INTER_AREA)[...,[2,1,0,3]].astype(np.float32)/255; q[...,:3]=q[...,:3]**2.2*.92; md=d.get('mode','opaque')
+        mo.append({'opaque':0,'cutout':1}.get(md,2)); tx.append(q); em.append(-1. if m=='sky_dome' else float(d.get('emissive',0) or 0)); 
+        if m=='sky_dome': mo[-1]=0
+    return np.array(mo,np.int32),np.stack(tx).astype(np.float32),np.array(em,np.float32),[bool(M.get(m,{}).get('double')) for m in ml]
+def clib():
+    import ctypes,subprocess; so=f'{BUILD}/bake.so'; c=f'{ROOT}/tools/bake.c'
+    if not os.path.exists(so) or os.path.getmtime(so)<os.path.getmtime(c): subprocess.check_call(['gcc','-O3','-march=native','-ffast-math','-fopenmp','-shared','-fPIC',c,'-o',so,'-lm'])
+    return ctypes.CDLL(so)
+def bake(name,spp=48,texel=14):
+    """own baker (tools/bake.c): soft direct light + 2 bounces, same units as Blender (checked: value = W/(4 pi^2 d^2))"""
+    import cv2,ctypes; t0=time.time(); z=load(name); sh,st=mesh_groups(z); C=clib(); vp=ctypes.c_void_p; ptr=lambda a:a.ctypes.data_as(vp)
+    f32=lambda a:np.ascontiguousarray(a,np.float32); i32=lambda a:np.ascontiguousarray(a,np.int32); sky=np.array((.30,.42,.62),np.float32)*.16 if name=='forest' else np.zeros(3,np.float32)
+    PV=[];PF=[];PU=[];PM=[];ml=[];o=0; lo,hi=zbounds(z)
+    def occ(groups,clip=None):
+        nonlocal o
+        for k,(v,f,u) in groups.items():
+            m=k[1]; f=np.asarray(f)
+            if clip: c=v[f].mean(1); f=f[((c>lo-clip)&(c<hi+clip)).all(1)]
+            if len(f)==0: continue
+            if m not in ml: ml.append(m)
+            PV.append(v);PF.append(f+o);PU.append(u);PM.append(np.full(len(f),ml.index(m)));o+=len(v)
+    occ(sh);occ(st); load_props(); pm=Mesh()
     for p in z['props']:
-        if p['n'] in PROPS: q=p['q']; pm+=xform(prop_mesh(p['n']),p['p'],q,p['s'])
-    if pm.parts: po=R.make_object('props',pm)
-    stc=cat(st); sto=None
-    if stc: sto=R.raw_object('static',stc[0],stc[3],stc[1],stc[2],stc[4],stc[5]); sto.data.color_attributes.new('bk','FLOAT_COLOR','POINT'); sto.data.color_attributes.active_color=sto.data.color_attributes['bk']
-    # probes
-    pr=probe_points(z); bv=None
-    if len(pr):
-        ox=np.array([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],float); of=np.array([[2,0,4],[2,4,1],[2,1,5],[2,5,0],[3,4,0],[3,1,4],[3,5,1],[3,0,5]]); PV=(pr[:,None]+ox[None]*.03).reshape(-1,3); PF=(of[None]+np.arange(len(pr))[:,None,None]*6).reshape(-1,3); PN=np.tile(ox,(len(pr),1))
-        bv=R.raw_object('probes',PV,PF,PN,np.zeros((len(PV),2)),np.zeros(len(PF),int),['paper_old']); bv.visible_diffuse=False; bv.visible_shadow=False; bv.visible_glossy=False; bv.visible_transmission=False; bv.data.color_attributes.new('bk','FLOAT_COLOR','POINT'); bv.data.color_attributes.active_color=bv.data.color_attributes['bk']
-    LL=lights_of(z); lo=[]
-    for l in LL: o=R.add_light(l,LS); lo.append((o,l['g']))
-    s.render.bake.use_pass_direct=True; s.render.bake.use_pass_indirect=True; s.render.bake.use_pass_color=False; s.render.bake.margin=0
-    def sel(o): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
-    res={}
-    em0=[(n,n.inputs[1].default_value) for m in bpy.data.materials if m.use_nodes for n in m.node_tree.nodes if n.type=='EMISSION']
-    for g in 'AF':
-        for o,k in lo: o.hide_render=(k!=g)
-        for n,v in em0: n.inputs[1].default_value=v if g=='A' else 0
-        if g=='F': R.ambient(amb[0],0)
-        any_=g=='A' or any(k=='F' for _,k in lo)
-        if so:
-            if any_: s.cycles.samples=spp; sel(so); bpy.ops.object.bake(type='DIFFUSE',target='IMAGE_TEXTURES',use_clear=True); a=np.empty(W*H*4,np.float32); img.pixels.foreach_get(a); a=a.reshape(H,W,4)[::-1]
-            else: a=np.zeros((H,W,4),np.float32)
-            res['lm'+g]=a.copy()
-        for nm,o in (('st',sto),('pb',bv)):
-            if o is None: continue
-            c=np.zeros(len(o.data.vertices)*4,np.float32)
-            if any_: sel(o); bpy.ops.object.bake(type='DIFFUSE',target='VERTEX_COLORS'); o.data.color_attributes['bk'].data.foreach_get('color',c)
-            res[nm+g]=c.reshape(-1,4)[:,:3]
-        print('baked',g,round(time.time()-t0),flush=True)
+        if p['n'] in PROPS: pm+=xform(prop_mesh(p['n']),p['p'],p['q'],p['s'])
+    for d in DOORS.values():
+        if d['kind']!='none': pm+=door_mesh(d)
+    occ({('_',m):v for m,v in pm.parts.items()})
+    for q in near(z): s2,t2=mesh_groups(q); occ(s2,9);occ(t2,9)
+    V0=f32(np.vstack(PV));F0=i32(np.vstack(PF));U0=f32(np.vstack(PU));M0=i32(np.concatenate(PM)); mo,tx,em,_=tex_table(ml)
+    L=lights_of(z); lp=f32([[*l['p'],l.get('rad',.05),*(np.array(l['c'])*l['i']*LS/(4*np.pi**2)),1. if l['g']=='F' else 0.] for l in L] or np.zeros((1,8)))
+    C.normals(ptr(V0),ptr(F0),len(F0)); C.setup(ptr(V0),len(V0),ptr(F0),len(F0),ptr(U0),ptr(M0),ptr(mo),ptr(tx),ptr(em),ptr(lp),len(lp),ptr(sky)); print('scene',len(F0),'tris',len(L),'lights',round(time.time()-t0,1),flush=True)
+    def shade(P,N,two=None,k=1.):
+        P,N=f32(P),f32(N); n=len(P); A=np.zeros((n,3),np.float32);F=A.copy();bad=np.zeros(n,np.float32); C.run(ptr(P),ptr(N),ptr(np.ascontiguousarray(two,np.uint8)) if two is not None else None,n,max(2,spp//8),max(8,int(spp*k)),ptr(A),ptr(F),ptr(bad)); return A,F,bad
+    res={}; so=None; sto=None; shc=cat(sh); stc=cat(st); W=H=0
+    if shc:
+        so=True; V,N,U,F,MI,_,rg=shc; vm,F2,uv2,W,H,tx_=xunwrap(V,F,N,texel); V,N,U=V[vm],N[vm],U[vm]; OP=np.zeros((H*W,3),np.float32);ON=OP.copy(); C.raster(ptr(f32(V)),ptr(f32(N)),ptr(f32(uv2)),ptr(i32(F2)),len(F2),W,H,ptr(OP),ptr(ON)); use=np.where((ON**2).sum(1)>.1)[0]
+        a,f,bad=shade(OP[use],ON[use]); mask=np.zeros(H*W,bool); mask[use]=bad<.45
+        for g,v in (('A',a),('F',f)): q=np.zeros((H*W,4),np.float32); q[use,:3]=v; q[...,3]=mask; res['lm'+g]=q.reshape(H,W,4)
+        print('shell',W,H,'texel %.1f'%tx_,len(use),'texels',round(time.time()-t0,1),flush=True)
+    if stc:
+        sto=True; Vs,Ns,Us,Fs,MIs,mls,rgs=stc; two=np.zeros(len(Vs),np.uint8); dbl=tex_table(mls)[3]
+        for i,(aa,m,vo,vn,fo,fn) in enumerate(rgs): two[vo:vo+vn]=dbl[mls.index(m)]
+        a,f,bad=shade(Vs,Ns,two); w=(bad<.5).astype(np.float32)[:,None]
+        import scipy.sparse as sp                       # weld by position+normal, one smoothing step along edges, fill points buried in other things
+        key=np.round(np.hstack([Vs*500,Ns*3])).astype(np.int64); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.ravel(); n=inv.max()+1; e=inv[np.vstack([Fs[:,[0,1]],Fs[:,[1,2]],Fs[:,[2,0]]])]; Aj=sp.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n,n)).tocsr(); Aj.data[:]=1; deg=np.asarray(Aj.sum(1)); Wd=sp.coo_matrix((np.ones(len(inv)),(inv,np.arange(len(inv)))),(n,len(inv))).tocsr()
+        for g,v in (('A',a),('F',f)):
+            ww=Wd@w; q=(Wd@(v*w))/np.maximum(ww,1e-6); ok=(ww>0).astype(float)
+            q=(q*ok*2+Aj@(q*ok)/np.maximum(deg,1))/(ok*2+Aj@ok/np.maximum(deg,1)+1e-9)
+            for _ in range(3): miss=(ok==0)[:,0]; nb=Aj@ok; q[miss]=((Aj@(q*ok))/np.maximum(nb,1e-6))[miss]; ok=np.maximum(ok,(nb>0))
+            res['st'+g]=q[inv]
+        print('static',len(Vs),'verts',round(time.time()-t0,1),flush=True)
+    pr=probe_points(z)
+    if len(pr): ox=np.array([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],float); a,f,_=shade((pr[:,None]+ox[None]*.02).reshape(-1,3),np.tile(ox,(len(pr),1)),None,2); res['pbA'],res['pbF']=a,f
     # ------------- write
     os.makedirs(OUT,exist_ok=True); buf=bytearray(); meshes=[]
+    blocks=[]
     def put(a):
         while len(buf)%4: buf.append(0)
-        o=len(buf); buf.extend(a.tobytes()); return o
+        o=len(buf); a=np.ascontiguousarray(a); b=a.reshape(-1,3) if a.ndim==1 and a.size%3==0 else a.reshape(len(a),-1); buf.extend(a.tobytes()); blocks.append((o,b.shape[0],b.shape[1],a.itemsize)); return o
     def rec(area,mat,kind,V,N,U,F,uv2=None,cA=None,cF=None):
         lo_,hi_=V.min(0),V.max(0); e=np.maximum(hi_-lo_,1e-5); p=np.zeros((len(V),4),np.uint16); p[:,:3]=np.round((V-lo_)/e*65535); n=np.zeros((len(V),4),np.int8); n[:,:3]=np.round(N*127); ul,uh=U.min(0),U.max(0); ou=(ul+uh)/2; su=np.maximum((uh-ul)/2,1e-5); u=np.round((U-ou)/su*32767).astype(np.int16)
         r=dict(area=area,mat=mat,kind=kind,bmin=[round(float(x),5) for x in lo_],bmax=[round(float(x),5) for x in lo_+e],uvs=[float(su[0]),float(su[1]),float(ou[0]),float(ou[1])],nv=len(V),ni=int(F.size),idx32=len(V)>65535,pos=put(p),nrm=put(n),uv=put(u),uv2=None,colA=None,colF=None)
@@ -153,7 +179,7 @@ def bake(name,spp=64,texel=12):
     lm=None; colV=[];colF_=[];co=0
     if so:
         import cv2
-        mask=(res['lmA'][...,3]>.5) if res['lmA'][...,3].min()<.5 else (res['lmA'][...,:3].sum(-1)>0)
+        mask=res['lmA'][...,3]>.5
         for g in 'AF': im=enc(denoise(res['lm'+g][...,:3],mask)); cv2.imwrite(f'{OUT}/{name}_{g.lower()}.webp',im[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,92])
         lm=dict(A=f'{name}_a.webp',F=f'{name}_f.webp',range=4.0)
         for a,m,vo,vn,fo,fn in rg:
@@ -171,7 +197,7 @@ def bake(name,spp=64,texel=12):
     J=lambda o:json.loads(json.dumps(o,default=lambda x:[round(float(v),4) for v in x] if hasattr(x,'__len__') else float(x)))
     js['boxes']=J(z['boxes']);js['cyls']=J(z['cyls']);js['props']=J([{k:v for k,v in p.items()} for p in z['props']]); js['lights']=J([dict(p=l['p'],c=l['c'],i=l['i'],r=l['r'],g=l['g'],halo=l['halo'],name=l['name']) for l in z['lights']]); js['fx']=J(z['fx']);js['sounds']=J(z['sounds']);js['triggers']=J(z['triggers'])
     if len(pr): np.savez(f'{BUILD}/probes_{name}.npz',p=pr,a=enc(res['pbA']).reshape(-1,6,3),f=enc(res['pbF']).reshape(-1,6,3))
-    json.dump(js,open(f'{OUT}/{name}.json','w'),separators=(',',':')); wjson(f'{OUT}/{name}.mesh.json',buf); print('DONE',name,'raw',len(buf)//1024,'KB',round(time.time()-t0),'s',flush=True)
+    json.dump(js,open(f'{OUT}/{name}.json','w'),separators=(',',':')); wjson(f'{OUT}/{name}.mesh.json',buf,blocks); print('DONE',name,'raw',len(buf)//1024,'KB file',os.path.getsize(f'{OUT}/{name}.mesh.json')//1024,'KB',round(time.time()-t0),'s',flush=True)
 def xform(m,p,q,s):
     x,y,z,w=q; R=np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]]); return m.map(lambda v:(v*s)@R.T+np.array(p))
 def probe_points(z):
@@ -196,9 +222,10 @@ def probe_points(z):
 def export_props():
     import holelib.world as Wd
     load_props(); buf=bytearray(); js={}
+    blocks=[]
     def put(a):
         while len(buf)%4: buf.append(0)
-        o=len(buf); buf.extend(a.tobytes()); return o
+        o=len(buf); a=np.ascontiguousarray(a); b=a.reshape(-1,3) if a.ndim==1 and a.size%3==0 else a.reshape(len(a),-1); buf.extend(a.tobytes()); blocks.append((o,b.shape[0],b.shape[1],a.itemsize)); return o
     used=set(PROPS)
     for n in sorted(used):
         try: m=prop_mesh(n)
@@ -221,7 +248,7 @@ def export_props():
             if len(A)>40: A=A[np.linspace(0,len(A)-1,40).astype(int)]
             C.update(t='hull',pts=A.round(4).tolist())
         js[n]={'meshes':rs,'col':C,'mass':k['mass'],'sound':k['sound'],'break':bool(k['brk']),'shards':k['brk'],**{q:v for q,v in k.items() if q not in('fn','col','mass','sound','brk')}}
-    json.dump(js,open(os.path.join(ROOT,'assets','props.json'),'w'),separators=(',',':')); wjson(os.path.join(ROOT,'assets','props.mesh.json'),buf); print('props',len(js),len(buf)//1024,'KB')
+    json.dump(js,open(os.path.join(ROOT,'assets','props.json'),'w'),separators=(',',':')); wjson(os.path.join(ROOT,'assets','props.mesh.json'),buf,blocks); print('props',len(js),len(buf)//1024,'KB')
 def probes():
     P_=[];A=[];F=[]
     for n in ZONES:
@@ -268,7 +295,7 @@ if __name__=='__main__':
     if c=='build': [build(n) for n in (ZONES if a[0]=='all' else a) if os.path.exists(f'{ROOT}/tools/zones/{n}.py')]
     elif c=='bake':
         for n in (ZONES if a[0]=='all' else a[0].split(',')):
-            if load(n): bake(n,int(a[1]) if len(a)>1 else 64,float(a[2]) if len(a)>2 else 12)
+            if load(n): bake(n,int(a[1]) if len(a)>1 else 48,float(a[2]) if len(a)>2 else 14)
     elif c=='world': world()
     elif c=='props': export_props()
     elif c=='probes': probes()

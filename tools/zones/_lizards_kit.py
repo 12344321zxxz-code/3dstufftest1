@@ -208,3 +208,15 @@ def fishing_net(a,b,sag=.35,h=1.25,drift=(0,0),n=9):
     return m
 def post(h=1.4,r=.045,seed=0,mat='wood_grey',lean=(3,2)):
     m=tube(mat,[(0,-.3,0),(.008,h*.4,.006),(0,h,0)],[r*1.05,r,r*.85],7).jitter(.006,7,seed); return (m+tube('rope',[(math.cos(a)*r*1.08,h-.10+.010*a/1.5,math.sin(a)*r*1.08) for a in np.linspace(0,18,26)],.007,4)).rot(lean[0],0,lean[1])
+# --------------------------------------------------------------- triangle diet
+SLIM={'stalactite','cave_wet','cave_wall','moss','sandstone','obsidian','statue_dark','statue_stone','bronze','bone_old','bone','algae','rock_slime','mud_floor','leather_old','ember','coal','moss_glow','river_bed'}
+def slim(m,ratio=.5,uv=1.,minf=60,boxed=True):
+    """weld + quadric decimation per material, box-projected UVs (scaled by uv)"""
+    import fast_simplification as fs; o=Mesh()
+    for k,(v,f,u) in m.parts.items():
+        if k not in SLIM or len(f)<minf: o.add(k,v,f,u); continue
+        key=np.round(v*2500).astype(np.int64); _,fi,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); V=v[fi]; F=inv.ravel()[f]; F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]
+        try: V,F=fs.simplify(V.astype(np.float32),F.astype(np.int32),target_reduction=1-ratio,agg=4)
+        except Exception as e: print('slim',k,e); o.add(k,v,f,u); continue
+        q=Mesh().add(k,np.asarray(V,float),F,np.zeros((len(V),2))).boxuv(); vv,ff,uu=q.parts[k]; o.add(k,vv,ff,uu*uv)
+    return o

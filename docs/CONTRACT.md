@@ -40,7 +40,7 @@ Sprites (add or blend): flame_1..flame_4(candle flame frames) fire_1..fire_4(hea
 `assets/audio.json`: `{"name":{"files":["a.ogg",...],"loop":bool,"vol":0.8,"ref":2.0}}` (several files = random variants). ref = metres at full volume.
 
 ## Binary zone files (written by the lead's exporter, read by the ENGINE)
-`assets/zones/<zone>.json` + `<zone>.mesh.json` = {"b64": base64 of the raw buffer} (the host refuses .bin/.gz). Little-endian, 4-byte aligned. JSON:
+`assets/zones/<zone>.json` + `<zone>.mesh.json` = {enc,size,blocks,b64}: the buffer with every array stored as row differences in byte planes, deflated, base64 (see wjson in tools/pipeline.py, bin() in js/loader.js). Little-endian, 4-byte aligned. JSON:
 ```
 {"zone":"burrow",
  "lightmap":{"A":"burrow_a.webp","F":"burrow_f.webp","range":4.0} | null,

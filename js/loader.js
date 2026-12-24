@@ -17,7 +17,18 @@ export async function json(url, quiet) {
 }
 /** raw little-endian buffer kept as {"b64": "..."} because the host serves no binary files */
 export async function bin(url) {
-  const j = await json(url); if (!j?.b64) return null; const t = j.b64;
+  const j = await json(url); if (!j?.b64) return null; const raw = await b64(j.b64); if (!j.enc) return raw;
+  const src = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), out = src.slice();
+  let t0 = performance.now();                       // undo byte planes + row differences
+  for (const [off, n, c, w] of j.blocks) {
+    const v = new (w === 1 ? Uint8Array : w === 2 ? Uint16Array : Uint32Array)(out.buffer, off, n * c);
+    for (let k = 0; k < c; k++) { let p = off + k * n * w, a = 0;
+      for (let i = 0; i < n; i++) { let d = src[p + i]; if (w > 1) d |= src[p + n + i] << 8; if (w > 2) d |= src[p + 2 * n + i] << 16 | src[p + 3 * n + i] << 24; a = (a + d) | 0; v[i * c + k] = a; } }
+    if (performance.now() - t0 > 12) { await new Promise(r => setTimeout(r)); t0 = performance.now(); }
+  }
+  return out.buffer;
+}
+async function b64(t) {
   if (Uint8Array.fromBase64) return Uint8Array.fromBase64(t).buffer;
   const n = t.length / 4 * 3 - (t.endsWith('==') ? 2 : t.endsWith('=') ? 1 : 0), out = new Uint8Array(n), C = 1 << 20; let o = 0;
   for (let i = 0; i < t.length; i += C) { const s = atob(t.slice(i, i + C)); for (let k = 0; k < s.length; k++) out[o++] = s.charCodeAt(k); await new Promise(r => setTimeout(r)); }

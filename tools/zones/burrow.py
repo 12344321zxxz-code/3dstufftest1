@@ -323,3 +323,6 @@ def a9(z):
     for i,(d,r,n) in enumerate(((158,1.75,'tr_skull'),(168,1.80,'tr_bone_a'),(176,1.78,'tr_skull_jaw'),(186,1.82,'tr_bone_b'),(-20,2.0,'tr_bone_c'),(26,1.6,'jar_teeth'),(34,1.5,'bu_welly_small'),(30,1.75,'tr_boot'),(-30,1.95,'bu_ram_skull'),(-8,1.95,'jar_hair'),(4,1.95,'bu_yarn_ginger'))): x,w=az(cx,cz,d,r); z.prop(n,x,None,w,i*57,area=A) if n in PROPS else None
     z.put(KT.scatter_bones(.45,9,4,.1,.3),*az(cx,cz,176,1.85)[:1],0,az(cx,cz,176,1.85)[1],area=A); fdecal(z,'decal_blood_drag',-25.95,15.55,.5,1.5,80,3,A); scat(z,A,['tr_bone_b','tr_bone_c','bone_none'][:2],4,6)
     z.fx('dust',cx,1.2,cz,(3,1.8,3),(1,.35,.25),.9); z.sound('stone_murmur',cx-1,1.5,cz-.8,.4,1.4); z.sound('candle_flutter',qx,.8,qz,.3,1.)
+    # overlit in the first look: calmer flames, so the glowing moss and the shadows get their say
+    K={'a6':.55,'a7':.6,'a8':.42,'a9':.7,'c67':.7,'c78':.7,'c89':.75}
+    for l in z.lights: l['i']*=K.get(area_at(l['p'][0],l['p'][2]),1) if l['g']=='F' else 1
