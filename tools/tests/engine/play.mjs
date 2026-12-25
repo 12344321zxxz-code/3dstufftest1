@@ -1,0 +1,18 @@
+export default async (p,shot,open)=>{ await open('go=a22&noui=1');
+const r=async(n,f,a)=>{ const t=Date.now(); let v; try{ v=await p.evaluate(f,a);}catch(e){v='ERR '+e.message.slice(0,600);} console.log(n,JSON.stringify(v),(Date.now()-t)+'ms'); };
+const px=(a,b)=>[(a-1024)*1.524/32.1,(b-720)*1.524/32.1];
+await r('walk 1s',()=>{const a=GAME.state.pos.slice();GAME.input({f:1},1);const b=GAME.state.pos;return [Math.hypot(b[0]-a[0],b[2]-a[2]),GAME.state.stance]});
+await r('run 1s',()=>{const a=GAME.state.pos.slice();GAME.input({b:1,run:1},1);const b=GAME.state.pos;return Math.hypot(b[0]-a[0],b[2]-a[2])});
+await r('jump',()=>{GAME.teleport('a22');GAME.input({},.5);let y0=GAME.state.pos[1],m=0;GAME.input({jump:1},.02);for(let i=0;i<60;i++){GAME.input({},1/60);m=Math.max(m,GAME.state.pos[1]-y0)}return m});
+await r('hall to jungle d22_26',P=>{GAME.teleport('a22');const ok=GAME.walkTo(P);return [ok,GAME.lastWalk,GAME.state.doors.d22_26]},[px(760,632),px(850,632),px(1050,632),px(1056,500),px(1056,440)]);
+await r('hall locked d22_38',P=>{GAME.teleport('a22');const ok=GAME.walkTo(P);return [ok,GAME.lastWalk,GAME.state.doors.d22_38]},[px(760,826),px(850,826),px(1000,826),px(1340,824),px(1380,824)]);
+await r('metal d36_38',P=>{GAME.teleport('a38');const ok=GAME.walkTo(P);return [ok,GAME.lastWalk,GAME.state.doors.d36_38]},[px(1056,925),px(1056,960),px(1090,986),px(1130,986),px(1156,986)]);
+await r('stone s17n',P=>{GAME.teleport('a16');const ok=GAME.walkTo(P);return [ok,GAME.lastWalk,GAME.state.doors.s17n]},[px(343,430),px(343,500)]);
+await r('crawl a41',P=>{GAME.teleport('a42');const ok=GAME.walkTo(P);return [ok,GAME.lastWalk]},[px(1890,1130),px(1912,1160),px(1912,1200),px(1905,1235),px(1900,1300)]);
+await r('forest shaft down',P=>{GAME.teleport('forest');const s=GAME.state.area;const ok=GAME.walkTo([[P[0][0],P[0][1]]],{r:.3});GAME.input({f:1},4);const st=GAME.state;return [s,ok,GAME.lastWalk,st.area,st.pos,st.mode]},[px(140,1272)]);
+await r('climb up',P=>{GAME.input({pitch:50,f:1},6);const st=GAME.state;return [st.area,st.pos,st.mode]});
+await r('E door',P=>{GAME.teleport([P[0]-1.1,0,P[1]],90,0);GAME.input({use:1},.1);const a=GAME.state.doors.d11_12;GAME.input({},2);return [a,GAME.state.doors.d11_12]},px(164,762));
+await r('river W',P=>{GAME.teleport('riverW');const a=GAME.state;GAME.input({},4);const b=GAME.state;return [a.pos,a.mode,b.pos,b.mode,b.area]});
+await r('river W to bay a20',P=>{const ok=GAME.walkTo(P);return [ok,GAME.lastWalk,GAME.state.mode]},[px(560,300),px(575,345),px(575,400)]);
+await r('river E fall',P=>{GAME.teleport([P[0],-2.8,P[1]]);GAME.input({r:1,yaw:0},14);const b=GAME.state;return [b.pos,b.mode,b.area]},px(1760,170));
+};

@@ -1,0 +1,24 @@
+--- js/player.js	2026-12-24 06:43:13.691479503 +0200
++++ js/player.js	2026-12-25 15:03:40.398539581 +0200
+@@ -95,7 +95,7 @@
+       this.strokeT = (this.strokeT || 0) + dt * (moving ? 1 : .35); if (this.strokeT > 1.05) { this.strokeT = 0; g.audio?.play(['swim', 'swim_stroke', 'water_splash_small', 'splash_small'], p, moving ? .4 : .18); g.water.ripple(p.x, wat.y, p.z); }
+       if (moving && this.blockT > .1 && this.tryMantle(fx, fz, 3.1)) return;
+     } else {
+-      const acc = this.grounded ? (moving ? 11 : 13) : 2.2, k = damp(acc, dt); if (this.grounded || moving) { v.x += (fx * sp - v.x) * k; v.z += (fz * sp - v.z) * k; }
++      const acc = this.grounded ? (moving ? 14 : 45) : 2.2, k = damp(acc, dt); if (this.grounded || moving) { v.x += (fx * sp - v.x) * k; v.z += (fz * sp - v.z) * k; }
+       if (this.grounded) { this.air = 0; v.y = -1.2; } else { this.air += dt; v.y = Math.max(v.y - GRAV * dt, -22); }
+       if (this.jumpBuf > 0) {
+         if (moving && this.blockT > .02 && this.tryMantle(fx, fz, 1.4)) { this.jumpBuf = 0; return; }
+@@ -105,10 +105,10 @@
+     }
+     // ---------------------------------------------------------------- move
+     if (snap && this.grounded) this.cc.enableSnapToGround(.28); else this.cc.disableSnapToGround();
+-    const want = { x: v.x * dt, y: v.y * dt, z: v.z * dt }; this.cc.computeColliderMovement(this.col, want, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, G_PLAYER); const m = this.cc.computedMovement(), was = this.grounded; this.grounded = this.cc.computedGrounded() && this.mode !== 'swim' && v.y <= .5;
++    const idle = this.grounded && this.mode === 'walk' && !moving && v.y <= 0 && Math.hypot(v.x, v.z) < .12; if (idle) { v.x = v.z = 0; } const want = { x: v.x * dt, y: idle ? -.002 : v.y * dt, z: v.z * dt }; this.cc.computeColliderMovement(this.col, want, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, G_PLAYER); const m = this.cc.computedMovement(), was = this.grounded; this.grounded = this.cc.computedGrounded() && this.mode !== 'swim' && v.y <= .5;
+     this.push(dt, v); if (was && v.y <= 0 && this.mode === 'walk') this.stepUp(want, m); const wl = Math.hypot(want.x, want.z), ml = (m.x * want.x + m.z * want.z) / (wl + 1e-9); this.blockT = moving && wl > .002 && ml < wl * .4 ? this.blockT + dt : 0;
+     if (!was && !this.grounded && v.y > 0 && m.y < want.y * .3) v.y = 0;
+-    if (wl > 1e-5 && this.mode === 'walk') { const k = clamp(ml / wl, .15, 1); if (k < .98) { v.x = lerp(v.x, m.x / dt, .6); v.z = lerp(v.z, m.z / dt, .6); } }
++    if (wl > 1e-5 && this.mode === 'walk') { const k = clamp(ml / wl, .15, 1); if (k < .98) { const q = lerp(1, k, .6); v.x *= q; v.z *= q; } }
+     const dy = m.y; p.x += m.x; p.y += m.y; p.z += m.z;
+     if (was && this.grounded && Math.abs(dy) > .035 && Math.abs(dy) > Math.hypot(m.x, m.z) * 1.05) { this.stepOff = clamp(this.stepOff - dy, -.5, .5); }
+     if (!was && this.grounded) { const q = -this.fallV; if (q > 2.5) { this.dipV -= clamp(q * .22, 0, 2.2); g.audio?.step(this, clamp(q / 6, .6, 1.6)); if (q > 7) { this.shake = Math.min(1, q * .05); g.fx?.puff(p, 10, .6); g.audio?.play(['land_hard', 'body_fall', 'thud'], p, .7); } } this.fallV = 0; }

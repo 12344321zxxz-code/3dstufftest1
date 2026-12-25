@@ -1,10 +1,11 @@
 """KIT 2: real anatomy. A sculpted human (MakeHuman base mesh, face/body morphs, photo skins, painted joint weights: all CC0) as the body of any creature on two legs."""
 from creatures.kit import *
 import glob,re
-MH='/home/claude/scratch/mh/makehuman/makehuman/data/'; SK='/home/claude/scratch/mh/skins/'; CA=os.path.join(ROOT,'build','mh')
+PK=os.path.join(ROOT,'tools','creatures','mh')+'/'          # packed MakeHuman data (CC0): base mesh with weights, all morphs, skins. Nothing outside the repository is needed
+MH=os.environ.get('MH_DATA',''); SK=PK; CA=os.path.join(ROOT,'build','mh')     # MH_DATA = data folder of a MakeHuman checkout, only to rebuild the pack
 @lru_cache(1)
 def base():
-    f=CA+'/base.npz'; os.makedirs(CA,exist_ok=True)
+    f=PK+'base.npz' if not MH else CA+'/base.npz'; os.makedirs(CA,exist_ok=True)
     if not os.path.exists(f):
         V,UV,G,g=[],[],{},None
         for l in open(MH+'3dobjs/base.obj'):
@@ -26,10 +27,18 @@ def base():
         o['W']=W; o['names']=A(names); o['par']=A([names.index(s['bones'][b]['parent']) if s['bones'][b]['parent'] else -1 for b in names]); J=s['joints']; n=max(len(J[s['bones'][b][k]]) for b in names for k in('head','tail')); 
         for k in('head','tail'): o[k]=A([(J[s['bones'][b][k]]*n)[:n] for b in names])
         np.savez(f,**o)
-    z=np.load(f); return {k:z[k] for k in z.files}
+    z=np.load(f); return {k:z[k].astype(float) if z[k].dtype==np.float32 and k!='W' else z[k] for k in z.files}
+@lru_cache(1)
+def _pack():
+    import lzma,io; z=np.load(io.BytesIO(lzma.open(PK+'targets.npz.xz').read())); n=len(z['i']); d=z['d'].reshape(2,-1).T.copy().view(np.int16).reshape(3,n).T
+    return {str(q):j for j,q in enumerate(z['names'])},z['off'],z['i'],d                  # indices are stored as steps, offsets in 1/1000 of a base unit
 @lru_cache(None)
 def target(name):
     """sparse morph: indices, offsets"""
+    if not MH:
+        N,o,i,d=_pack()
+        if name not in N: raise KeyError('no morph '+name+'; see morphs()')
+        j=N[name]; return np.cumsum(i[o[j]:o[j+1]].astype(int)),d[o[j]:o[j+1]].astype(np.float32)/1000
     f=CA+'/t_'+name.replace('/','__')+'.npz'
     if not os.path.exists(f):
         p=MH+'targets/'+name+'.target'
@@ -38,6 +47,7 @@ def target(name):
     z=np.load(f); return z['i'],z['d']
 def morphs(pat=''):
     """names of all face/body morphs that match a regular expression"""
+    if not MH: return sorted(n for n in _pack()[0] if re.search(pat,n))
     return sorted(p[len(MH+'targets/'):-7] for p in glob.glob(MH+'targets/**/*.target',recursive=True) if re.search(pat,p))
 PRIM={'root':'hips','spine05':'hips','spine04':'spine','spine03':'spine','spine02':'chest','spine01':'chest','neck01':'neck','neck02':'neck','neck03':'neck','head':'head','jaw':'jaw','special04':'jaw','breast':'chest','pelvis':'hips','clavicle':'chest','shoulder01':'chest','upperarm01':'uparm','upperarm02':'uparm','lowerarm01':'forearm','lowerarm02':'forearm','wrist':'hand','upperleg01':'thigh','upperleg02':'thigh','lowerleg01':'shin','lowerleg02':'shin','foot':'foot','eye':'eye'}
 def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hunch=0.,neckf=0.,armdown=52,elbow=14,stance=3.,toeout=8,prop={},curl=.22,curl_l=None,curl_r=None,spread=0.,skin='middleage_lightskinned_male_diffuse',head=True,hide=None,disp=None,digi=0.,paint=None,bump=None,name='body',skindetail=1.,mouth=0.,warp=None):
@@ -148,7 +158,7 @@ def human(c,H=1.75,gender=1.,age=.5,muscle=.55,weight=.5,race=(1,0,0),face={},hu
     def exp(F,Tq):
         q=np.stack([F.ravel(),Tq.ravel()],1); u,inv=np.unique(q,axis=0,return_inverse=True); return u[:,0],u[:,1],inv.ravel().reshape(-1,3)
     vi,ti,FF=exp(F,Tq); uv=b['UV'][ti].copy(); uv[:,1]=1-uv[:,1]
-    c.parts.append(dict(name=name,V=X[vi],F=FF,N=_vnorm(X,b['f_body'])[vi],WW=WW[vi],uv0=uv,vcav=np.clip(vc[vi],-1.5,1.5),photo=SK+skin+'.png',paint=paint or (lambda p,n,k:(k.skin,.22)),bones=None,focus=(),dens=1.,bump=bump,crease=180,flesh=True,p=6,rigid=None,jaw=False,shade=.55,photok=skindetail))
+    c.parts.append(dict(name=name,V=X[vi],F=FF,N=_vnorm(X,b['f_body'])[vi],WW=WW[vi],uv0=uv,vcav=np.clip(vc[vi],-1.5,1.5),photo=SK+skin+'.webp',paint=paint or (lambda p,n,k:(k.skin,.22)),bones=None,focus=(),dens=1.,bump=bump,crease=180,flesh=True,p=6,rigid=None,jaw=False,shade=.55,photok=skindetail))
     if head:
         for gn,bn in () if warp is not None and not w_.get('teeth') else (('helper-upper-teeth','head'),('helper-lower-teeth','jaw'),('helper-tongue','jaw')):
             v=np.unique(b['f_'+gn]); mp=np.full(len(X),-1); mp[v]=np.arange(len(v)); m=Mesh().add('x',X[v],mp[b['f_'+gn]],np.zeros((len(v),2))); tg=gn=='helper-tongue'
